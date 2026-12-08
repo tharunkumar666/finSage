@@ -30,7 +30,7 @@ const Privacy = () => {
             <p className="text-muted-foreground">We use the following third-party services:</p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-1">
               <li><strong className="text-foreground">Supabase</strong> — Authentication, database, and backend infrastructure</li>
-              <li><strong className="text-foreground">Google Gemini AI</strong> — AI-powered financial advice and stock insights</li>
+              <li><strong className="text-foreground">OpenRouter free model router</strong> — AI responses. Prompts may include the financial context you provide to the AI advisor.</li>
               <li><strong className="text-foreground">Yahoo Finance</strong> — Real-time stock price data and market information</li>
             </ul>
           </section>

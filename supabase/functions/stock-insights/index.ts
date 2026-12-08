@@ -5,6 +5,7 @@ import { authenticateRequest } from '../_shared/auth.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 import { stockInsightsSchema } from '../_shared/validators.ts';
+import { completeWithOpenRouter } from '../_shared/openRouter.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 // Popular Indian stock symbols mapping for validation
@@ -151,13 +152,7 @@ serve(async (req) => {
       );
     }
 
-    // Get AI insights using Lovable AI (Gemini)
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    if (!LOVABLE_API_KEY) {
-      console.error('LOVABLE_API_KEY not configured');
-      return errorResponse(500, 'AI service not configured', corsHeaders);
-    }
-
+    // Get AI insights using OpenRouter's free model router.
     const marketCap = meta.marketCap;
     const fiftyTwoWeekHigh = meta.fiftyTwoWeekHigh;
     const fiftyTwoWeekLow = meta.fiftyTwoWeekLow;
@@ -186,36 +181,10 @@ Provide a concise analysis (max 200 words) covering:
 
 Be specific, actionable, and use ₹ for all amounts.`;
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-3-flash-preview',
-        messages: [
-          { role: 'system', content: 'You are a SEBI-registered financial advisor specializing in Indian stock markets (NSE/BSE). Provide clear, concise investment insights in simple language. Always use ₹ for currency. Always mention the stock\'s full name and ticker symbol.' },
-          { role: 'user', content: aiPrompt }
-        ],
-        temperature: 0.7,
-        max_tokens: 600
-      }),
-    });
-
-    if (!aiResponse.ok) {
-      if (aiResponse.status === 429) {
-        return errorResponse(429, 'Rate limit exceeded. Please try again later.', corsHeaders);
-      }
-      if (aiResponse.status === 402) {
-        return errorResponse(402, 'AI service requires payment. Please add credits.', corsHeaders);
-      }
-      console.error('AI API error:', aiResponse.status);
-      return errorResponse(500, 'AI service error', corsHeaders);
-    }
-
-    const aiData = await aiResponse.json();
-    const insights = aiData.choices?.[0]?.message?.content || 'Unable to generate insights at this time.';
+    const insights = await completeWithOpenRouter([
+          { role: 'system', content: 'You are an AI assistant that provides educational information about Indian stock markets (NSE/BSE). Do not claim to be a SEBI-registered advisor or provide personalized professional financial advice. Explain uncertainty and risks, and encourage users to consult a qualified advisor for decisions. Use ₹ for currency and mention the stock\'s full name and ticker symbol.' },
+          { role: 'user', content: aiPrompt },
+        ], 600, 0.7);
 
     // Calculate affordability
     let canInvest = true;

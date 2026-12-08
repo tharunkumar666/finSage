@@ -1,50 +1,60 @@
-# 💰 FinSage — AI-Driven Personal Financial Advisor
+# FinSage
 
-FinSage is a modern **AI-powered financial advisory web app** designed to help users make smarter financial decisions.  
-It combines intelligent risk profiling, investment recommendations, debt management tools, and real-time insights — all in a secure, elegant, and easy-to-use interface.
+FinSage is a React web app for tracking investments, debts, and financial goals. It includes portfolio and debt tools, calculators, a risk quiz, and AI-assisted market insights for Indian investors.
 
----
-
-## 🚀 Overview
-
-FinSage empowers students and young professionals to:
-- Understand their **financial health** through AI-driven insights.
-- Get **personalized investment suggestions** across stocks, bonds, crypto, and cash equivalents.
-- Manage **debts and loans** with repayment strategy recommendations.
-- Track **goals, progress, and reports** through a dynamic dashboard.
-- Access **premium features** securely with Stripe integration.
-
----
-
-## 🧩 Key Features
-
-### 🧠 AI Features (via Gemini API)
-- Personalized **risk profiling summaries**.
-- Smart **investment recommendations** and portfolio balancing.
-- Natural language **financial insights** and debt strategy explanations.
-- Personalized **financial news & summaries**.
-
-### 📊 Core Modules
-| Module | Description |
-|---------|-------------|
-| **Dashboard** | Central hub showing portfolio, debt, and financial progress. |
-| **Risk Quiz** | Determines user’s investment style and tolerance. |
-| **Investments** | AI-generated investment suggestions. |
-| **Debt Advisor** | Suggests best repayment strategy (Snowball / Avalanche). |
-| **Calculators** | Includes SIP, Step-up SIP, EMI, and savings calculators. |
-| **Reports** | Visual summaries of investment and spending patterns. |
-| **Profile & Settings** | Manage personal data, preferences, and authentication. |
-| **Premium Access** | Stripe-powered secure payment for premium features. |
-
----
-
-## 🏗️ Project Architecture
-
+## Current architecture
 
 ```mermaid
-flowchart TD
-    A[Frontend: React, Vite, Tailwind] --> B[Backend: Supabase]
-    A --> C[Gemini API]
-    B --> D[Database: PostgreSQL]
-    B --> E[Auth & Storage: Supabase]
-    A --> F[Payments: Stripe]
+flowchart LR
+    U[Browser] --> W[React + Vite app]
+    W -->|Auth and user data| S[Supabase]
+    S --> A[Supabase Auth]
+    S --> D[(PostgreSQL with RLS)]
+    W -->|Authenticated function calls| E[Supabase Edge Functions]
+    E -->|AI requests| O[OpenRouter free model router]
+    E -->|Financial prices| Y[Yahoo Finance chart API]
+    E -->|News RSS| N[Google News and Yahoo Finance]
+    E --> D
+```
+
+The browser uses Supabase Auth and the Supabase client. User investment, debt, and goal records are stored in PostgreSQL with row-level security policies. The `ai-advisor`, `stock-insights`, and `financial-data` Edge Functions authenticate requests, validate input, and apply per-user rate limits before calling external services. The `market-news-ingest` Edge Function runs on a 30-minute schedule, ingests fixed India and US market feeds, stores normalized items, and refreshes the latest news brief.
+
+AI requests use OpenRouter's `openrouter/free` router from server-side Edge Functions; the API key is never exposed to the browser. The router selects an available free model, so the model and availability can vary. Market prices and history are requested from Yahoo Finance by the Edge Functions.
+
+## Implemented features
+
+- Dashboard and portfolio tracking
+- Investment, debt, and financial goal CRUD
+- Risk quiz, calculators, reports, and account settings
+- Supabase authentication and protected application routes
+- AI advisor and stock insights through Supabase Edge Functions
+- OpenRouter market brief generated from Google News and Yahoo Finance RSS headlines
+- Scheduled, deduplicated market-news ingestion with read-only access for signed-in users
+- Stock price history through Yahoo Finance
+- Request validation, authentication, and database-backed rate limits that fail closed
+
+## Not yet implemented
+
+- Premium subscriptions and payment processing: the premium page says Stripe integration is coming soon; there is no Stripe integration in the current source.
+
+## Run locally
+
+Requirements: Node.js and npm.
+
+1. Install dependencies with `npm install`.
+2. Copy `.env.example` to `.env` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. Start the Vite development server with `npm run dev`.
+
+Deploying the Edge Functions also requires server-side secrets, including `OPENROUTER_API_KEY` for AI features. Do not commit secret values.
+
+## Deploy the news pipeline
+
+1. With Docker running, start the local Supabase stack with `supabase start` and run `supabase test db`. The SQL injection and quota proof is in `supabase/tests/security.test.sql`.
+2. Push the tested migrations to the project with `supabase db push`.
+3. In Supabase Edge Function secrets, set `OPENROUTER_API_KEY` and a long random `NEWS_INGEST_SECRET`.
+4. Deploy the updated functions: `ai-advisor`, `stock-insights`, and `market-news-ingest`. The ingestion function validates a timestamped HMAC signed with `NEWS_INGEST_SECRET` and writes with the server-side Supabase service key.
+5. Enable `pg_cron`, `pg_net`, and `supabase_vault`, then run [`supabase/cron/market-news.sql`](supabase/cron/market-news.sql) once in the SQL editor. Replace the placeholders and store the same random token in Vault as `finsage_news_ingest_secret`.
+
+The scheduler collects a fixed starter list of India and US tickers from the Edge Function. Update that list in `market-news-ingest/index.ts` to change coverage. Old RSS rows are pruned after 14 days. The database enforces one ingestion per 30-minute window and 48 per day; existing user-facing AI and market-data functions also use per-user quotas. If the rate-limit database call fails, requests are denied.
+
+RSS feeds contain headlines and links, not full article text. Google News search feeds and Yahoo Finance's symbol feeds can change or become unavailable; failed feeds are skipped and reported in the ingestion result. The OpenRouter free router costs $0 per token at the time of writing, but its free model availability and request limits are provider-controlled. Run `deno test --config supabase/functions/market-news-ingest/deno.json supabase/functions/_shared/rss_test.ts supabase/functions/_shared/cronAuth_test.ts` for parser and cron-auth checks.

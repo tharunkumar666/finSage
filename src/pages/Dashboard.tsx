@@ -13,6 +13,7 @@ import DashboardGoals from '@/components/dashboard/DashboardGoals';
 import DashboardQuickActions from '@/components/dashboard/DashboardQuickActions';
 import DashboardActivity from '@/components/dashboard/DashboardActivity';
 import DashboardDebtOverview from '@/components/dashboard/DashboardDebtOverview';
+import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useQueryClient } from '@tanstack/react-query';
@@ -92,6 +93,8 @@ const Dashboard = () => {
           </div>
 
           <DashboardQuickActions />
+
+          <MarketNewsPanel />
 
           <div className="grid lg:grid-cols-2 gap-6">
             <DashboardActivity activities={activities} />

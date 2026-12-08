@@ -1,4 +1,4 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import type { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 export interface RateLimitConfig {
   perMinute: number;
@@ -23,7 +23,7 @@ export function getLimitsForEndpoint(endpoint: string, isPremium = false): RateL
 }
 
 export async function checkRateLimit(
-  supabaseClient: ReturnType<typeof createClient>,
+  supabaseClient: SupabaseClient<any>,
   userId: string,
   endpoint: string,
   isPremium = false
@@ -40,8 +40,7 @@ export async function checkRateLimit(
 
   if (minuteError) {
     console.error('Rate limit check error (minute):', minuteError);
-    // Fail open — allow request if rate limit check itself fails
-    return { allowed: true };
+    return { allowed: false, retryAfter: 60 };
   }
 
   if (!minuteAllowed) {
@@ -58,7 +57,7 @@ export async function checkRateLimit(
 
   if (dailyError) {
     console.error('Rate limit check error (daily):', dailyError);
-    return { allowed: true };
+    return { allowed: false, retryAfter: 3600 };
   }
 
   if (!dailyAllowed) {

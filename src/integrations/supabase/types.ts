@@ -263,6 +263,60 @@ export type Database = {
         }
         Relationships: []
       }
+      market_news: {
+        Row: {
+          article_url: string
+          fetched_at: string
+          id: string
+          published_at: string | null
+          publisher: string | null
+          source: string
+          summary: string | null
+          symbol: string | null
+          title: string
+        }
+        Insert: {
+          article_url: string
+          fetched_at?: string
+          id?: string
+          published_at?: string | null
+          publisher?: string | null
+          source: string
+          summary?: string | null
+          symbol?: string | null
+          title: string
+        }
+        Update: {
+          article_url?: string
+          fetched_at?: string
+          id?: string
+          published_at?: string | null
+          publisher?: string | null
+          source?: string
+          summary?: string | null
+          symbol?: string | null
+          title?: string
+        }
+        Relationships: []
+      }
+      market_news_digest: {
+        Row: {
+          generated_at: string
+          id: number
+          summary: string
+        }
+        Insert: {
+          generated_at?: string
+          id?: number
+          summary: string
+        }
+        Update: {
+          generated_at?: string
+          id?: number
+          summary?: string
+        }
+        Relationships: []
+      }
       notification_preferences: {
         Row: {
           created_at: string | null
@@ -409,6 +463,23 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      check_rate_limit: {
+        Args: {
+          p_endpoint: string
+          p_max_requests: number
+          p_user_id: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
+      check_system_rate_limit: {
+        Args: {
+          p_endpoint: string
+          p_max_requests: number
+          p_window_seconds: number
+        }
+        Returns: boolean
       }
     }
     Enums: {

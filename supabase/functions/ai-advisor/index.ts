@@ -5,6 +5,7 @@ import { authenticateRequest } from '../_shared/auth.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 import { aiAdvisorSchema } from '../_shared/validators.ts';
+import { completeWithOpenRouter } from '../_shared/openRouter.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 serve(async (req) => {
@@ -41,12 +42,6 @@ serve(async (req) => {
       throw e;
     }
     const { query, context } = parsed;
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-
-    if (!LOVABLE_API_KEY) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
-
     // Build context string from user data
     let contextString = '';
     if (context) {
@@ -64,7 +59,7 @@ serve(async (req) => {
       }
     }
 
-    const systemPrompt = `You are a professional financial advisor AI assistant specializing in the Indian financial market. Provide clear, actionable financial advice tailored for Indian investors and the Indian economy.
+    const systemPrompt = `You are an AI assistant providing educational financial information for Indian investors. Do not claim to be a SEBI-registered advisor or replace personalized professional advice. Explain uncertainty and risks, and never guarantee returns.
 
 INDIAN MARKET CONTEXT:
 - Focus on Indian investment instruments: NSE/BSE stocks, mutual funds, PPF, EPF, NPS, Indian bonds, gold, fixed deposits
@@ -86,42 +81,10 @@ Always consider risk management, rupee cost averaging, and diversification. Neve
 
 ${contextString}`;
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-3-flash-preview',
-        messages: [
+    const advice = await completeWithOpenRouter([
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: query }
-        ],
-        stream: false,
-      }),
-    });
-
-    if (!response.ok) {
-      console.error('AI Gateway error:', response.status);
-      
-      if (response.status === 429) {
-        return errorResponse(429, 'Rate limit exceeded. Please try again later.', corsHeaders);
-      }
-      
-      if (response.status === 402) {
-        return errorResponse(402, 'Payment required. Please add credits to your workspace.', corsHeaders);
-      }
-
-      throw new Error('AI_SERVICE_UNAVAILABLE');
-    }
-
-    const data = await response.json();
-    const advice = data.choices?.[0]?.message?.content;
-
-    if (!advice) {
-      throw new Error('AI_NO_RESPONSE');
-    }
+          { role: 'user', content: query },
+        ], 700, 0.4);
 
     return new Response(
       JSON.stringify({ advice }),
@@ -129,14 +92,6 @@ ${contextString}`;
     );
   } catch (error) {
     console.error('Error in AI advisor function:', error);
-    
-    if (error.message === 'AI_SERVICE_UNAVAILABLE') {
-      return errorResponse(500, 'AI service is temporarily unavailable. Please try again later.', corsHeaders);
-    } else if (error.message === 'AI_NO_RESPONSE') {
-      return errorResponse(500, 'Unable to generate a response. Please try again.', corsHeaders);
-    } else if (error.message === 'LOVABLE_API_KEY is not configured') {
-      return errorResponse(500, 'Service configuration error. Please contact support.', corsHeaders);
-    }
     
     return handleEdgeFunctionError(error, corsHeaders);
   }
