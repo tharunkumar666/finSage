@@ -293,10 +293,10 @@ const InvestmentJourney = () => {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">
-            {isExisting ? 'Improve Your Investment' : 'Start Your Investment Journey'}
+            {isExisting ? 'Explore an example allocation' : 'Build an example allocation'}
           </h1>
           <p className="text-muted-foreground">
-            Based on your {riskProfile} risk profile, we've created a personalized investment plan
+            This fixed example uses your selected {riskProfile.toLowerCase()} risk profile only. It does not assess your full financial situation or provide investment advice.
           </p>
         </div>
 
@@ -343,10 +343,10 @@ const InvestmentJourney = () => {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Generating Plan...
+                    Preparing example...
                   </>
                 ) : (
-                  'Generate Investment Plan'
+                  'Show example allocation'
                 )}
               </Button>
             </CardContent>
@@ -356,9 +356,9 @@ const InvestmentJourney = () => {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Your Personalized Investment Allocation</CardTitle>
+                  <CardTitle>Illustrative allocation</CardTitle>
                   <CardDescription>
-                    Recommended distribution for your ₹{investmentAmount.toLocaleString()} {frequency} investment
+                    Example split for ₹{investmentAmount.toLocaleString()} {frequency}. The figures below are not a recommendation or forecast.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -397,7 +397,7 @@ const InvestmentJourney = () => {
                                   </div>
                                   <div className="flex justify-between text-xs text-muted-foreground">
                                     <span>{option.type}</span>
-                                    <span className="text-green-600">{option.expectedReturn}</span>
+                                    <span className="text-muted-foreground">Example only</span>
                                   </div>
                                   <div className="mt-1 text-xs">
                                     <span className={`font-medium ${

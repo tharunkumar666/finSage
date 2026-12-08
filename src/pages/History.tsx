@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { History as HistoryIcon, Clock, User, Settings, CreditCard, TrendingUp, Shield, Filter, Search, RefreshCw, Calculator, Target, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,13 +13,14 @@ import { toast } from '@/hooks/use-toast';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
+import type { Json } from '@/integrations/supabase/types';
 
 interface ActivityItem {
   id: string;
   action: string;
   description: string;
   category: string;
-  metadata: any;
+  metadata: Json | null;
   created_at: string;
 }
 
@@ -31,119 +32,9 @@ const History = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
 
-  // Mock activities data with all the requested categories
-  const mockActivities: ActivityItem[] = [
-    {
-      id: '1',
-      action: 'sip_calculation',
-      description: 'Calculated SIP returns for ₹5000 monthly investment over 10 years',
-      category: 'calculators',
-      metadata: { amount: 5000, years: 10, expected_return: 12 },
-      created_at: new Date(Date.now() - 30 * 60 * 1000).toISOString()
-    },
-    {
-      id: '2',
-      action: 'debt_calculation',
-      description: 'Calculated debt payoff plan for credit card debt',
-      category: 'calculators',
-      metadata: { principal: 50000, monthly_payment: 2000 },
-      created_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '3',
-      action: 'investment_added',
-      description: 'Added Apple Inc. (AAPL) to investment portfolio',
-      category: 'investment',
-      metadata: { symbol: 'AAPL', shares: 10, price: 175.20 },
-      created_at: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '4',
-      action: 'investment_removed',
-      description: 'Removed Tesla Inc. (TSLA) from investment portfolio',
-      category: 'investment',
-      metadata: { symbol: 'TSLA', shares: 5 },
-      created_at: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '5',
-      action: 'debt_added',
-      description: 'Added new credit card debt to debt advisor',
-      category: 'debt',
-      metadata: { name: 'Credit Card C', balance: 8000, interest_rate: 19.99 },
-      created_at: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '6',
-      action: 'debt_updated',
-      description: 'Updated student loan payment amount',
-      category: 'debt',
-      metadata: { name: 'Student Loan', old_payment: 250, new_payment: 300 },
-      created_at: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '7',
-      action: 'goal_created',
-      description: 'Created new financial goal: Emergency Fund',
-      category: 'goals',
-      metadata: { name: 'Emergency Fund', target_amount: 50000, target_date: '2024-12-31' },
-      created_at: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '8',
-      action: 'goal_updated',
-      description: 'Updated vacation fund goal target amount',
-      category: 'goals',
-      metadata: { name: 'Vacation Fund', old_amount: 20000, new_amount: 25000 },
-      created_at: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '9',
-      action: 'profile_updated',
-      description: 'Updated profile information and risk tolerance',
-      category: 'profile',
-      metadata: { field: 'risk_profile', old_value: 'Conservative', new_value: 'Moderate' },
-      created_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '10',
-      action: 'settings_changed',
-      description: 'Changed notification preferences',
-      category: 'settings',
-      metadata: { setting: 'email_notifications', enabled: true },
-      created_at: new Date(Date.now() - 12 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '11',
-      action: 'theme_changed',
-      description: 'Switched to dark theme',
-      category: 'settings',
-      metadata: { theme: 'dark' },
-      created_at: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString()
-    },
-    {
-      id: '12',
-      action: 'risk_assessment',
-      description: 'Completed risk assessment questionnaire',
-      category: 'profile',
-      metadata: { score: 65, profile: 'Moderate' },
-      created_at: new Date(Date.now() - 20 * 24 * 60 * 60 * 1000).toISOString()
-    }
-  ];
-
-  useEffect(() => {
-    if (user) {
-      loadActivityHistory();
-    } else {
-      // If no user, show mock data
-      setActivities(mockActivities);
-      setLoading(false);
-    }
-  }, [user]);
-
-  const loadActivityHistory = async () => {
+  const loadActivityHistory = useCallback(async () => {
     if (!user) {
-      setActivities(mockActivities);
+      setActivities([]);
       setLoading(false);
       return;
     }
@@ -159,9 +50,7 @@ const History = () => {
 
       if (error) throw error;
       
-      // Combine real data with mock data if available
-      const combinedData = [...(data || []), ...mockActivities];
-      setActivities(combinedData);
+      setActivities(data ?? []);
       
       // Log the history view activity
       await supabase.rpc('log_activity', {
@@ -173,18 +62,21 @@ const History = () => {
       
     } catch (error) {
       console.error('Error loading activity history:', error);
-      // Fallback to mock data
-      setActivities(mockActivities);
+      setActivities([]);
       toast({
         title: "Error",
-        description: "Failed to load activity history, showing sample data",
+        description: "Failed to load your activity history. Try again.",
         variant: "destructive"
       });
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    void loadActivityHistory();
+  }, [loadActivityHistory]);
 
   const getCategoryIcon = (category: string) => {
     switch (category) {

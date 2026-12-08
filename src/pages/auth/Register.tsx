@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, TrendingUp, ArrowLeft, Check } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
+import Brand from '@/components/Brand';
 
 const Register = () => {
   const [name, setName] = useState('');
@@ -45,29 +46,24 @@ const Register = () => {
   if (user) return null;
 
   const benefits = [
-    'AI-powered investment insights',
-    'Real-time NSE/BSE stock tracking',
-    'Personalized debt management',
-    'Free SIP & financial calculators',
+    'Track the investments you enter',
+    'Set and follow savings goals',
+    'Compare debt payoff methods',
+    'Explore financial scenarios with calculators',
   ];
 
   return (
     <div className="min-h-screen bg-background flex">
       {/* Left Panel */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="absolute inset-0 gradient-bg" />
+        <div className="auth-backdrop absolute inset-0" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
         <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="flex items-center space-x-2.5 group">
-            <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-display font-bold">FinSage</span>
-          </Link>
+          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
           
           <div className="max-w-md">
             <h2 className="text-4xl font-display font-bold mb-6 leading-tight">
-              Build Your Financial Future
+              Build a clearer money picture
             </h2>
             <div className="space-y-4">
               {benefits.map((benefit, i) => (
@@ -100,19 +96,12 @@ const Register = () => {
               <ArrowLeft className="h-4 w-4" />
               <span className="text-sm">Back</span>
             </Link>
-            <div className="flex items-center space-x-2.5 mb-2">
-              <div className="gradient-bg p-2 rounded-xl">
-                <TrendingUp className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-display font-bold text-foreground">
-                Fin<span className="gradient-text">Sage</span>
-              </span>
-            </div>
+            <Link to="/" className="inline-flex mb-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
           </div>
 
           <div className="space-y-2 mb-8">
             <h1 className="text-2xl font-display font-bold text-foreground">Create your account</h1>
-            <p className="text-muted-foreground text-sm">Start your journey to financial freedom</p>
+            <p className="text-muted-foreground text-sm">Create a private workspace for the money decisions you want to track.</p>
           </div>
 
           <div className="space-y-5">

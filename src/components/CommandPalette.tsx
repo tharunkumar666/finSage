@@ -54,7 +54,7 @@ const CommandPalette = () => {
               {[
                 { icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
                 { icon: TrendingUp, label: 'Investments', path: '/investments' },
-                { icon: CreditCard, label: 'Debt Advisor', path: '/debt' },
+                { icon: CreditCard, label: 'Debt payoff', path: '/debt' },
                 { icon: Calculator, label: 'Calculators', path: '/calculators' },
                 { icon: Target, label: 'Goals', path: '/goals' },
                 { icon: FileText, label: 'Reports', path: '/reports' },

@@ -17,7 +17,6 @@ import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useQueryClient } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -32,7 +31,7 @@ const Dashboard = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <Header />
         <DashboardSkeleton />
       </div>
@@ -41,14 +40,14 @@ const Dashboard = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-dvh bg-background">
         <Header />
         <div className="flex items-center justify-center py-32">
           <Card className="rounded-2xl border-border max-w-md w-full">
             <CardContent className="p-8 text-center">
               <AlertCircle className="h-10 w-10 text-destructive mx-auto mb-4" />
               <h2 className="text-lg font-display font-semibold text-foreground mb-2">Failed to load dashboard data</h2>
-              <p className="text-sm text-muted-foreground mb-6">{error.message}</p>
+              <p className="mb-6 text-sm text-muted-foreground">Dashboard data could not be loaded. Check your connection and try again.</p>
               <Button
                 onClick={() => queryClient.invalidateQueries()}
                 className="gradient-bg text-primary-foreground rounded-xl"
@@ -64,22 +63,24 @@ const Dashboard = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background pb-20 md:pb-0">
       <Header />
       <PageTransition>
-        <main id="main-content" role="main" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="mb-8"
-          >
-            <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-1">
-              Welcome back, {userName} 👋
+        <main id="main-content" role="main" className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
+          <div className="mb-7 sm:mb-9">
+            <p className="mb-2 text-sm font-semibold text-primary">Your financial overview</p>
+            <h1 className="text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+              Welcome back, {userName}
             </h1>
-            <p className="text-muted-foreground text-sm">Here's your financial overview</p>
-          </motion.div>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+              Review your investments, goals, and repayments to decide what needs your attention next.
+            </p>
+          </div>
 
-          <NetWorthCard investments={investments} debts={debts} />
+          <section aria-label="Your balance and next steps" className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.85fr)] lg:items-stretch sm:gap-5">
+            <NetWorthCard investments={investments} debts={debts} />
+            <DashboardQuickActions />
+          </section>
 
           <DashboardMetrics investments={investments} debts={debts} goals={goals} />
 
@@ -88,15 +89,12 @@ const Dashboard = () => {
             <DashboardGoals goals={goals} />
           </div>
 
-          <div className="mb-8">
+          <section aria-label="Portfolio and market updates" className="mb-6 grid gap-5 lg:grid-cols-2 sm:gap-6">
             <PortfolioChart investments={investments} />
-          </div>
+            <MarketNewsPanel />
+          </section>
 
-          <DashboardQuickActions />
-
-          <MarketNewsPanel />
-
-          <div className="grid lg:grid-cols-2 gap-6">
+          <div className="grid gap-5 lg:grid-cols-2 sm:gap-6">
             <DashboardActivity activities={activities} />
             <DashboardDebtOverview debts={debts} />
           </div>

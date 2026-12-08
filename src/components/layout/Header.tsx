@@ -1,12 +1,13 @@
 
 import { useState, useEffect } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Menu, X, TrendingUp, User, LogOut, Settings, History, ChevronDown } from 'lucide-react';
+import { Menu, X, User, LogOut, Settings, History, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
+import Brand from '@/components/Brand';
 import { motion, AnimatePresence } from 'framer-motion';
 
 const Header = () => {
@@ -18,9 +19,13 @@ const Header = () => {
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [location.pathname]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -36,7 +41,7 @@ const Header = () => {
   const authenticatedItems = [
     { name: 'Dashboard', href: '/dashboard' },
     { name: 'Investments', href: '/investments' },
-    { name: 'Debt Advisor', href: '/debt' },
+    { name: 'Debt payoff', href: '/debt' },
     { name: 'Calculators', href: '/calculators' },
     { name: 'Goals', href: '/goals' },
   ];
@@ -46,10 +51,8 @@ const Header = () => {
   return (
     <header
       role="banner"
-      className={`sticky top-0 z-50 transition-all duration-300 ${
-        scrolled
-          ? 'glass-card border-b border-border/50'
-          : 'bg-transparent'
+      className={`sticky top-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur transition-shadow duration-200 ${
+        scrolled ? 'shadow-sm' : 'shadow-none'
       }`}
     >
       <a
@@ -62,13 +65,8 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2.5 group" aria-label="FinSage home">
-            <div className="gradient-bg p-2 rounded-xl transition-transform duration-300 group-hover:scale-105">
-              <TrendingUp className="h-5 w-5 text-primary-foreground" />
-            </div>
-            <span className="text-xl font-display font-bold text-foreground">
-              Fin<span className="gradient-text">Sage</span>
-            </span>
+          <Link to="/" className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="FinSage home">
+            <Brand />
           </Link>
 
           {/* Desktop Navigation */}
@@ -162,16 +160,16 @@ const Header = () => {
               </DropdownMenu>
             ) : (
               <div className="hidden sm:flex items-center space-x-2">
-                <Link to="/auth/login">
-                  <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground rounded-xl">
+                  <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground rounded-xl">
+                    <Link to="/auth/login">
                     Sign In
+                    </Link>
                   </Button>
-                </Link>
-                <Link to="/auth/register">
-                  <Button size="sm" className="gradient-bg text-primary-foreground rounded-xl shadow-md hover:shadow-lg transition-shadow">
+                <Button asChild size="sm" className="rounded-xl shadow-md transition-shadow hover:shadow-lg">
+                  <Link to="/auth/register">
                     Get Started
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
             )}
 
@@ -181,7 +179,7 @@ const Header = () => {
                 variant="ghost"
                 size="icon"
                 onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-                className="rounded-xl"
+                className="h-11 w-11 rounded-xl"
                 aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={isMobileMenuOpen}
               >
@@ -227,12 +225,12 @@ const Header = () => {
                   <>
                     <div className="border-t border-border/50 my-2" />
                     <div className="flex gap-2 px-3">
-                      <Link to="/auth/login" className="flex-1" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button variant="outline" size="sm" className="w-full rounded-xl">Sign In</Button>
-                      </Link>
-                      <Link to="/auth/register" className="flex-1" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Button size="sm" className="w-full gradient-bg text-primary-foreground rounded-xl">Get Started</Button>
-                      </Link>
+                      <Button asChild variant="outline" size="sm" className="h-11 flex-1 rounded-xl">
+                        <Link to="/auth/login">Sign In</Link>
+                      </Button>
+                      <Button asChild size="sm" className="h-11 flex-1 rounded-xl">
+                        <Link to="/auth/register">Get Started</Link>
+                      </Button>
                     </div>
                   </>
                 )}

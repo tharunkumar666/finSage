@@ -17,7 +17,7 @@ const Terms = () => {
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold text-foreground">2. Description of Service</h2>
-            <p className="text-muted-foreground">FinSage is an AI-powered financial management platform designed for Indian students and young professionals. It provides investment tracking, debt management tools, financial calculators, and AI-generated insights.</p>
+            <p className="text-muted-foreground">FinSage is a personal-finance workspace for students and early-career people. It includes investment and debt tracking, savings goals, calculators, market headlines, and optional AI-generated educational summaries.</p>
           </section>
 
           <section className="space-y-3">

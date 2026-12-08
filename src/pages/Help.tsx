@@ -1,62 +1,50 @@
+import { Link } from 'react-router-dom';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
 const helpItems = [
   {
-    question: 'How do I add investments to my portfolio?',
-    answer: 'Go to the Investments page and click "Add Investment". Enter the stock symbol (e.g., RELIANCE, TCS, INFY), and the system will automatically validate it and fetch the current price. Fill in the number of shares, purchase price, and date, then click "Add Investment".'
+    question: 'Where do I start?',
+    answer: 'Choose a section from your dashboard: investments to record holdings, goals to set a target, or debt to compare payoff approaches. You can fill in your workspace a little at a time.'
   },
   {
-    question: 'How do I use the AI Advisor?',
-    answer: 'Navigate to the Dashboard and use the AI Advisor chat panel. Type your financial question — for example, "Should I invest in mutual funds?" or "How should I allocate ₹50,000?" The AI will provide personalized advice based on your portfolio and risk profile.'
+    question: 'What does the market briefing include?',
+    answer: 'It brings together headlines about India and US markets from Google News and Yahoo Finance. The feed is scheduled to refresh every 30 minutes. Headlines may be delayed, incomplete, or unavailable.'
   },
   {
-    question: 'How do I manage my debts?',
-    answer: 'Go to the Debt Advisor page to add and track your debts. Enter details like the amount, interest rate, and minimum payment. The AI will suggest optimal repayment strategies like the avalanche or snowball methods.'
+    question: 'Does FinSage tell me what to buy or sell?',
+    answer: 'No. FinSage provides tracking tools, calculations, and educational summaries. It does not provide personalized financial, investment, or tax advice. Check information with reliable sources and a qualified professional before acting.'
   },
   {
-    question: 'How do I change my account settings?',
-    answer: 'Visit the Settings page from the navigation menu. You can update your profile information, change your password, set your preferred currency (INR is default), manage notification preferences, and view login sessions.'
+    question: 'Are Premium plans available?',
+    answer: 'Premium subscriptions and payment are not available yet. You can use the existing tools listed on the Features page.'
   },
   {
-    question: 'What are Premium features?',
-    answer: 'Premium plans (starting at ₹199/month) unlock advanced AI investment advice, detailed portfolio analytics, priority support, exclusive market insights, and advanced financial calculators. Payment integration is coming soon.'
-  },
-  {
-    question: 'Is my financial data secure?',
-    answer: 'Yes. We use bank-level encryption, secure authentication via Supabase, and Row-Level Security to ensure only you can access your data. We never store your banking credentials.'
-  },
-  {
-    question: 'How are stock prices fetched?',
-    answer: 'We use Yahoo Finance APIs to fetch real-time stock prices. Indian stocks are automatically resolved with .NS (NSE) or .BO (BSE) suffixes. You can enter symbols like RELIANCE, TCS, INFY, HDFCBANK, etc.'
+    question: 'Where can I learn how my information is handled?',
+    answer: 'Read the Privacy Policy and Terms pages for details about the service and its limits.'
   },
 ];
 
-const Help = () => {
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="max-w-3xl mx-auto px-6 py-12">
-        <h1 className="text-3xl font-bold text-foreground mb-2">Help Center</h1>
-        <p className="text-muted-foreground mb-8">Find answers to frequently asked questions about FinSage.</p>
-
-        <Accordion type="single" collapsible className="space-y-2">
-          {helpItems.map((item, index) => (
-            <AccordionItem key={index} value={`item-${index}`} className="border rounded-lg px-4">
-              <AccordionTrigger className="text-foreground font-medium text-left">
-                {item.question}
-              </AccordionTrigger>
-              <AccordionContent className="text-muted-foreground">
-                {item.answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
-      <Footer />
-    </div>
-  );
-};
+const Help = () => (
+  <div className="min-h-dvh bg-background">
+    <Header />
+    <main id="main-content" className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
+      <p className="mb-3 text-sm font-semibold text-primary">Support</p>
+      <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">Help with FinSage</h1>
+      <p className="mb-8 mt-4 text-base leading-7 text-muted-foreground">Answers about the tools, market briefings, and what to expect from FinSage.</p>
+      <Accordion type="single" collapsible className="space-y-2">
+        {helpItems.map((item, index) => (
+          <AccordionItem key={item.question} value={`item-${index}`} className="rounded-xl border border-border px-4">
+            <AccordionTrigger className="text-left font-medium text-foreground">{item.question}</AccordionTrigger>
+            <AccordionContent className="leading-6 text-muted-foreground">{item.answer}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
+      <p className="mt-8 text-sm text-muted-foreground">Looking for a specific tool? <Link to="/features" className="font-semibold text-primary underline-offset-4 hover:underline">Browse the Features page</Link>.</p>
+    </main>
+    <Footer />
+  </div>
+);
 
 export default Help;

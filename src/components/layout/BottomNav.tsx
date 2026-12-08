@@ -17,21 +17,22 @@ const BottomNav = () => {
   if (!user) return null;
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 md:hidden bg-card/95 border-t border-border backdrop-blur supports-[backdrop-filter]:bg-card/80"
+    <nav aria-label="Primary navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="flex items-center justify-around h-14">
+      <div className="flex h-14 items-center justify-around">
         {navItems.map(({ icon: Icon, label, path }) => {
           const isActive = pathname === path;
           return (
             <Link
               key={path}
               to={path}
-              className={`flex flex-col items-center gap-0.5 min-w-0 px-2 ${
+              aria-current={isActive ? 'page' : undefined}
+              className={`flex h-full min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-2 ${
                 isActive ? 'text-primary' : 'text-muted-foreground'
               }`}
             >
-              <Icon className="h-5 w-5" />
+              <Icon className="h-5 w-5" aria-hidden="true" />
               <span className="text-[10px] font-medium">{label}</span>
             </Link>
           );

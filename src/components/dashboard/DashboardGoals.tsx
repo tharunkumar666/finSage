@@ -23,7 +23,7 @@ interface DashboardGoalsProps {
 const DashboardGoals = ({ goals }: DashboardGoalsProps) => {
   return (
     <motion.div initial="hidden" animate="visible" variants={fadeUp} custom={5}>
-      <Card className="rounded-2xl border-border h-full">
+      <Card className="h-full rounded-xl border-border shadow-none">
         <CardHeader className="pb-4">
           <div className="flex items-center justify-between">
             <div>

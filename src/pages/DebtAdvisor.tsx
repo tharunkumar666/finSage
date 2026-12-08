@@ -87,7 +87,7 @@ const DebtAdvisor = () => {
 
     let totalMonthsToPayoff = 0;
     let totalInterest = 0;
-    let remainingDebts = [...sortedDebts];
+    const remainingDebts = [...sortedDebts];
     let currentExtraPayment = extraPayment;
 
     const payoffPlan = remainingDebts.map((debt, index) => {
@@ -133,7 +133,7 @@ const DebtAdvisor = () => {
         <div className="text-center mb-8">
           <h1 className="text-3xl font-display font-bold text-foreground mb-2 flex items-center justify-center gap-2">
             <AlertCircle className="h-8 w-8 text-destructive" />
-            Debt Advisor
+            Debt payoff planner
           </h1>
           <p className="text-muted-foreground">Create a strategic plan to eliminate your debt faster</p>
         </div>

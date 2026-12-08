@@ -12,7 +12,7 @@ const MarketNewsPanel = () => {
           .from('market_news')
           .select('id, source, symbol, title, publisher, article_url, published_at')
           .order('published_at', { ascending: false, nullsFirst: false })
-          .limit(10),
+          .limit(5),
         supabase.from('market_news_digest').select('summary').eq('id', 1).maybeSingle(),
       ]);
 
@@ -25,45 +25,46 @@ const MarketNewsPanel = () => {
   });
 
   return (
-    <Card className="mb-8">
-      <CardHeader>
+    <Card className="h-full overflow-hidden rounded-xl border-border shadow-none">
+      <CardHeader className="border-b border-border/70 pb-4">
         <CardTitle className="flex items-center gap-2 text-foreground">
           <Newspaper className="h-5 w-5 text-primary" aria-hidden="true" />
-          Market news
+          Market briefing
         </CardTitle>
-        <CardDescription>Google News and Yahoo Finance headlines, refreshed every 30 minutes</CardDescription>
+        <CardDescription>India and US market headlines from Google News and Yahoo Finance. The feed updates every 30 minutes.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-5">
+      <CardContent className="space-y-5 pt-5">
         {data?.digest && (
-          <div className="rounded-lg bg-muted/50 p-4">
-            <h4 className="mb-2 font-medium text-foreground">AI market brief</h4>
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">{data.digest}</p>
-            <p className="mt-3 text-xs text-muted-foreground">News context only; not financial advice.</p>
+          <div className="rounded-xl border border-primary/15 bg-primary/[0.045] p-4 sm:p-5">
+            <h3 className="mb-2 text-sm font-semibold text-foreground">Market summary</h3>
+            <p className="whitespace-pre-wrap text-sm leading-6 text-muted-foreground">{data.digest}</p>
+            <p className="mt-3 border-t border-border/70 pt-3 text-xs leading-5 text-muted-foreground">Summarized from recent headlines for context only. This is not investment advice.</p>
           </div>
         )}
 
-        {isLoading && <p className="text-sm text-muted-foreground">Loading market news…</p>}
-        {error && <p role="alert" className="text-sm text-destructive">Market news is temporarily unavailable.</p>}
+        {isLoading && <p role="status" className="text-sm text-muted-foreground">Loading market headlines…</p>}
+        {error && <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Market headlines are temporarily unavailable. They’ll be checked again shortly.</p>}
         {!isLoading && !error && data?.items.length === 0 && (
-          <p className="text-sm text-muted-foreground">No headlines have been ingested yet.</p>
+          <p className="rounded-lg border border-dashed border-border p-4 text-sm text-muted-foreground">No headlines are available yet. Check back after the next feed refresh.</p>
         )}
 
         {data?.items && data.items.length > 0 && (
-          <ul className="space-y-3 pl-5">
+          <ul className="divide-y divide-border/70">
             {data.items.map((item) => (
-              <li key={item.id} className="text-sm">
+              <li key={item.id} className="py-3.5 first:pt-0 last:pb-0">
                 <a
                   href={item.article_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="group inline-flex items-start gap-2 rounded-sm font-medium leading-5 text-foreground underline-offset-4 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {item.title}
-                  <ExternalLink className="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{item.title}</span>
+                  <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
                 </a>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {item.source === 'google_news' ? 'Google News' : `Yahoo Finance${item.symbol ? ` · ${item.symbol}` : ''}`}
-                  {item.publisher ? ` · ${item.publisher}` : ''}
+                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                  <span className="font-medium text-primary">{item.source === 'google_news' ? 'Google News' : 'Yahoo Finance'}</span>
+                  {item.symbol && <span>{item.symbol}</span>}
+                  {item.publisher && <span>{item.publisher}</span>}
                 </p>
               </li>
             ))}

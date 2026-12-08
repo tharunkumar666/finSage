@@ -1,12 +1,13 @@
 
 import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, TrendingUp, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
+import Brand from '@/components/Brand';
 
 const Login = () => {
   const [email, setEmail] = useState('');
@@ -34,23 +35,18 @@ const Login = () => {
     <div className="min-h-screen bg-background flex">
       {/* Left Panel - Branding */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="absolute inset-0 gradient-bg" />
+        <div className="auth-backdrop absolute inset-0" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(0,0,0,0.1),transparent_50%)]" />
         <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="flex items-center space-x-2.5 group">
-            <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-display font-bold">FinSage</span>
-          </Link>
+          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
           
           <div className="max-w-md">
             <h2 className="text-4xl font-display font-bold mb-4 leading-tight">
-              Smart Investing Starts Here
+              See your financial picture.
             </h2>
             <p className="text-primary-foreground/70 text-lg leading-relaxed">
-              AI-powered financial advisor built for Indian students. Track investments, manage debt, and build wealth.
+              Keep investments, savings goals, and debt in one workspace. Review market context and decide what to focus on next.
             </p>
           </div>
 
@@ -73,14 +69,7 @@ const Login = () => {
               <ArrowLeft className="h-4 w-4" />
               <span className="text-sm">Back</span>
             </Link>
-            <div className="flex items-center space-x-2.5 mb-2">
-              <div className="gradient-bg p-2 rounded-xl">
-                <TrendingUp className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-display font-bold text-foreground">
-                Fin<span className="gradient-text">Sage</span>
-              </span>
-            </div>
+            <Link to="/" className="inline-flex mb-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
           </div>
 
           <div className="space-y-2 mb-8">

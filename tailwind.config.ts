@@ -20,8 +20,8 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				display: ['"Space Grotesk"', 'sans-serif'],
-				body: ['Inter', 'sans-serif'],
+				 display: ['Sora', 'sans-serif'],
+				 body: ['Manrope', 'sans-serif'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',

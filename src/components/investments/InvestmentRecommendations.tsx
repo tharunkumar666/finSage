@@ -30,7 +30,7 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
           method: 'POST',
           headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            query: 'Based on my current portfolio, suggest personalized investment recommendations for the Indian market. Include specific fund names, risk levels, expected returns, and reasoning.',
+            query: 'Explain general factors a learner could compare when reviewing this portfolio, such as concentration, diversification, time horizon, and risk. Do not recommend specific securities or funds, predict returns, or tell the user to buy or sell. Clearly state uncertainty and that the response is educational, not financial advice.',
             context: {
               investments: investments.map(inv => ({ name: inv.name, symbol: inv.symbol, value: inv.totalValue })),
               riskProfile,
@@ -54,27 +54,27 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-foreground">
           <Sparkles className="h-5 w-5 text-blue-600" />
-          AI Investment Recommendations
+          AI-generated learning notes
         </CardTitle>
         <CardDescription className="text-muted-foreground">
-          Get personalized recommendations based on your portfolio
+          Explore general questions about diversification and risk using your holdings as context.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {!recommendations && !isLoading && (
           <div className="text-center py-12">
             <Sparkles className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground mb-4">Click to get personalized AI recommendations</p>
+            <p className="text-muted-foreground mb-4">Generate an educational summary. It may be incomplete or inaccurate and is not investment advice.</p>
             <Button onClick={fetchRecommendations} className="bg-primary hover:bg-primary/90">
               <Sparkles className="h-4 w-4 mr-2" />
-              Get AI Recommendations
+              Generate learning notes
             </Button>
           </div>
         )}
         {isLoading && (
           <div className="text-center py-12">
             <RefreshCw className="h-8 w-8 text-muted-foreground mx-auto mb-4 animate-spin" />
-            <p className="text-muted-foreground">Analyzing your portfolio and generating recommendations...</p>
+            <p className="text-muted-foreground">Preparing an educational summary of your portfolio context...</p>
           </div>
         )}
         {recommendations && !isLoading && (

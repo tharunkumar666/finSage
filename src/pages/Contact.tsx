@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Mail, Phone, MapPin, Send, MessageSquare, HelpCircle } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Send, MessageSquare, HelpCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,10 +24,9 @@ const Contact = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     toast({
-      title: "Message Sent!",
-      description: "We'll get back to you within 24 hours.",
+      title: 'Contact form not connected',
+      description: 'No message was sent. You can browse the Help Center for current product information.',
     });
-    setFormData({ name: '', email: '', subject: '', category: '', message: '' });
   };
 
   return (
@@ -36,10 +36,8 @@ const Contact = () => {
       <PageTransition>
       <main id="main-content" role="main" className="max-w-6xl mx-auto px-6 py-12">
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-display font-bold text-foreground mb-4">Contact Us</h1>
-          <p className="text-xl text-muted-foreground">
-            Have questions? We're here to help you succeed financially.
-          </p>
+          <h1 className="text-4xl font-display font-bold text-foreground mb-4">Get help with FinSage</h1>
+          <p className="text-xl text-muted-foreground">Find answers about the tools and the information they show.</p>
         </div>
 
         <div className="grid lg:grid-cols-2 gap-12">
@@ -48,10 +46,10 @@ const Contact = () => {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 font-display">
                 <MessageSquare className="h-5 w-5 text-primary" />
-                Send us a Message
+                Contact form preview
               </CardTitle>
               <CardDescription>
-                Fill out the form below and we'll respond within 24 hours.
+                This form is not connected yet. Submitting it will not send your message.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -118,42 +116,22 @@ const Contact = () => {
 
                 <Button type="submit" className="w-full gradient-bg text-primary-foreground">
                   <Send className="mr-2 h-4 w-4" />
-                  Send Message
+                  Preview form response
                 </Button>
               </form>
             </CardContent>
           </Card>
 
-          {/* Contact Info & FAQ */}
+          {/* Product information */}
           <div className="space-y-8">
             <Card className="rounded-2xl">
               <CardHeader>
-                <CardTitle className="font-display">Contact Information</CardTitle>
+                <CardTitle className="font-display">Useful starting points</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Mail className="h-5 w-5 text-primary" />
-                  <div>
-                    <p className="font-medium text-foreground">Email</p>
-                    <p className="text-muted-foreground">support@finsage.com</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                  <Phone className="h-5 w-5 text-primary" />
-                  <div>
-                    <p className="font-medium text-foreground">Phone</p>
-                    <p className="text-muted-foreground">1-800-FINSAGE</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-center gap-3">
-                  <MapPin className="h-5 w-5 text-primary" />
-                  <div>
-                    <p className="font-medium text-foreground">Address</p>
-                    <p className="text-muted-foreground">123 Finance Street<br />San Francisco, CA 94105</p>
-                  </div>
-                </div>
+              <CardContent className="space-y-2">
+                <Link to="/help" className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Help Center <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                <Link to="/features" className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Explore the tools <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+                <Link to="/privacy" className="flex min-h-11 items-center justify-between rounded-lg px-3 text-sm font-medium hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Privacy information <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
               </CardContent>
             </Card>
 
@@ -166,52 +144,28 @@ const Contact = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <h4 className="font-medium text-foreground mb-2">Is FinSage free to use?</h4>
+                  <h4 className="font-medium text-foreground mb-2">Can I get investment advice?</h4>
                   <p className="text-sm text-muted-foreground">
-                    Yes! We offer a comprehensive free tier with basic features. 
-                    Premium plans unlock advanced analytics and priority support.
+                    No. FinSage provides tracking tools and educational information, not personalized financial, investment, or tax advice.
                   </p>
                 </div>
                 
                 <div>
-                  <h4 className="font-medium text-foreground mb-2">How secure is my financial data?</h4>
+                  <h4 className="font-medium text-foreground mb-2">How often does the market briefing refresh?</h4>
                   <p className="text-sm text-muted-foreground">
-                    We use bank-level encryption and never store sensitive account credentials. 
-                    Your data is protected with industry-standard security measures.
+                    It is scheduled to refresh every 30 minutes. Headlines can be delayed, incomplete, or temporarily unavailable.
                   </p>
                 </div>
                 
                 <div>
-                  <h4 className="font-medium text-foreground mb-2">Can I get personalized advice?</h4>
+                  <h4 className="font-medium text-foreground mb-2">Are Premium plans available?</h4>
                   <p className="text-sm text-muted-foreground">
-                    Absolutely! Our AI provides personalized recommendations based on 
-                    your risk profile, goals, and financial situation.
+                    Subscriptions and payments are not available yet. See the Features page for tools you can use now.
                   </p>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="rounded-2xl">
-              <CardHeader>
-                <CardTitle className="font-display">Support Hours</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-foreground">Monday - Friday</span>
-                    <span className="text-muted-foreground">9:00 AM - 8:00 PM EST</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-foreground">Saturday</span>
-                    <span className="text-muted-foreground">10:00 AM - 6:00 PM EST</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-foreground">Sunday</span>
-                    <span className="text-muted-foreground">12:00 PM - 5:00 PM EST</span>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
       </main>

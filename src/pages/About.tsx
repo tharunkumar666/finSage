@@ -1,178 +1,49 @@
-import { useState } from 'react';
-import { Users, Target, Shield, TrendingUp, Award, Heart } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Compass, Eye, Scale, ShieldCheck } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
 
-const About = () => {
-  const teamMembers = [
-    {
-      name: "Sarah Johnson",
-      role: "CEO & Co-founder",
-      description: "Former investment banker with 10+ years experience in student financial planning",
-      image: "/placeholder.svg"
-    },
-    {
-      name: "Mike Chen",
-      role: "CTO & Co-founder", 
-      description: "AI expert and fintech veteran focused on democratizing financial advice",
-      image: "/placeholder.svg"
-    },
-    {
-      name: "Dr. Emily Rodriguez",
-      role: "Chief Financial Advisor",
-      description: "Certified Financial Planner specializing in student debt and investment strategies",
-      image: "/placeholder.svg"
-    }
-  ];
+const values = [
+  { icon: Eye, title: 'Make the picture clearer', description: 'Bring investments, savings goals, and debt into one view so it is easier to see how each part relates.' },
+  { icon: Scale, title: 'Show the trade-offs', description: 'Use calculators and payoff scenarios to explore options. The choice stays yours.' },
+  { icon: ShieldCheck, title: 'Be clear about limits', description: 'Market data and generated summaries can be incomplete or wrong. FinSage is an educational tool, not a financial adviser.' },
+];
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      
-      <PageTransition>
-      <main id="main-content" role="main" className="max-w-6xl mx-auto px-6 py-12">
-        {/* Hero Section */}
-        <div className="text-center mb-16">
-          <h1 className="text-5xl font-display font-bold text-foreground mb-6">
-            About <span className="gradient-text">FinSage</span>
-          </h1>
-          <p className="text-xl text-muted-foreground max-w-3xl mx-auto">
-            Empowering students with AI-driven financial guidance to build wealth, 
-            manage debt, and secure their financial future.
-          </p>
-        </div>
+const About = () => (
+  <div className="min-h-dvh bg-background">
+    <Header />
+    <PageTransition>
+      <main id="main-content" className="mx-auto max-w-5xl px-5 py-16 sm:px-8 sm:py-20">
+        <header className="max-w-3xl">
+          <p className="mb-3 text-sm font-semibold text-primary">About FinSage</p>
+          <h1 className="font-display text-4xl font-semibold leading-[1.05] tracking-[-.05em] sm:text-5xl">Personal finance makes more sense in context.</h1>
+          <p className="mt-6 text-lg leading-8 text-muted-foreground">FinSage is a workspace for keeping track of investments, goals, and debt. It helps students and early-career people organize the moving parts and explore their options at their own pace.</p>
+        </header>
 
-        {/* Mission Section */}
-        <Card className="mb-12 rounded-2xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-2xl font-display">
-              <Target className="h-6 w-6 text-primary" />
-              Our Mission
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-lg text-muted-foreground leading-relaxed">
-              FinSage was created to bridge the financial literacy gap among students. 
-              We believe that every student deserves access to personalized, professional-grade 
-              financial advice without the high costs traditionally associated with financial advisors. 
-              Our AI-powered platform makes sophisticated investment strategies and debt management 
-              accessible to everyone, regardless of their financial background or current assets.
-            </p>
-          </CardContent>
-        </Card>
+        <section className="mt-14 grid gap-4 md:grid-cols-3" aria-label="How FinSage works">
+          {values.map(({ icon: Icon, title, description }) => (
+            <article key={title} className="border-t-2 border-primary/25 pt-5">
+              <Icon className="mb-5 h-5 w-5 text-primary" aria-hidden="true" />
+              <h2 className="font-display text-lg font-semibold">{title}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{description}</p>
+            </article>
+          ))}
+        </section>
 
-        {/* Values Section */}
-        <div className="grid md:grid-cols-3 gap-8 mb-16">
-          <Card className="rounded-2xl">
-            <CardHeader>
-              <Shield className="h-10 w-10 text-primary mb-4" />
-              <CardTitle className="font-display">Trustworthy</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                We prioritize security and transparency in all our recommendations, 
-                ensuring your financial data is protected and our advice is unbiased.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl">
-            <CardHeader>
-              <TrendingUp className="h-10 w-10 text-primary mb-4" />
-              <CardTitle className="font-display">Data-Driven</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Our AI analyzes market trends, risk factors, and personal profiles 
-                to provide evidence-based financial recommendations.
-              </p>
-            </CardContent>
-          </Card>
-
-          <Card className="rounded-2xl">
-            <CardHeader>
-              <Heart className="h-10 w-10 text-destructive mb-4" />
-              <CardTitle className="font-display">Student-Focused</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground">
-                Every feature is designed with students in mind, addressing unique 
-                challenges like limited income and student debt.
-              </p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Team Section */}
-        <div className="mb-16">
-          <h2 className="text-3xl font-display font-bold text-center text-foreground mb-12">
-            Meet Our Team
-          </h2>
-          <div className="grid md:grid-cols-3 gap-8">
-            {teamMembers.map((member, index) => (
-              <Card key={index} className="text-center rounded-2xl">
-                <CardContent className="p-6">
-                  <div className="w-24 h-24 bg-gradient-to-r from-primary to-accent rounded-full mx-auto mb-4 flex items-center justify-center">
-                    <Users className="h-12 w-12 text-primary-foreground" />
-                  </div>
-                  <h3 className="text-xl font-display font-semibold text-foreground mb-2">{member.name}</h3>
-                  <p className="text-primary font-medium mb-3">{member.role}</p>
-                  <p className="text-muted-foreground text-sm">{member.description}</p>
-                </CardContent>
-              </Card>
-            ))}
+        <section className="mt-16 grid gap-8 rounded-3xl bg-[#12243a] p-7 text-white sm:p-10 md:grid-cols-[1fr_auto] md:items-center">
+          <div>
+            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-[#d9f36b] text-[#12243a]"><Compass className="h-5 w-5" aria-hidden="true" /></span>
+            <h2 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">Start with the part you want to understand.</h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-white/70">Add a holding, set a goal, compare debt payoff methods, or read the market briefing. You can build your picture one step at a time.</p>
           </div>
-        </div>
-
-        {/* Stats Section */}
-        <Card className="mb-12 rounded-2xl">
-          <CardContent className="p-8">
-            <div className="grid md:grid-cols-4 gap-8 text-center">
-              <div>
-                <div className="text-3xl font-display font-bold text-primary mb-2">10,000+</div>
-                <p className="text-muted-foreground">Students Helped</p>
-              </div>
-              <div>
-                <div className="text-3xl font-display font-bold text-primary mb-2">₹50M+</div>
-                <p className="text-muted-foreground">Debt Optimized</p>
-              </div>
-              <div>
-                <div className="text-3xl font-display font-bold text-primary mb-2">15%</div>
-                <p className="text-muted-foreground">Avg. Return Improvement</p>
-              </div>
-              <div>
-                <div className="text-3xl font-display font-bold text-primary mb-2">95%</div>
-                <p className="text-muted-foreground">User Satisfaction</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* Contact CTA */}
-        <div className="text-center">
-          <h2 className="text-3xl font-display font-bold text-foreground mb-4">
-            Ready to Transform Your Financial Future?
-          </h2>
-          <p className="text-xl text-muted-foreground mb-8">
-            Join thousands of students who are already building wealth with FinSage.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href="/quiz" className="gradient-bg text-primary-foreground px-8 py-3 rounded-lg text-lg font-medium inline-block">
-              Start Your Journey
-            </a>
-            <a href="/contact" className="border border-primary text-primary hover:bg-primary/10 px-8 py-3 rounded-lg text-lg font-medium inline-block">
-              Contact Us
-            </a>
-          </div>
-        </div>
+          <Button asChild className="rounded-xl bg-[#d9f36b] text-[#12243a] hover:bg-[#e4f99a]"><Link to="/features">Explore the tools<ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" /></Link></Button>
+        </section>
       </main>
-
-      </PageTransition>
-      <Footer />
-    </div>
-  );
-};
+    </PageTransition>
+    <Footer />
+  </div>
+);
 
 export default About;

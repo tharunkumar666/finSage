@@ -9,9 +9,9 @@ const ThemeToggle = () => {
   return (
     <Button
       variant="outline"
-      size="sm"
+      size="icon"
       onClick={toggleTheme}
-      className="h-9 w-9 p-0 border-border hover:bg-muted"
+      className="h-11 w-11 rounded-lg border-border p-0 hover:bg-muted"
       aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
     >
       {theme === 'light' ? (

@@ -1,4 +1,5 @@
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
+import type { TooltipProps } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { BarChart3 } from 'lucide-react';
 import type { Investment } from '@/types';
@@ -7,7 +8,7 @@ interface PortfolioChartProps {
   investments: Investment[];
 }
 
-const CustomTooltip = ({ active, payload, label }: any) => {
+const CustomTooltip = ({ active, payload, label }: TooltipProps<number, string>) => {
   if (!active || !payload?.length) return null;
   return (
     <div className="rounded-lg border border-border bg-background p-3 shadow-md">
@@ -28,7 +29,7 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
   }));
 
   return (
-    <Card className="rounded-2xl border-border">
+    <Card className="h-full rounded-xl border-border shadow-none">
       <CardHeader className="pb-2">
         <CardTitle className="flex items-center gap-2 text-foreground text-base">
           <BarChart3 className="h-5 w-5 text-primary" />

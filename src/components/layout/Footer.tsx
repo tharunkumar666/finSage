@@ -1,6 +1,7 @@
 
 import { Link } from 'react-router-dom';
-import { TrendingUp, Twitter, Linkedin, Github, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, MessageCircle } from 'lucide-react';
+import Brand from '@/components/Brand';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -10,7 +11,7 @@ const Footer = () => {
       { name: 'Risk Assessment', href: '/quiz' },
       { name: 'Investments', href: '/investments' },
       { name: 'Calculators', href: '/calculators' },
-      { name: 'Debt Advisor', href: '/debt' },
+      { name: 'Debt payoff', href: '/debt' },
       { name: 'Goals', href: '/goals' },
     ],
     company: [
@@ -19,7 +20,7 @@ const Footer = () => {
       { name: 'Contact', href: '/contact' },
       { name: 'Premium', href: '/premium' },
     ],
-    legal: [
+    support: [
       { name: 'Privacy Policy', href: '/privacy' },
       { name: 'Terms of Service', href: '/terms' },
       { name: 'Help Center', href: '/help' },
@@ -35,40 +36,21 @@ const Footer = () => {
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-12 mb-12">
           {/* Brand */}
           <div className="lg:col-span-2">
-            <Link to="/" className="flex items-center space-x-2.5 mb-4 group">
-              <div className="gradient-bg p-2 rounded-xl transition-transform duration-300 group-hover:scale-105">
-                <TrendingUp className="h-5 w-5 text-primary-foreground" />
-              </div>
-              <span className="text-xl font-display font-bold text-foreground">
-                Fin<span className="gradient-text">Sage</span>
-              </span>
+            <Link to="/" className="mb-4 inline-flex rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="FinSage home">
+              <Brand />
             </Link>
-            <p className="text-muted-foreground text-sm leading-relaxed mb-6 max-w-sm">
-              Empowering Indian students with AI-powered financial advice, 
-              investment strategies, and smart debt management tools.
+            <p className="text-muted-foreground text-sm leading-relaxed mb-5 max-w-sm">
+              A personal finance workspace to track investments, plan goals, and manage debt.
             </p>
-            <div className="flex space-x-3">
-              {[
-                { icon: Twitter, href: '#' },
-                { icon: Linkedin, href: '#' },
-                { icon: Github, href: '#' },
-              ].map(({ icon: Icon, href }, i) => (
-                <a
-                  key={i}
-                  href={href}
-                  aria-label={Icon === Twitter ? 'Twitter' : Icon === Linkedin ? 'LinkedIn' : 'GitHub'}
-                  className="w-9 h-9 rounded-xl bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-primary/10 hover:text-primary transition-all duration-200"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              ))}
-            </div>
+            <Link to="/contact" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <MessageCircle className="h-4 w-4" aria-hidden="true" /> Contact FinSage
+            </Link>
           </div>
 
           {/* Links */}
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <h3 className="text-sm font-display font-semibold text-foreground uppercase tracking-wider mb-4">
+              <h3 className="text-sm font-display font-semibold text-foreground mb-4">
                 {title}
               </h3>
               <ul className="space-y-2.5">
@@ -90,13 +72,8 @@ const Footer = () => {
 
         {/* Bottom bar */}
         <div className="border-t border-border pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <p className="text-xs text-muted-foreground">
-            © {currentYear} FinSage. Built for Indian students, with ❤️
-          </p>
-          <div className="flex items-center space-x-1">
-            <span className="text-xs text-muted-foreground">Powered by</span>
-            <span className="text-xs font-semibold gradient-text">AI + Supabase</span>
-          </div>
+          <p className="text-xs text-muted-foreground">© {currentYear} FinSage. Market information is for context, not financial advice.</p>
+          <Link to="/privacy" className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">How we handle your data</Link>
         </div>
       </div>
     </footer>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { TrendingUp, ArrowLeft, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { motion } from 'framer-motion';
+import Brand from '@/components/Brand';
 
 const passwordSchema = z.object({
   newPassword: z.string()
@@ -56,15 +57,10 @@ const ResetPassword = () => {
     <div className="min-h-screen bg-background flex">
       {/* Left Panel */}
       <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="absolute inset-0 gradient-bg" />
+        <div className="auth-backdrop absolute inset-0" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
         <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="flex items-center space-x-2.5">
-            <div className="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <span className="text-xl font-display font-bold">FinSage</span>
-          </Link>
+          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
           <div className="max-w-md">
             <h2 className="text-4xl font-display font-bold mb-4 leading-tight">Set New Password</h2>
             <p className="text-primary-foreground/70 text-lg">Choose a strong password to secure your financial data.</p>

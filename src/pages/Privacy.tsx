@@ -17,12 +17,12 @@ const Privacy = () => {
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold text-foreground">2. Data Usage</h2>
-            <p className="text-muted-foreground">Your data is used to provide personalized financial insights, AI-powered investment recommendations, portfolio tracking, and debt management advice. We do not sell your personal data to third parties.</p>
+            <p className="text-muted-foreground">Your data is used to provide the features you choose, such as investment and debt tracking, goals, calculations, and optional AI-generated educational summaries. Information included in an AI request may be sent to the model provider described below. We do not sell your personal data to third parties.</p>
           </section>
 
           <section className="space-y-3">
             <h2 className="text-xl font-semibold text-foreground">3. Data Storage</h2>
-            <p className="text-muted-foreground">All data is stored securely using industry-standard encryption. Your financial information is protected with bank-level security measures. Data is stored on servers with strict access controls.</p>
+            <p className="text-muted-foreground">Account, investment, goal, debt, and activity records are stored in the FinSage Supabase database and associated with your account. FinSage does not connect to bank accounts. Do not enter bank passwords or other account credentials into the app or an AI prompt.</p>
           </section>
 
           <section className="space-y-3">
@@ -30,8 +30,8 @@ const Privacy = () => {
             <p className="text-muted-foreground">We use the following third-party services:</p>
             <ul className="list-disc pl-6 text-muted-foreground space-y-1">
               <li><strong className="text-foreground">Supabase</strong> — Authentication, database, and backend infrastructure</li>
-              <li><strong className="text-foreground">OpenRouter free model router</strong> — AI responses. Prompts may include the financial context you provide to the AI advisor.</li>
-              <li><strong className="text-foreground">Yahoo Finance</strong> — Real-time stock price data and market information</li>
+              <li><strong className="text-foreground">OpenRouter</strong> — AI responses. A request can include the investment context shown in the feature you choose to use.</li>
+              <li><strong className="text-foreground">Google News and Yahoo Finance</strong> — Market headlines and related information for the briefing. Availability and timing can vary.</li>
             </ul>
           </section>
 
