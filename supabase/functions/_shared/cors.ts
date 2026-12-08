@@ -1,7 +1,7 @@
 export const ALLOWED_ORIGINS = [
   'http://localhost:5173',
   'http://localhost:4173',
-  'https://your-production-domain.com',
+  'https://fin-sage-olive.vercel.app',
 ];
 
 export function getCorsHeaders(req: Request): Record<string, string> {
