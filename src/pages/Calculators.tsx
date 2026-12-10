@@ -60,6 +60,7 @@ const Calculators = () => {
   const [stepUpResult, setStepUpResult] = useState<StepUpSIPResult>({ futureValue: 0, totalInvested: 0, returns: 0 });
   const [debtResult, setDebtResult] = useState<DebtResult>({ years: 0, months: 0, totalMonths: 0, totalPayment: 0, totalInterest: 0, paidOff: false, schedule: [] });
   const [debtInputError, setDebtInputError] = useState<string | null>(null);
+  const [debtCalculated, setDebtCalculated] = useState(false);
   const [calculated, setCalculated] = useState(false);
 
   const calculateSIP = () => {
@@ -100,8 +101,16 @@ const Calculators = () => {
     });
   };
 
+  const updateDebtData = (updates: Partial<DebtData>) => {
+    setDebtData((current) => ({ ...current, ...updates }));
+    setDebtCalculated(false);
+    setCalculated(false);
+    setDebtInputError(null);
+  };
+
   const calculateDebtPayoff = () => {
     if (debtData.principal <= 0 || debtData.monthlyPayment <= 0 || debtData.rate < 0 || debtData.rate > 100) {
+      setDebtCalculated(false);
       setDebtInputError('Enter a positive balance and payment, with an annual rate from 0% to 100%.');
       return;
     }
@@ -122,6 +131,7 @@ const Calculators = () => {
       paidOff: result.paidOff,
       schedule: result.schedule,
     });
+    setDebtCalculated(true);
   };
 
   const handleCalculate = () => {
@@ -298,7 +308,7 @@ const Calculators = () => {
                       type="number"
                       min="1"
                       value={debtData.principal}
-                      onChange={(e) => setDebtData({...debtData, principal: parseInt(e.target.value) || 0})}
+                      onChange={(e) => updateDebtData({ principal: parseInt(e.target.value) || 0 })}
                     />
                   </div>
                   <div>
@@ -310,7 +320,7 @@ const Calculators = () => {
                       max="100"
                       step="0.1"
                       value={debtData.rate}
-                      onChange={(e) => setDebtData({...debtData, rate: parseFloat(e.target.value) || 0})}
+                      onChange={(e) => updateDebtData({ rate: parseFloat(e.target.value) || 0 })}
                     />
                   </div>
                   <div>
@@ -320,7 +330,7 @@ const Calculators = () => {
                       type="number"
                       min="1"
                       value={debtData.monthlyPayment}
-                      onChange={(e) => setDebtData({...debtData, monthlyPayment: parseInt(e.target.value) || 0})}
+                      onChange={(e) => updateDebtData({ monthlyPayment: parseInt(e.target.value) || 0 })}
                     />
                   </div>
                 </>
@@ -379,30 +389,32 @@ const Calculators = () => {
               )}
 
               {activeCalculator === 'debt' && (
-                <div className="space-y-4">
-                  <div className="bg-red-50 dark:bg-red-900/30 p-4 rounded-lg">
-                    <h3 className="font-semibold text-red-800 dark:text-red-300 mb-2">{debtResult.paidOff ? 'Debt-free in' : 'Payment does not cover the debt'}</h3>
-                    <p className="text-2xl font-bold text-red-600 dark:text-red-300">{debtResult.years}y {debtResult.months}m</p>
-                    {!debtResult.paidOff && <p className="mt-1 text-sm text-red-700 dark:text-red-200">Increase the monthly payment to cover interest and reduce the balance.</p>}
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-orange-50 dark:bg-orange-900/30 p-3 rounded-lg">
-                      <p className="text-sm text-orange-600 dark:text-orange-300">Total Payment</p>
-                      <p className="font-semibold text-foreground">₹{debtResult.totalPayment.toLocaleString()}</p>
+                debtCalculated ? (
+                  <div className="space-y-4">
+                    <div className="bg-red-50 dark:bg-red-900/30 p-4 rounded-lg">
+                      <h3 className="font-semibold text-red-800 dark:text-red-300 mb-2">{debtResult.paidOff ? 'Debt-free in' : 'Payment does not cover the debt'}</h3>
+                      <p className="text-2xl font-bold text-red-600 dark:text-red-300">{debtResult.years}y {debtResult.months}m</p>
+                      {!debtResult.paidOff && <p className="mt-1 text-sm text-red-700 dark:text-red-200">Increase the monthly payment to cover interest and reduce the balance.</p>}
                     </div>
-                    <div className="bg-yellow-50 dark:bg-yellow-900/30 p-3 rounded-lg">
-                      <p className="text-sm text-yellow-600 dark:text-yellow-300">Total Interest</p>
-                      <p className="font-semibold text-foreground">₹{debtResult.totalInterest.toLocaleString()}</p>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="bg-orange-50 dark:bg-orange-900/30 p-3 rounded-lg">
+                        <p className="text-sm text-orange-600 dark:text-orange-300">Total Payment</p>
+                        <p className="font-semibold text-foreground">₹{debtResult.totalPayment.toLocaleString()}</p>
+                      </div>
+                      <div className="bg-yellow-50 dark:bg-yellow-900/30 p-3 rounded-lg">
+                        <p className="text-sm text-yellow-600 dark:text-yellow-300">Total Interest</p>
+                        <p className="font-semibold text-foreground">₹{debtResult.totalInterest.toLocaleString()}</p>
+                      </div>
                     </div>
                   </div>
-                </div>
+                ) : <p className="text-sm text-muted-foreground">Enter your balance, interest rate, and monthly payment, then calculate to see your payoff estimate.</p>
               )}
             </CardContent>
           </Card>
         </div>
 
         {/* Chart Section */}
-        {calculated && !(activeCalculator === 'debt' && debtInputError) && (
+        {calculated && !(activeCalculator === 'debt' && (!debtCalculated || debtInputError)) && (
           <Card className="mt-8 rounded-2xl">
             <CardHeader>
               <CardTitle className="font-display text-foreground">
