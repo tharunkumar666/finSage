@@ -23,7 +23,7 @@ export function getLimitsForEndpoint(endpoint: string, isPremium = false): RateL
 }
 
 export async function checkRateLimit(
-  supabaseClient: SupabaseClient<any>,
+  supabaseClient: SupabaseClient,
   userId: string,
   endpoint: string,
   isPremium = false

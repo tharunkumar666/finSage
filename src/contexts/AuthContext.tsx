@@ -1,14 +1,15 @@
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
+import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { AuthError, Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import type { Json } from '@/integrations/supabase/types';
 import { toast } from '@/hooks/use-toast';
 
 interface AuthContextType {
   user: User | null;
   session: Session | null;
-  signUp: (email: string, password: string, metadata?: any) => Promise<{ error: any }>;
-  signIn: (email: string, password: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, metadata?: Record<string, Json>) => Promise<{ error: AuthError | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
   loading: boolean;
 }
@@ -28,6 +29,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
 
+  const logActivity = useCallback(async (
+    userId: string,
+    action: string,
+    description: string,
+    category: string,
+    metadata?: Json
+  ) => {
+    try {
+      await supabase.rpc('log_activity', {
+        p_user_id: userId,
+        p_action: action,
+        p_description: description,
+        p_category: category,
+        p_metadata: metadata ?? null
+      });
+    } catch (error) {
+      if (import.meta.env.DEV) console.error('Error logging activity:', error);
+    }
+  }, []);
+
   useEffect(() => {
     // Set up auth state listener
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -39,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           // Log activity for login
           if (event === 'SIGNED_IN') {
             setTimeout(() => {
-              logActivity('user_login', 'User logged in', 'authentication');
+              void logActivity(session.user.id, 'user_login', 'User logged in', 'authentication');
             }, 0);
           }
         }
@@ -55,27 +76,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [logActivity]);
 
-  const logActivity = async (action: string, description: string, category: string, metadata?: any) => {
-    if (!user) return;
-    
-    try {
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: action,
-        p_description: description,
-        p_category: category,
-        p_metadata: metadata || null
-      });
-      } catch (error) {
-        if (import.meta.env.DEV) {
-          console.error('Error logging activity:', error);
-        }
-      }
-  };
-
-  const signUp = async (email: string, password: string, metadata?: any) => {
+  const signUp = async (email: string, password: string, metadata?: Record<string, Json>) => {
     const redirectUrl = `${window.location.origin}/`;
     
     const { error } = await supabase.auth.signUp({
@@ -127,7 +130,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const signOut = async () => {
     if (user) {
-      await logActivity('user_logout', 'User logged out', 'authentication');
+      await logActivity(user.id, 'user_logout', 'User logged out', 'authentication');
     }
     
     await supabase.auth.signOut();
