@@ -13,7 +13,7 @@
 - **Completed and deployed:** AI learning notes render as a responsive “Portfolio learning brief” with section headings, readable paragraphs, individually carded bullet/list points, a visible educational disclaimer, and a mobile-width refresh action.
 - **Latest production deployment:** PR #9 merged to `main` at `f18f07fce4405e2f9a7160e96642904528226c6b`; Vercel status is `success`. Live app: https://fin-sage-olive.vercel.app.
 - **Regression verified on production with mocks:** 21 app/public routes at 390px; dashboard, investments, debt, calculators, goals, and reports at 320px and 360px; TCS values `₹309.10`, `+₹197.10`, `+175.98%`; generated AI heading/list content and no overflow at 320px/390px; login and register forms in a fresh unauthenticated context; zero browser page errors. All Supabase and AI responses were mocked.
-- **Local checks passed:** `npx tsc --noEmit -p tsconfig.app.json`; `npm run lint` (0 errors, 11 existing warnings); `npx vite build --config .pw-temp/vite.test.config.mjs` (pass with existing bundle-size and bundled `use client` warnings).
+- **Local checks passed:** `npx tsc --noEmit -p tsconfig.app.json`; `npm run lint` (0 errors, 11 existing warnings); `npm run test:regression` (5 passed, 0 failed); `npx vite build --config .pw-temp/vite.test.config.mjs` (pass with existing bundle-size and bundled `use client` warnings).
 - **No further implementation is required** for the requested mobile, currency-format, AI-notes, Playwright regression, deployment, and handoff tasks.
 - This local checkout was not fast-forwarded after GitHub connector commits. Its modified `InvestmentOverview.tsx`, `InvestmentRecommendations.tsx`, `Reports.tsx`, and `handoff.md` contain the already-deployed task changes; other modified AI/Supabase/stock-universe files and `AddInvestmentDialog.tsx` are pre-existing unrelated work. None were committed from this local worktree. Do not stage/push the entire tree or clean these changes without reviewing them.
 
@@ -35,7 +35,7 @@
 - **Deployed PR #8:** Formatted portfolio/analysis INR amounts to two decimals, matching the holding rows.
 - **Deployed PR #9:** Replaced raw pre-wrapped AI output with a visually structured educational brief. Newlines are interpreted as headings, paragraphs, and list items; AI text remains rendered as React text (no HTML injection).
 - **Tests:** Production Playwright regression passed on the route and viewport matrix described in section 2. Tests used a mocked TCS holding and mocked AI response. No real Supabase records were fetched or modified.
-- **Build/static checks:** TypeScript passed; lint passed with 11 existing warnings and no errors; the esbuild-only Vite production build passed. Vercel production build/status passed for commit `f18f07fce4405e2f9a7160e96642904528226c6b`.
+- **Build/static checks:** TypeScript passed; lint passed with 11 existing warnings and no errors; `npm run test:regression` passed all five tests; the esbuild-only Vite production build passed. Vercel production build/status passed for commit `f18f07fce4405e2f9a7160e96642904528226c6b`.
 
 ## 5. WHAT FAILED + WHY
 
