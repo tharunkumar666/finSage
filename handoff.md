@@ -2,54 +2,53 @@
 
 ## 1. THE GOAL
 
-- **Original request:** Fix mobile investments layout, show stock prices and gains with two decimals, inspect all pages with Playwright, deploy the changes, and keep this handoff current. The user then asked for the AI-generated learning notes to have clearer formatting and visual structure, with all regression checks passing before deployment.
-- **Success:** Mobile pages have no horizontal overflow; the TCS fixture shows `₹309.10`, `+₹197.10`, and `+175.98%`; AI notes render headings and list items in a readable responsive learning brief; full route and mobile regression passes; Vercel production deployment is confirmed.
-- **Constraints:** Keep React/TypeScript, avoid permanent Playwright dependencies, never use actual user portfolio data in browser tests, and keep unrelated dirty files out of code commits.
+- **Original task:** Fix the mobile Investments layout, format TCS values to two decimals, inspect the site with Playwright, deploy, and maintain this handoff. The user also requested a more readable, visually structured AI-generated learning-notes view.
+- **Successful completion:** Responsive app routes render without horizontal overflow at phone widths; the TCS fixture displays `₹309.10`, `+₹197.10`, and `+175.98%`; AI notes show readable headings and list cards; regression checks pass; production deployment is confirmed.
+- **Constraints:** Keep React/TypeScript; Playwright must stay temporary; browser tests use mocked Supabase/AI data and do not access real financial data; do not include unrelated dirty worktree changes in commits.
 
 ## 2. CURRENT STATE
 
-- Investments page heading/actions stack on phones; tabs are 2×2 below `sm` and four columns above it; the tab list height accommodates both rows. Holding metrics adapt between two and three columns.
-- Reports heading/actions stack and wrap on narrow screens after the broader mobile audit found overflow.
-- Holdings and portfolio overview/analysis currency amounts now use two decimals. Percentage already uses two decimals.
-- **Deployed:** PR #6 (Investments responsive layout/holding format), PR #7 (Reports mobile overflow), and PR #8 (portfolio summary currency format) are merged. Latest confirmed Vercel production commit is `7961a4692ba158711a8a405a812392bbf7a32217`, Vercel status `success`; site: https://fin-sage-olive.vercel.app.
-- **In progress:** `src/components/investments/InvestmentRecommendations.tsx` has a local change that renders AI output as an educational brief with section headings, readable paragraphs, and carded list items. It has not been deployed or verified in a browser yet.
-- Existing unrelated worktree modifications remain in Supabase/AI/stock-universe files and `AddInvestmentDialog.tsx`. Do not include them in this task's branch/commit.
-- No production Playwright signoff yet. The latest harness is being adjusted to use separate authenticated and unauthenticated browser contexts and a mocked AI-advisor response. An earlier final sweep verified the TCS rendering at 390px; one assertion failed at smaller widths because the test checked before the async mock query returned. That was a harness timing issue, not a UI defect.
+- **Completed and deployed:** Investments heading/actions stack on phones; tabs use two columns below `sm` and four above; the tab list grows to fit both rows; holdings metrics adapt to two/three columns; all portfolio INR summary/holding amounts display two decimals and return percent displays two decimals.
+- **Completed and deployed:** Reports page heading/actions wrap on narrow screens; this fixed the 390px horizontal overflow found during the broader route review.
+- **Completed and deployed:** AI learning notes render as a responsive “Portfolio learning brief” with section headings, readable paragraphs, individually carded bullet/list points, a visible educational disclaimer, and a mobile-width refresh action.
+- **Latest production deployment:** PR #9 merged to `main` at `f18f07fce4405e2f9a7160e96642904528226c6b`; Vercel status is `success`. Live app: https://fin-sage-olive.vercel.app.
+- **Regression verified on production with mocks:** 21 app/public routes at 390px; dashboard, investments, debt, calculators, goals, and reports at 320px and 360px; TCS values `₹309.10`, `+₹197.10`, `+175.98%`; generated AI heading/list content and no overflow at 320px/390px; login and register forms in a fresh unauthenticated context; zero browser page errors. All Supabase and AI responses were mocked.
+- **Local checks passed:** `npx tsc --noEmit -p tsconfig.app.json`; `npm run lint` (0 errors, 11 existing warnings); `npx vite build --config .pw-temp/vite.test.config.mjs` (pass with existing bundle-size and bundled `use client` warnings).
+- **No further implementation is required** for the requested mobile, currency-format, AI-notes, Playwright regression, deployment, and handoff tasks.
+- Existing unrelated worktree modifications in AI/Supabase/stock-universe files and `AddInvestmentDialog.tsx` were not included in PRs #6–#9. Do not stage or clean them as part of this work.
 
 ## 3. FILES INVOLVED
 
-- `src/pages/Investments.tsx` — responsive page header and tab grid (already deployed in PR #6).
-- `src/components/investments/InvestmentHoldings.tsx` — responsive holding metrics and two-decimal format (PR #6).
-- `src/components/investments/InvestmentOverview.tsx` — portfolio summary and analysis currency formatting to two decimals (PR #8, deployed).
-- `src/pages/Reports.tsx` — responsive report header/actions (PR #7, deployed).
-- `src/components/investments/InvestmentRecommendations.tsx` — current local AI learning-notes visual/readability work; pending validation/deploy.
-- `handoff.md` — this session state and transfer plan.
-- `.pw-temp/` — temporary Playwright package, browsers scripts, and test config; not a project dependency and should be removed after final verification.
-- `package.json` and `package-lock.json` were not changed for Playwright.
+- `src/pages/Investments.tsx` — responsive Investments header and tab layout (PR #6).
+- `src/components/investments/InvestmentHoldings.tsx` — responsive holding metrics and two-decimal values (PR #6).
+- `src/components/investments/InvestmentOverview.tsx` — two-decimal INR values in portfolio summary and analysis (PR #8).
+- `src/pages/Reports.tsx` — mobile wrapping for report heading and actions (PR #7).
+- `src/components/investments/InvestmentRecommendations.tsx` — structured, responsive AI learning-notes brief (PR #9).
+- `handoff.md` — session transfer record.
+- `.pw-temp/` — temporary Playwright runner, browser config, and scripts; not a project dependency. Remove after saving this handoff if it still exists.
+- `package.json` and `package-lock.json` — unchanged for Playwright.
 
 ## 4. WHAT CHANGED
 
-- **Implemented and deployed:** Responsive Investments mobile header/tabs/holding metrics and two-decimal holding values (PR #6).
-- **Implemented and deployed:** Reports heading/action wrapping, fixing 390px horizontal overflow (PR #7).
-- **Implemented and deployed:** Portfolio overview and analysis INR values now display two decimals (PR #8). Verified with the production fixture: `₹309.10`, `+₹197.10`, `+175.98%`.
-- **Implemented locally, not yet tested/deployed:** AI notes use a learning-brief header, distinct headings, readable paragraphs, carded list points, and a visible educational disclaimer; refresh action adapts on mobile.
-- **Checks passed:** `npx tsc --noEmit -p tsconfig.app.json`; `npm run lint` (zero errors, 11 existing warnings); `npx vite build --config .pw-temp/vite.test.config.mjs` (pass; existing chunk-size and bundled `use client` warnings).
-- **Playwright requirement:** Run after the AI change is deployed. Use a mocked TCS investment and mocked `ai-advisor` JSON; check 21 routes at 390px, six finance routes at 320px and 360px, login/register forms in an unauthenticated context, learning-note headings/list cards at 320/390px, TCS values, and no page errors/overflow. Do not hit or modify real user finance data.
+- **Deployed PR #6:** Fixed Investments mobile title/action layout, tab grid/height, holding metric columns, and two-decimal holding values.
+- **Deployed PR #7:** Stacked and wrapped the Reports title/action controls for mobile.
+- **Deployed PR #8:** Formatted portfolio/analysis INR amounts to two decimals, matching the holding rows.
+- **Deployed PR #9:** Replaced raw pre-wrapped AI output with a visually structured educational brief. Newlines are interpreted as headings, paragraphs, and list items; AI text remains rendered as React text (no HTML injection).
+- **Tests:** Production Playwright regression passed on the route and viewport matrix described in section 2. Tests used a mocked TCS holding and mocked AI response. No real Supabase records were fetched or modified.
+- **Build/static checks:** TypeScript passed; lint passed with 11 existing warnings and no errors; the esbuild-only Vite production build passed. Vercel production build/status passed for commit `f18f07fce4405e2f9a7160e96642904528226c6b`.
 
 ## 5. WHAT FAILED + WHY
 
-- Initial broad UI review found Reports overflow at 390px (document width 470px); root cause was the title and report controls forced into one flex row. Fixed and deployed in PR #7.
-- Early production Playwright scripts asserted TCS values before the async investments query returned, producing a false empty-portfolio failure. Wait for the mocked TCS row before checking values.
-- An auth-form test reused the authenticated page; `/auth/login` redirected to dashboard as expected. Use a fresh browser context without the mock session for login/register checks.
-- An AI-layout assertion against production timed out because the AI notes visual update was still local and not deployed. Rerun only after the corresponding Vercel deployment is successful.
-- `npm install --no-save --no-package-lock playwright` in app `node_modules` caused SWC native binding load failure. `npm ci` restored dependencies; lockfiles remain unchanged. Do not repeat this in the app directory.
-- Standard local `npm run build` is blocked by SWC secure native-cache access in this sandbox (`Failed to load native binding`). The temporary esbuild-only Vite build passed; Vercel's remote build is the deployment gate.
-- Direct `git push` failed because Git Credential Manager could not launch in the sandbox (`NtCreateDirectoryObject(...): 0xC0000022`, then no Username available). Use the connected GitHub file/PR tools for isolated commits, as done for PRs #6–#8.
+- The broader mobile review initially found Reports page overflow at 390px (document width 470px). Root cause was the title and report controls forced into the same flex row. Fixed in PR #7 and included in production regression.
+- Early Playwright attempts checked the page shell before async fixture data loaded; this produced false empty-portfolio assertions. The final harness waits for the mocked TCS holding before checking formatted output.
+- An auth test reused a mocked authenticated browser context, so the app correctly redirected `/auth/login` to the dashboard. The final harness uses a separate unauthenticated context; both login and register form checks pass.
+- Vercel PR preview browser testing was blocked by Vercel's sign-in protection page. The Vercel preview build itself passed; full browser regression ran against the live production alias instead. No protection bypass credential was used.
+- A temporary `npm install --no-save --no-package-lock playwright` inside app `node_modules` caused an SWC native binding error. `npm ci` restored the dependency tree; package files remain unchanged. Do not repeat that install in the app directory.
+- Standard local `npm run build` is blocked by sandbox SWC native-cache access (`Failed to load native binding`). The temporary esbuild-only Vite build passed, and remote Vercel production builds passed.
+- Direct `git push` failed because Git Credential Manager could not launch in the sandbox (`NtCreateDirectoryObject(...): 0xC0000022`, followed by no Username available). Isolated changes were delivered through GitHub PRs #6–#9.
 
 ## 6. NEXT STEP
 
-1. Create a clean branch from current `main`; update only `src/components/investments/InvestmentRecommendations.tsx` and this `handoff.md`.
-2. Open a PR. Wait for Vercel preview checks to succeed before merging to deploy the AI notes improvement.
-3. Run the full production Playwright regression described in section 4, using mocked Supabase/AI responses. Fix any failures and repeat until all pass.
-4. Update this file with the final merged SHA, Vercel status, exact Playwright results, and any remaining limitations. If every check passes, explicitly state that no further implementation is required.
+- No implementation follow-up is required for this request. If future work begins, read this file first, inspect the current `main`, and keep unrelated existing worktree modifications out of the change.
+- Optional cleanup: remove `.pw-temp/` and the temporary Playwright browser cache under the parent workspace after ensuring no other active test uses them.
 
