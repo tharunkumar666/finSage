@@ -7,7 +7,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Progress } from '@/components/ui/progress';
-import { Checkbox } from '@/components/ui/checkbox';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { supabase } from '@/integrations/supabase/client';
@@ -19,8 +18,8 @@ interface InvestmentSuggestion {
   options: Array<{
     name: string;
     type: string;
-    expectedReturn: string;
     risk: string;
+    description: string;
   }>;
 }
 
@@ -92,112 +91,112 @@ const InvestmentJourney = () => {
 
     setIsLoading(true);
 
-    // Generate suggestions based on risk profile
+    // Show asset classes to research; never present specific products or return forecasts.
     let investmentPlan: InvestmentSuggestion[] = [];
 
     if (riskProfile === 'Conservative') {
       investmentPlan = [
         {
-          category: 'Debt Mutual Funds',
+          category: 'Stability & liquidity',
           allocation: 40,
           options: [
-            { name: 'HDFC Short Term Debt Fund', type: 'Mutual Fund', expectedReturn: '7-8%', risk: 'Low' },
-            { name: 'ICICI Prudential Bond Fund', type: 'Mutual Fund', expectedReturn: '7-9%', risk: 'Low' },
+            { name: 'High-quality short-duration bonds', type: 'Fixed income', risk: 'Low to medium', description: 'Research credit quality, duration, fees, and how interest-rate changes affect value.' },
+            { name: 'Insured bank deposits', type: 'Cash & deposits', risk: 'Low', description: 'Compare current rates, access terms, and deposit-insurance limits.' },
           ]
         },
         {
-          category: 'Fixed Deposits',
+          category: 'Capital preservation',
           allocation: 30,
           options: [
-            { name: 'SBI Fixed Deposit', type: 'Fixed Deposit', expectedReturn: '6.5-7%', risk: 'Very Low' },
-            { name: 'HDFC Bank FD', type: 'Fixed Deposit', expectedReturn: '6.5-7%', risk: 'Very Low' },
+            { name: 'Government securities', type: 'Fixed income', risk: 'Low to medium', description: 'Understand maturity dates, interest-rate risk, and how you would access funds.' },
+            { name: 'Recurring or fixed deposits', type: 'Cash & deposits', risk: 'Low', description: 'Check rate terms, early-withdrawal rules, and applicable protections.' },
           ]
         },
         {
-          category: 'Equity (Large Cap)',
+          category: 'Diversified growth',
           allocation: 20,
           options: [
-            { name: 'Nifty 50 Index Fund', type: 'Index Fund', expectedReturn: '10-12%', risk: 'Medium' },
-            { name: 'HDFC Top 100 Fund', type: 'Mutual Fund', expectedReturn: '10-12%', risk: 'Medium' },
+            { name: 'Broad-market equity funds', type: 'Diversified equities', risk: 'Medium', description: 'Compare diversification, tracking error, fees, and the possibility of losses.' },
+            { name: 'Large-company shares', type: 'Equities', risk: 'Medium to high', description: 'Research concentration risk and whether your time horizon can absorb volatility.' },
           ]
         },
         {
-          category: 'Gold ETF',
+          category: 'Diversifiers',
           allocation: 10,
           options: [
-            { name: 'SBI Gold ETF', type: 'ETF', expectedReturn: '8-10%', risk: 'Low' },
-            { name: 'Nippon India Gold ETF', type: 'ETF', expectedReturn: '8-10%', risk: 'Low' },
+            { name: 'Gold funds or exchange-traded products', type: 'Commodities', risk: 'Medium to high', description: 'Gold prices can fall and may not provide income; check costs and structure.' },
+            { name: 'Cash reserve', type: 'Cash & deposits', risk: 'Low', description: 'Consider how much near-term spending should stay readily accessible.' },
           ]
         }
       ];
     } else if (riskProfile === 'Moderate') {
       investmentPlan = [
         {
-          category: 'Equity (Large & Mid Cap)',
+          category: 'Core diversified equities',
           allocation: 40,
           options: [
-            { name: 'HDFC Balanced Advantage Fund', type: 'Mutual Fund', expectedReturn: '12-15%', risk: 'Medium' },
-            { name: 'SBI Equity Hybrid Fund', type: 'Mutual Fund', expectedReturn: '12-14%', risk: 'Medium' },
+            { name: 'Broad-market equity funds', type: 'Diversified equities', risk: 'Medium to high', description: 'Compare market coverage, fees, and how long you can stay invested through downturns.' },
+            { name: 'Multi-asset funds', type: 'Multi-asset', risk: 'Medium', description: 'Review the fund’s asset mix, rebalancing rules, fees, and downside risk.' },
           ]
         },
         {
-          category: 'Index Funds',
+          category: 'Market exposure',
           allocation: 25,
           options: [
-            { name: 'Nifty 50 Index Fund', type: 'Index Fund', expectedReturn: '10-12%', risk: 'Medium' },
-            { name: 'Nifty Next 50 Index Fund', type: 'Index Fund', expectedReturn: '12-14%', risk: 'Medium' },
+            { name: 'Broad-market index funds', type: 'Index funds', risk: 'Medium to high', description: 'Check the index, concentration, tracking difference, and ongoing charges.' },
+            { name: 'International equity funds', type: 'Diversified equities', risk: 'Medium to high', description: 'Consider currency movement, geography, fees, and tax treatment.' },
           ]
         },
         {
-          category: 'Debt Funds',
+          category: 'Stability & liquidity',
           allocation: 20,
           options: [
-            { name: 'ICICI Corporate Bond Fund', type: 'Mutual Fund', expectedReturn: '7-9%', risk: 'Low' },
-            { name: 'Axis Banking & PSU Debt Fund', type: 'Mutual Fund', expectedReturn: '7-8%', risk: 'Low' },
+            { name: 'High-quality bond funds', type: 'Fixed income', risk: 'Low to medium', description: 'Review credit quality, duration, liquidity, and fees.' },
+            { name: 'Cash and short-term deposits', type: 'Cash & deposits', risk: 'Low', description: 'Compare access, deposit protections, and inflation impact.' },
           ]
         },
         {
-          category: 'Gold & Crypto',
+          category: 'Additional diversifiers',
           allocation: 15,
           options: [
-            { name: 'Gold ETF', type: 'ETF', expectedReturn: '8-10%', risk: 'Low' },
-            { name: 'Bitcoin (Small allocation)', type: 'Crypto', expectedReturn: '15-25%', risk: 'High' },
+            { name: 'Gold funds or exchange-traded products', type: 'Commodities', risk: 'Medium to high', description: 'Prices can be volatile and provide no guaranteed income.' },
+            { name: 'Real-estate investment trusts', type: 'Listed property', risk: 'Medium to high', description: 'Research property concentration, interest-rate sensitivity, and liquidity.' },
           ]
         }
       ];
     } else { // Aggressive
       investmentPlan = [
         {
-          category: 'Equity (Mid & Small Cap)',
+          category: 'Higher-volatility equities',
           allocation: 50,
           options: [
-            { name: 'Axis Midcap Fund', type: 'Mutual Fund', expectedReturn: '15-18%', risk: 'High' },
-            { name: 'SBI Small Cap Fund', type: 'Mutual Fund', expectedReturn: '16-20%', risk: 'Very High' },
-            { name: 'Kotak Emerging Equity Fund', type: 'Mutual Fund', expectedReturn: '15-18%', risk: 'High' },
+            { name: 'Mid-cap equity funds', type: 'Diversified equities', risk: 'High', description: 'Smaller companies can have sharper price swings and limited liquidity.' },
+            { name: 'Small-cap equity funds', type: 'Diversified equities', risk: 'Very high', description: 'Study drawdowns, liquidity, diversification, and a long holding horizon.' },
+            { name: 'Emerging-market equity funds', type: 'Diversified equities', risk: 'High', description: 'Consider political, currency, market, and concentration risks.' },
           ]
         },
         {
-          category: 'High Growth Stocks',
+          category: 'Focused equity exposure',
           allocation: 25,
           options: [
-            { name: 'Technology Stocks', type: 'Stocks', expectedReturn: '15-25%', risk: 'High' },
-            { name: 'Emerging Sectors', type: 'Stocks', expectedReturn: '18-30%', risk: 'Very High' },
+            { name: 'Sector funds', type: 'Focused equities', risk: 'High', description: 'A single sector can underperform the broader market for long periods.' },
+            { name: 'Individual company shares', type: 'Equities', risk: 'High to very high', description: 'Research the business, valuation, and concentration risk before investing.' },
           ]
         },
         {
-          category: 'Cryptocurrency',
+          category: 'Alternative assets',
           allocation: 15,
           options: [
-            { name: 'Bitcoin', type: 'Crypto', expectedReturn: '20-40%', risk: 'Very High' },
-            { name: 'Ethereum', type: 'Crypto', expectedReturn: '18-35%', risk: 'Very High' },
+            { name: 'Listed property funds', type: 'Real estate', risk: 'High', description: 'Prices can be volatile; review leverage, property exposure, and liquidity.' },
+            { name: 'Commodities', type: 'Commodities', risk: 'High', description: 'Understand price swings, product structure, and lack of guaranteed returns.' },
           ]
         },
         {
-          category: 'Index Funds',
+          category: 'Core market exposure',
           allocation: 10,
           options: [
-            { name: 'Nifty Next 50', type: 'Index Fund', expectedReturn: '12-14%', risk: 'Medium' },
-            { name: 'Nifty Midcap 150', type: 'Index Fund', expectedReturn: '14-16%', risk: 'High' },
+            { name: 'Broad-market index funds', type: 'Index funds', risk: 'Medium to high', description: 'Compare index coverage, costs, tracking, and portfolio concentration.' },
+            { name: 'International equity funds', type: 'Diversified equities', risk: 'Medium to high', description: 'Account for currency, geography, taxation, and fees.' },
           ]
         }
       ];
@@ -220,6 +219,10 @@ const InvestmentJourney = () => {
   };
 
   const handleProceed = async () => {
+    if (!Number.isFinite(investmentAmount) || investmentAmount <= 0) {
+      toast({ title: 'Enter a valid amount', description: 'The amount must be greater than zero.', variant: 'destructive' });
+      return;
+    }
     if (selectedInvestments.size === 0) {
       toast({
         title: "No Investments Selected",
@@ -235,40 +238,26 @@ const InvestmentJourney = () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("User not authenticated");
 
-      const investmentsToCreate = [];
-      
-      suggestions.forEach((suggestion) => {
-        suggestion.options.forEach((option) => {
-          const key = `${suggestion.category}-${option.name}`;
-          if (selectedInvestments.has(key)) {
-            const allocation = ((investmentAmount * suggestion.allocation) / 100) / suggestion.options.length;
-            investmentsToCreate.push({
-              user_id: user.id,
-              name: option.name,
-              symbol: option.name.substring(0, 10).toUpperCase().replace(/\s/g, ''),
-              shares: 1,
-              current_price: allocation,
-              purchase_price: allocation,
-              purchase_date: new Date().toISOString().split('T')[0]
-            });
-          }
-        });
-      });
+      const selectedOptions = suggestions.flatMap((suggestion) =>
+        suggestion.options
+          .filter((option) => selectedInvestments.has(`${suggestion.category}-${option.name}`))
+          .map(({ name, type, risk }) => ({ category: suggestion.category, name, type, risk, categoryAllocation: suggestion.allocation }))
+      );
 
       const { error } = await supabase
-        .from('investments')
-        .insert(investmentsToCreate);
+        .from('investment_plans')
+        .insert({ user_id: user.id, amount: investmentAmount, frequency, risk_profile: riskProfile, selected_options: selectedOptions });
 
       if (error) throw error;
 
       toast({
-        title: "Investment Plan Created!",
-        description: `Successfully added ${investmentsToCreate.length} investments to your portfolio`,
+        title: "Research plan saved",
+        description: `Saved ${selectedOptions.length} options. Your portfolio holdings were not changed.`,
       });
 
       setTimeout(() => navigate('/dashboard'), 1500);
     } catch (error) {
-      console.error('Error saving investments:', error);
+      console.error('Error saving investment plan:', error);
       toast({
         title: "Error",
         description: "Failed to save your investments. Please try again.",
@@ -293,10 +282,10 @@ const InvestmentJourney = () => {
             </div>
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">
-            {isExisting ? 'Explore an example allocation' : 'Build an example allocation'}
+            {isExisting ? 'Explore your next investment areas' : 'Build a risk-aware research plan'}
           </h1>
           <p className="text-muted-foreground">
-            This fixed example uses your selected {riskProfile.toLowerCase()} risk profile only. It does not assess your full financial situation or provide investment advice.
+            Based on your {riskProfile.toLowerCase()} risk profile, explore these asset classes and risks. Your profile alone does not account for goals, time horizon, liquidity needs, or your full financial situation.
           </p>
         </div>
 
@@ -304,7 +293,7 @@ const InvestmentJourney = () => {
           <Card>
             <CardHeader>
               <CardTitle>Investment Details</CardTitle>
-              <CardDescription>Enter your investment preferences</CardDescription>
+              <CardDescription>Choose an amount and schedule to frame your research plan</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="grid md:grid-cols-2 gap-6">
@@ -315,6 +304,9 @@ const InvestmentJourney = () => {
                     <Input
                       id="amount"
                       type="number"
+                      min="1"
+                      step="any"
+                      inputMode="decimal"
                       placeholder="Enter amount"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
@@ -343,10 +335,10 @@ const InvestmentJourney = () => {
                 {isLoading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Preparing example...
+                    Preparing options...
                   </>
                 ) : (
-                  'Show example allocation'
+                  'Show research options'
                 )}
               </Button>
             </CardContent>
@@ -356,9 +348,9 @@ const InvestmentJourney = () => {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Illustrative allocation</CardTitle>
+                  <CardTitle>Options to research</CardTitle>
                   <CardDescription>
-                    Example split for ₹{investmentAmount.toLocaleString()} {frequency}. The figures below are not a recommendation or forecast.
+                    Illustrative category weights for ₹{investmentAmount.toLocaleString()} {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -379,34 +371,36 @@ const InvestmentJourney = () => {
                             const isSelected = selectedInvestments.has(investmentKey);
                             
                             return (
-                              <Card 
+                              <Card
                                 key={optIndex} 
+                                role="checkbox"
+                                tabIndex={0}
+                                aria-checked={isSelected}
                                 className={`bg-muted/50 cursor-pointer transition-all ${
                                   isSelected ? 'ring-2 ring-primary' : ''
                                 }`}
                                 onClick={() => toggleInvestmentSelection(investmentKey)}
+                                onKeyDown={(event) => {
+                                  if (event.key === ' ' || event.key === 'Enter') {
+                                    event.preventDefault();
+                                    toggleInvestmentSelection(investmentKey);
+                                  }
+                                }}
                               >
                                 <CardContent className="p-4">
                                   <div className="flex items-start justify-between mb-2">
                                     <h4 className="font-medium text-sm">{option.name}</h4>
-                                    <Checkbox 
-                                      checked={isSelected}
-                                      onCheckedChange={() => toggleInvestmentSelection(investmentKey)}
-                                      onClick={(e) => e.stopPropagation()}
-                                    />
+                                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground'}`}>
+                                      {isSelected && <Check className="h-3 w-3" />}
+                                    </span>
                                   </div>
                                   <div className="flex justify-between text-xs text-muted-foreground">
                                     <span>{option.type}</span>
-                                    <span className="text-muted-foreground">Example only</span>
+                                    <span className="text-muted-foreground">Research topic</span>
                                   </div>
+                                  <p className="mt-2 text-xs text-muted-foreground">{option.description}</p>
                                   <div className="mt-1 text-xs">
-                                    <span className={`font-medium ${
-                                      option.risk === 'Low' || option.risk === 'Very Low' ? 'text-green-600' :
-                                      option.risk === 'Medium' ? 'text-yellow-600' :
-                                      'text-red-600'
-                                    }`}>
-                                      Risk: {option.risk}
-                                    </span>
+                                    <span className="font-medium text-foreground">Risk to understand: {option.risk}</span>
                                   </div>
                                 </CardContent>
                               </Card>
@@ -424,10 +418,10 @@ const InvestmentJourney = () => {
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="font-semibold text-lg mb-1">
-                        {selectedInvestments.size} Investment{selectedInvestments.size !== 1 ? 's' : ''} Selected
+                        {selectedInvestments.size} Research topic{selectedInvestments.size !== 1 ? 's' : ''} Selected
                       </h3>
                       <p className="text-sm text-muted-foreground">
-                        Click on investment cards to select or deselect them
+                        Save selected topics as a plan. This will not create portfolio holdings.
                       </p>
                     </div>
                     <Button 
@@ -442,7 +436,7 @@ const InvestmentJourney = () => {
                         </>
                       ) : (
                         <>
-                          Save & Proceed
+                          Save research plan
                           <ArrowRight className="ml-2 h-4 w-4" />
                         </>
                       )}
