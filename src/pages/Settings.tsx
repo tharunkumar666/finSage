@@ -166,10 +166,10 @@ const Settings = () => {
         newPassword: '',
         confirmPassword: ''
       });
-    } catch (error: any) {
+    } catch (error: unknown) {
       toast({
         title: "Error",
-        description: error.message,
+        description: error instanceof Error ? error.message : 'Unable to update password.',
         variant: "destructive"
       });
     }
