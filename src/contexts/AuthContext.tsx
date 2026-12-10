@@ -1,5 +1,5 @@
 
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AuthError, Session, User } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
@@ -28,6 +28,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const loggedInUserId = useRef<string | null>(null);
 
   const logActivity = useCallback(async (
     userId: string,
@@ -55,14 +56,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       async (event, session) => {
         setSession(session);
         setUser(session?.user ?? null);
-        
-        if (session?.user) {
-          // Log activity for login
-          if (event === 'SIGNED_IN') {
-            setTimeout(() => {
-              void logActivity(session.user.id, 'user_login', 'User logged in', 'authentication');
-            }, 0);
-          }
+
+        if (event === 'INITIAL_SESSION') {
+          loggedInUserId.current = session?.user.id ?? null;
+        } else if (event === 'SIGNED_OUT') {
+          loggedInUserId.current = null;
+        } else if (event === 'SIGNED_IN' && session?.user && loggedInUserId.current !== session.user.id) {
+          loggedInUserId.current = session.user.id;
+          setTimeout(() => {
+            void logActivity(session.user.id, 'user_login', 'User logged in', 'authentication');
+          }, 0);
         }
         setLoading(false);
       }
