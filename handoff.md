@@ -15,7 +15,7 @@
 - **Regression verified on production with mocks:** 21 app/public routes at 390px; dashboard, investments, debt, calculators, goals, and reports at 320px and 360px; TCS values `₹309.10`, `+₹197.10`, `+175.98%`; generated AI heading/list content and no overflow at 320px/390px; login and register forms in a fresh unauthenticated context; zero browser page errors. All Supabase and AI responses were mocked.
 - **Local checks passed:** `npx tsc --noEmit -p tsconfig.app.json`; `npm run lint` (0 errors, 11 existing warnings); `npx vite build --config .pw-temp/vite.test.config.mjs` (pass with existing bundle-size and bundled `use client` warnings).
 - **No further implementation is required** for the requested mobile, currency-format, AI-notes, Playwright regression, deployment, and handoff tasks.
-- Existing unrelated worktree modifications in AI/Supabase/stock-universe files and `AddInvestmentDialog.tsx` were not included in PRs #6–#9. Do not stage or clean them as part of this work.
+- This local checkout was not fast-forwarded after GitHub connector commits. Its modified `InvestmentOverview.tsx`, `InvestmentRecommendations.tsx`, `Reports.tsx`, and `handoff.md` contain the already-deployed task changes; other modified AI/Supabase/stock-universe files and `AddInvestmentDialog.tsx` are pre-existing unrelated work. None were committed from this local worktree. Do not stage/push the entire tree or clean these changes without reviewing them.
 
 ## 3. FILES INVOLVED
 
@@ -25,7 +25,7 @@
 - `src/pages/Reports.tsx` — mobile wrapping for report heading and actions (PR #7).
 - `src/components/investments/InvestmentRecommendations.tsx` — structured, responsive AI learning-notes brief (PR #9).
 - `handoff.md` — session transfer record.
-- `.pw-temp/` — temporary Playwright runner, browser config, and scripts; not a project dependency. Remove after saving this handoff if it still exists.
+- `.pw-temp/` — temporary Playwright runner, browser config, and scripts; it was removed after the production regression. No Playwright dependency was added.
 - `package.json` and `package-lock.json` — unchanged for Playwright.
 
 ## 4. WHAT CHANGED
@@ -50,5 +50,6 @@
 ## 6. NEXT STEP
 
 - No implementation follow-up is required for this request. If future work begins, read this file first, inspect the current `main`, and keep unrelated existing worktree modifications out of the change.
-- Optional cleanup: remove `.pw-temp/` and the temporary Playwright browser cache under the parent workspace after ensuring no other active test uses them.
+- No implementation follow-up is required. The temporary `.pw-temp/` runner was removed; a Playwright browser cache remains under the parent workspace and is outside the repository.
+
 
