@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, RefreshCw, Sparkles } from 'lucide-react';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -163,6 +163,15 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                     {' '}({stockInsights.priceChange >= 0 ? '+' : ''}{stockInsights.priceChangePercent.toFixed(2)}%)
                   </span>
                 </div>
+                <p className="mt-1 text-xs text-green-800/80 dark:text-green-200/80">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
+                <a
+                  className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-sm text-xs font-medium text-green-800 underline underline-offset-4 hover:text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-200 dark:hover:text-white"
+                  href={`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Verify {stockInsights.symbol} on Google Finance <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </a>
                 {stockInsights.insights && (
                   <Button type="button" variant="link" size="sm" className="h-auto p-0 mt-2 text-green-700 dark:text-green-300" onClick={() => fetchStockInsights(newInvestment.symbol)} disabled={isFetchingInsights}>
                     {isFetchingInsights ? 'Loading...' : 'View AI Insights'}
@@ -181,9 +190,9 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                 {stockInsights.canInvest !== undefined && (
                   <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-800">
                     {stockInsights.canInvest ? (
-                      <div className="text-green-700 dark:text-green-300">✓ You can afford {stockInsights.affordableShares} shares</div>
+                      <div className="text-green-700 dark:text-green-300">At this quote, your entered budget covers about {stockInsights.affordableShares} shares before fees and taxes.</div>
                     ) : (
-                      <div className="text-red-700 dark:text-red-300">✗ Insufficient funds for this investment</div>
+                      <div className="text-red-700 dark:text-red-300">Your entered budget is below the current quote for one share.</div>
                     )}
                   </div>
                 )}

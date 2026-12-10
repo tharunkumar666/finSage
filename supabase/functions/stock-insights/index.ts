@@ -157,32 +157,30 @@ serve(async (req) => {
     const fiftyTwoWeekHigh = meta.fiftyTwoWeekHigh;
     const fiftyTwoWeekLow = meta.fiftyTwoWeekLow;
 
-    const aiPrompt = `Analyze this Indian stock and provide investment insights:
+    const aiPrompt = `Write educational research notes about this stock using only the supplied data:
 
 Stock: ${longName} (${queriedSymbol})
 Short Name: ${shortName}
 Exchange: ${exchangeName}
-Current Price: ₹${currentPrice}
-Previous Close: ₹${previousClose}
+Current Price: ${currency} ${currentPrice}
+Previous Close: ${currency} ${previousClose}
 Price Change: ${priceChangePercent.toFixed(2)}%
 Currency: ${currency}
-${marketCap ? `Market Cap: ₹${(marketCap / 10000000).toFixed(2)} Cr` : ''}
-${fiftyTwoWeekHigh ? `52 Week High: ₹${fiftyTwoWeekHigh}` : ''}
-${fiftyTwoWeekLow ? `52 Week Low: ₹${fiftyTwoWeekLow}` : ''}
-${userBudget ? `User's Investment Budget: ₹${userBudget}` : ''}
+${marketCap ? `Market Cap: ${currency} ${marketCap}` : ''}
+${fiftyTwoWeekHigh ? `52 Week High: ${currency} ${fiftyTwoWeekHigh}` : ''}
+${fiftyTwoWeekLow ? `52 Week Low: ${currency} ${fiftyTwoWeekLow}` : ''}
+${userBudget ? `User-entered budget for a simple share-count calculation: ${currency} ${userBudget}` : ''}
 
 Provide a concise analysis (max 200 words) covering:
 1. Brief company overview (what the company does)
-2. Current market sentiment (bullish/bearish/neutral based on price movement and 52-week range)
-3. Risk assessment (Low/Moderate/High) with reason
-4. Whether the user can invest with their budget and how many shares they can buy
-5. Key factors to watch (upcoming events, sector trends, etc.)
-6. Investment recommendation for Indian investors (Buy/Hold/Wait)
+2. The supplied price movement and where it sits in the supplied 52-week range
+3. Key risks and factors to research further
+4. If a budget is supplied, explain only the arithmetic share count shown by the app, before taxes and fees
 
-Be specific, actionable, and use ₹ for all amounts.`;
+Do not recommend buying, selling, or holding, predict returns, or decide whether the stock is suitable for this user. Explain that quotes can be delayed and keep all amounts in the supplied currency.`;
 
     const insights = await completeWithOpenRouter([
-          { role: 'system', content: 'You are an AI assistant that provides educational information about Indian stock markets (NSE/BSE). Do not claim to be a SEBI-registered advisor or provide personalized professional financial advice. Explain uncertainty and risks, and encourage users to consult a qualified advisor for decisions. Use ₹ for currency and mention the stock\'s full name and ticker symbol.' },
+          { role: 'system', content: 'You provide neutral, educational company research notes from supplied data. Never tell the user to buy, sell, or hold, predict returns, or make personalized suitability decisions. Explain data limits, mention the full name and ticker, and use the supplied currency.' },
           { role: 'user', content: aiPrompt },
         ], 600, 0.7);
 

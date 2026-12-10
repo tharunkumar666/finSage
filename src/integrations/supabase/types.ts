@@ -230,6 +230,36 @@ export type Database = {
         }
         Relationships: []
       }
+      investment_plans: {
+        Row: {
+          amount: number
+          created_at: string
+          frequency: string
+          id: string
+          risk_profile: string
+          selected_options: Json
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          frequency: string
+          id?: string
+          risk_profile: string
+          selected_options: Json
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          frequency?: string
+          id?: string
+          risk_profile?: string
+          selected_options?: Json
+          user_id?: string
+        }
+        Relationships: []
+      }
       login_sessions: {
         Row: {
           created_at: string | null
