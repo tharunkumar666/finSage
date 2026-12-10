@@ -1,5 +1,7 @@
 // === Database row types ===
 
+import type { Json } from '@/integrations/supabase/types';
+
 export interface Investment {
   id: string;
   user_id: string;
@@ -44,7 +46,7 @@ export interface ActivityLog {
   action: string;
   description: string;
   category: string;
-  metadata: Record<string, any> | null;
+  metadata: Json | null;
   created_at: string | null;
 }
 
