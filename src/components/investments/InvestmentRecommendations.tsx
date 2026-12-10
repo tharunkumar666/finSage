@@ -3,7 +3,7 @@ import { Sparkles, RefreshCw } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { supabase } from '@/integrations/supabase/client';
+import { getAIAdvice } from '@/services/ai';
 import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentRecommendationsProps {
@@ -19,31 +19,17 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
   const fetchRecommendations = async () => {
     setIsLoading(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast({ title: 'Authentication required', description: 'Please log in', variant: 'destructive' });
-        return;
-      }
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-advisor`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      const data = await getAIAdvice({
             query: 'Explain general factors a learner could compare when reviewing this portfolio, such as concentration, diversification, time horizon, and risk. Do not recommend specific securities or funds, predict returns, or tell the user to buy or sell. Clearly state uncertainty and that the response is educational, not financial advice.',
             context: {
               investments: investments.map(inv => ({ name: inv.name, symbol: inv.symbol, value: inv.totalValue })),
               riskProfile,
             },
-          }),
-        }
-      );
-      if (!response.ok) throw new Error('Failed to fetch recommendations');
-      const data = await response.json();
+          });
       setRecommendations(data.advice);
     } catch (error) {
       console.error('Error fetching recommendations:', error);
-      toast({ title: 'Error', description: 'Failed to fetch AI recommendations', variant: 'destructive' });
+      toast({ title: 'AI notes unavailable', description: error instanceof Error ? error.message : 'Please try again later.', variant: 'destructive' });
     } finally {
       setIsLoading(false);
     }
@@ -94,3 +80,4 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
 };
 
 export default InvestmentRecommendations;
+

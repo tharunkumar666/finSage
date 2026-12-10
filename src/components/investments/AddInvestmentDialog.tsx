@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { RefreshCw, Sparkles } from 'lucide-react';
+import { ArrowUpRight, RefreshCw, Sparkles } from 'lucide-react';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { supabase } from '@/integrations/supabase/client';
 import { useCreateInvestment } from '@/hooks/useInvestments';
+import { getStockInsights } from '@/services/ai';
 import type { StockInsightsResponse } from '@/types';
 
 const investmentSchema = z.object({
@@ -48,32 +48,13 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     }
     setIsValidatingStock(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast({ title: 'Authentication required', description: 'Please log in to validate stocks', variant: 'destructive' });
-        return;
-      }
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-insights`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ symbol: symbol.toUpperCase(), action: 'price' }),
-        }
-      );
-      if (!response.ok) {
-        const errorData = await response.json();
-        toast({ title: 'Invalid Stock', description: errorData.error || 'Stock symbol not found', variant: 'destructive' });
-        setStockInsights(null);
-        return;
-      }
-      const data = await response.json();
+      const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'price' });
       setStockInsights(data);
       setNewInvestment(prev => ({ ...prev, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
       toast({ title: 'Stock Validated', description: `${data.name} - Current Price: ₹${data.currentPrice.toLocaleString()}` });
     } catch (error) {
       console.error('Error validating stock:', error);
-      toast({ title: 'Error', description: 'Failed to validate stock', variant: 'destructive' });
+      toast({ title: 'Stock lookup failed', description: error instanceof Error ? error.message : 'Please check the symbol and try again.', variant: 'destructive' });
       setStockInsights(null);
     } finally {
       setIsValidatingStock(false);
@@ -83,22 +64,11 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
   const fetchStockInsights = async (symbol: string) => {
     setIsFetchingInsights(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-insights`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ symbol: symbol.toUpperCase(), action: 'all', userBudget: newInvestment.shares * newInvestment.currentPrice }),
-        }
-      );
-      if (!response.ok) throw new Error('Failed to fetch insights');
-      const data = await response.json();
+      const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'all', userBudget: newInvestment.shares * newInvestment.currentPrice });
       setStockInsights(data);
     } catch (error) {
       console.error('Error fetching insights:', error);
-      toast({ title: 'Error', description: 'Failed to fetch AI insights', variant: 'destructive' });
+      toast({ title: 'Insights unavailable', description: error instanceof Error ? error.message : 'Please try again later.', variant: 'destructive' });
     } finally {
       setIsFetchingInsights(false);
     }
@@ -163,6 +133,15 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                     {' '}({stockInsights.priceChange >= 0 ? '+' : ''}{stockInsights.priceChangePercent.toFixed(2)}%)
                   </span>
                 </div>
+                <p className="mt-1 text-xs text-green-800/80 dark:text-green-200/80">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
+                <a
+                  className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-sm text-xs font-medium text-green-800 underline underline-offset-4 hover:text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-200 dark:hover:text-white"
+                  href={`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Verify {stockInsights.symbol} on Google Finance <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                </a>
                 {stockInsights.insights && (
                   <Button type="button" variant="link" size="sm" className="h-auto p-0 mt-2 text-green-700 dark:text-green-300" onClick={() => fetchStockInsights(newInvestment.symbol)} disabled={isFetchingInsights}>
                     {isFetchingInsights ? 'Loading...' : 'View AI Insights'}
@@ -181,9 +160,9 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                 {stockInsights.canInvest !== undefined && (
                   <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-800">
                     {stockInsights.canInvest ? (
-                      <div className="text-green-700 dark:text-green-300">✓ You can afford {stockInsights.affordableShares} shares</div>
+                      <div className="text-green-700 dark:text-green-300">At this quote, your entered budget covers about {stockInsights.affordableShares} shares before fees and taxes.</div>
                     ) : (
-                      <div className="text-red-700 dark:text-red-300">✗ Insufficient funds for this investment</div>
+                      <div className="text-red-700 dark:text-red-300">Your entered budget is below the current quote for one share.</div>
                     )}
                   </div>
                 )}
@@ -217,3 +196,4 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
 };
 
 export default AddInvestmentDialog;
+
