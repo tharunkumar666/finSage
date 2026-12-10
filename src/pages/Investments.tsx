@@ -50,8 +50,8 @@ const Investments = () => {
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
       <PageTransition>
-        <main id="main-content" role="main" className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex justify-between items-center mb-8">
+        <main id="main-content" role="main" className="max-w-7xl mx-auto px-4 py-8 sm:px-6">
+          <div className="mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <h1 className="text-3xl font-display font-bold text-foreground mb-2 flex items-center gap-2">
                 <TrendingUp className="h-8 w-8 text-green-600" />
@@ -71,11 +71,11 @@ const Investments = () => {
           <InvestmentOverview investments={userInvestments} />
 
           <Tabs defaultValue="holdings" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger value="holdings">My Holdings</TabsTrigger>
-              <TabsTrigger value="recommendations">AI Recommendations</TabsTrigger>
-              <TabsTrigger value="portfolio">Portfolio Analysis</TabsTrigger>
-              <TabsTrigger value="transactions">Recent Transactions</TabsTrigger>
+            <TabsList className="h-auto min-h-11 grid w-full grid-cols-2 gap-1 sm:grid-cols-4">
+              <TabsTrigger value="holdings" className="min-h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:px-3 sm:text-sm">My Holdings</TabsTrigger>
+              <TabsTrigger value="recommendations" className="min-h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:px-3 sm:text-sm">AI Recommendations</TabsTrigger>
+              <TabsTrigger value="portfolio" className="min-h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:px-3 sm:text-sm">Portfolio Analysis</TabsTrigger>
+              <TabsTrigger value="transactions" className="min-h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight sm:whitespace-nowrap sm:px-3 sm:text-sm">Recent Transactions</TabsTrigger>
             </TabsList>
 
             <TabsContent value="holdings" className="space-y-6">
