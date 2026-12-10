@@ -1,13 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Calculator, TrendingUp, PiggyBank, CreditCard } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
+import { Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
+import { calculatePayoffPlan, type PayoffPoint } from '@/lib/payoffPlan';
 
 interface SIPData {
   monthlyAmount: number;
@@ -43,8 +44,11 @@ interface StepUpSIPResult {
 interface DebtResult {
   years: number;
   months: number;
+  totalMonths: number;
   totalPayment: number;
   totalInterest: number;
+  paidOff: boolean;
+  schedule: PayoffPoint[];
 }
 
 const Calculators = () => {
@@ -54,20 +58,9 @@ const Calculators = () => {
   const [debtData, setDebtData] = useState<DebtData>({ principal: 100000, rate: 15, monthlyPayment: 5000 });
   const [sipResult, setSipResult] = useState<SIPResult>({ futureValue: 0, totalInvested: 0, returns: 0 });
   const [stepUpResult, setStepUpResult] = useState<StepUpSIPResult>({ futureValue: 0, totalInvested: 0, returns: 0 });
-  const [debtResult, setDebtResult] = useState<DebtResult>({ years: 0, months: 0, totalPayment: 0, totalInterest: 0 });
+  const [debtResult, setDebtResult] = useState<DebtResult>({ years: 0, months: 0, totalMonths: 0, totalPayment: 0, totalInterest: 0, paidOff: false, schedule: [] });
+  const [debtInputError, setDebtInputError] = useState<string | null>(null);
   const [calculated, setCalculated] = useState(false);
-
-  useEffect(() => {
-    if (calculated) {
-      if (activeCalculator === 'sip') {
-        calculateSIP();
-      } else if (activeCalculator === 'stepup') {
-        calculateStepUpSIP();
-      } else if (activeCalculator === 'debt') {
-        calculateDebtPayoff();
-      }
-    }
-  }, [activeCalculator]);
 
   const calculateSIP = () => {
     const monthlyRate = sipData.rate / 12 / 100;
@@ -108,41 +101,26 @@ const Calculators = () => {
   };
 
   const calculateDebtPayoff = () => {
-    const monthlyRate = debtData.rate / 12 / 100;
-    let balance = debtData.principal;
-    let months = 0;
-    let totalPayment = 0;
-    let totalInterest = 0;
-
-    while (balance > 0) {
-      const interest = balance * monthlyRate;
-      const principalPayment = debtData.monthlyPayment - interest;
-
-      if (principalPayment > balance) {
-        totalInterest += interest;
-        totalPayment += balance + interest;
-        balance = 0;
-      } else {
-        balance -= principalPayment;
-        totalInterest += interest;
-        totalPayment += debtData.monthlyPayment;
-      }
-
-      months++;
-
-      if (months > 1200) {
-        break;
-      }
+    if (debtData.principal <= 0 || debtData.monthlyPayment <= 0 || debtData.rate < 0 || debtData.rate > 100) {
+      setDebtInputError('Enter a positive balance and payment, with an annual rate from 0% to 100%.');
+      return;
     }
-
-    const years = Math.floor(months / 12);
-    const remainingMonths = months % 12;
-
+    setDebtInputError(null);
+    const result = calculatePayoffPlan([{
+      id: 'calculator-debt',
+      name: 'Debt payoff',
+      balance: debtData.principal,
+      interestRate: debtData.rate,
+      minimumPayment: debtData.monthlyPayment,
+    }], 0, 'avalanche');
     setDebtResult({
-      years,
-      months: remainingMonths,
-      totalPayment: parseFloat(totalPayment.toFixed(0)),
-      totalInterest: parseFloat(totalInterest.toFixed(0)),
+      years: Math.floor(result.totalMonths / 12),
+      months: result.totalMonths % 12,
+      totalMonths: result.totalMonths,
+      totalPayment: Math.round(result.totalPaid),
+      totalInterest: Math.round(result.totalInterest),
+      paidOff: result.paidOff,
+      schedule: result.schedule,
     });
   };
 
@@ -178,39 +156,7 @@ const Calculators = () => {
     return chartData;
   };
 
-  const generateDebtChartData = () => {
-    const chartData = [];
-    let balance = debtData.principal;
-    let totalPaid = 0;
-    const monthlyRate = debtData.rate / 12 / 100;
-    let year = 0;
-
-    while (balance > 0 && year <= 30) {
-      let yearlyInterest = 0;
-      let yearlyPrincipal = 0;
-      for (let month = 0; month < 12 && balance > 0; month++) {
-        const interest = balance * monthlyRate;
-        const principalPayment = debtData.monthlyPayment - interest;
-
-        if (principalPayment > balance) {
-          totalPaid += balance + interest;
-          yearlyInterest += interest;
-          balance = 0;
-        } else {
-          balance -= principalPayment;
-          totalPaid += debtData.monthlyPayment;
-          yearlyInterest += interest;
-          yearlyPrincipal += principalPayment;
-        }
-      }
-      chartData.push({
-        year: ++year,
-        balance: parseFloat(balance.toFixed(0)),
-        totalPaid: parseFloat(totalPaid.toFixed(0)),
-      });
-    }
-    return chartData;
-  };
+  const formatRupees = (value: number) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -350,6 +296,7 @@ const Calculators = () => {
                     <Input
                       id="principal"
                       type="number"
+                      min="1"
                       value={debtData.principal}
                       onChange={(e) => setDebtData({...debtData, principal: parseInt(e.target.value) || 0})}
                     />
@@ -359,6 +306,9 @@ const Calculators = () => {
                     <Input
                       id="interestRate"
                       type="number"
+                      min="0"
+                      max="100"
+                      step="0.1"
                       value={debtData.rate}
                       onChange={(e) => setDebtData({...debtData, rate: parseFloat(e.target.value) || 0})}
                     />
@@ -368,6 +318,7 @@ const Calculators = () => {
                     <Input
                       id="monthlyPayment"
                       type="number"
+                      min="1"
                       value={debtData.monthlyPayment}
                       onChange={(e) => setDebtData({...debtData, monthlyPayment: parseInt(e.target.value) || 0})}
                     />
@@ -378,6 +329,7 @@ const Calculators = () => {
               <Button onClick={handleCalculate} className="w-full mt-4 gradient-bg text-primary-foreground">
                 Calculate
               </Button>
+              {activeCalculator === 'debt' && debtInputError && <p role="alert" className="text-sm text-destructive">{debtInputError}</p>}
             </CardContent>
           </Card>
 
@@ -429,9 +381,9 @@ const Calculators = () => {
               {activeCalculator === 'debt' && (
                 <div className="space-y-4">
                   <div className="bg-red-50 dark:bg-red-900/30 p-4 rounded-lg">
-                    <h3 className="font-semibold text-red-800 dark:text-red-300 mb-2">Payoff Time</h3>
-                    <p className="text-2xl font-bold text-red-600 dark:text-red-300">{debtResult.years} years</p>
-                    <p className="text-sm text-red-600 dark:text-red-300">({debtResult.months} months)</p>
+                    <h3 className="font-semibold text-red-800 dark:text-red-300 mb-2">{debtResult.paidOff ? 'Debt-free in' : 'Payment does not cover the debt'}</h3>
+                    <p className="text-2xl font-bold text-red-600 dark:text-red-300">{debtResult.years}y {debtResult.months}m</p>
+                    {!debtResult.paidOff && <p className="mt-1 text-sm text-red-700 dark:text-red-200">Increase the monthly payment to cover interest and reduce the balance.</p>}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="bg-orange-50 dark:bg-orange-900/30 p-3 rounded-lg">
@@ -450,7 +402,7 @@ const Calculators = () => {
         </div>
 
         {/* Chart Section */}
-        {calculated && (
+        {calculated && !(activeCalculator === 'debt' && debtInputError) && (
           <Card className="mt-8 rounded-2xl">
             <CardHeader>
               <CardTitle className="font-display text-foreground">
@@ -458,34 +410,39 @@ const Calculators = () => {
                 {activeCalculator === 'stepup' && 'Step-up SIP Growth Projection'}
                 {activeCalculator === 'debt' && 'Debt Payoff Timeline'}
               </CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Visual representation of your calculation
-              </CardDescription>
+              <CardDescription className="text-muted-foreground">Monthly balance and cumulative payments over time.</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className="h-80">
+              <div className="h-80" role="group" aria-label={`${activeCalculator === 'debt' ? 'Debt payoff' : 'Investment growth'} chart. ${activeCalculator === 'debt' ? `Projected debt balance after ${debtResult.totalMonths} months is ${formatRupees(debtResult.schedule.at(-1)?.remainingBalance ?? 0)}.` : 'Compare amount invested with projected value by year.'}`}>
                 <ResponsiveContainer width="100%" height="100%">
                   {(activeCalculator === 'sip' || activeCalculator === 'stepup') ? (
-                    <LineChart data={generateSIPChartData()}>
+                    <LineChart data={generateSIPChartData()} accessibilityLayer>
                       <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="year" />
-                      <YAxis />
-                      <Tooltip />
+                      <XAxis dataKey="year" tickFormatter={(year) => `Y${year}`} />
+                      <YAxis width={72} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} />
+                      <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(year) => `Year ${year}`} />
                       <Line type="monotone" dataKey="invested" stroke="#8884d8" name="Invested" />
                       <Line type="monotone" dataKey="value" stroke="#82ca9d" name="Total Value" />
                     </LineChart>
                   ) : (
-                    <BarChart data={generateDebtChartData()}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="year" />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="balance" fill="#ef4444" name="Remaining Balance" />
-                      <Bar dataKey="totalPaid" fill="#3b82f6" name="Total Paid" />
-                    </BarChart>
+                    <AreaChart data={debtResult.schedule} accessibilityLayer>
+                      <defs>
+                        <linearGradient id="debtBalanceFill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor="#f18b76" stopOpacity={0.34} />
+                          <stop offset="95%" stopColor="#f18b76" stopOpacity={0.02} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                      <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} />
+                      <YAxis width={72} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} />
+                      <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} />
+                      <Area type="monotone" dataKey="remainingBalance" stroke="#e66a58" fill="url(#debtBalanceFill)" strokeWidth={2.5} name="Remaining balance" />
+                      <Line type="monotone" dataKey="totalPaid" stroke="#5ca9cc" strokeWidth={2} dot={false} name="Total paid" />
+                    </AreaChart>
                   )}
                 </ResponsiveContainer>
               </div>
+              {activeCalculator === 'debt' && <p className="mt-2 text-xs text-muted-foreground">Interest is compounded monthly for this estimate. Actual lender schedules may differ.</p>}
             </CardContent>
           </Card>
         )}

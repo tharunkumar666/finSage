@@ -160,7 +160,7 @@ const Index = () => {
               <p className="mb-4 text-sm font-semibold text-primary">The world moves. Stay oriented.</p>
               <h2 id="signals-heading" className="max-w-[13ch] font-display text-4xl font-semibold leading-[1.05] tracking-[-.055em] sm:text-5xl">Market context, without the noise.</h2>
               <p className="mt-5 max-w-lg text-base leading-7 text-muted-foreground">
-                Follow a concise briefing for India and US markets, with headlines from Google News and Yahoo Finance refreshed every 30 minutes.
+                Follow a concise briefing for India and US markets, with Google News and Yahoo Finance headlines refreshed every 30 minutes. Investment lookups show an indicative Yahoo Finance quote you can cross-check on Google Finance.
               </p>
               <p className="mt-4 flex max-w-lg items-start gap-2 text-xs leading-5 text-muted-foreground">
                 <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
@@ -190,6 +190,12 @@ const Index = () => {
                   <p className="mt-2 text-sm leading-6 text-[#afbdcd]">Headlines that put US market moves in context.</p>
                   <div className="mt-5 flex items-center gap-2 border-t border-white/10 pt-4 text-xs text-[#d7e1ed]">Yahoo Finance <ArrowUpRight className="h-3.5 w-3.5 text-[#d9f36b]" aria-hidden="true" /></div>
                 </div>
+              </div>
+              <div className="relative mt-2 flex flex-col gap-3 border-t border-white/10 pt-4 text-xs leading-5 text-[#b7c8da] sm:flex-row sm:items-center sm:justify-between">
+                <span>Quote lookups use Yahoo Finance. Confirm prices before acting.</span>
+                <a href="https://www.google.com/finance/" target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1 self-start rounded-sm font-medium text-[#d9f36b] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#d9f36b] sm:self-auto">
+                  Check Google Finance <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
               </div>
             </div>
           </div>
