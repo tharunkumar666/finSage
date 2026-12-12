@@ -2,52 +2,54 @@
 
 ## 1. THE GOAL
 
-- **Original task:** Address CodeRabbit findings on the active FinSage PR, improve the investment research flow, debt/calculator behavior, AI summary readability and mobile layouts, then deploy only after tests pass and a reviewer approves.
-- **Success criteria:** Validated source is on the active PR; TypeScript, regression tests, lint, build, and Playwright pass; an external reviewer approves; required database changes and the production deployment are verified.
-- **Constraints:** Keep React/TypeScript; preserve user-scoped financial data and RLS; do not expose secrets. Investment topics are educational, not buy/sell recommendations. Claude Code UltraReview was unavailable because `claude auth status` reported `loggedIn: false`; use existing CodeRabbit feedback and local audits.
+- **Current release:** Incorporate the latest PR #3 work with current `main`, preserve the improvements from both branches, verify, and deploy the user-approved changes.
+- **Product context:** Improve readable AI summaries and their cache/retry flow, profile persistence/activity, dashboard focus, mobile layouts/charts, stock universe and AI function behavior, debt payoff validation, and docs.
+- **Success:** merged code passes typecheck, lint, build, regression, and browser checks; Supabase migrations/function are in the right state; Vercel production runs the merged code.
+- **Constraints:** React/TypeScript; do not expose credentials; AI output is educational only. User explicitly authorized proceeding with deployment after checks.
 
 ## 2. CURRENT STATE
 
-- **Production baseline:** PR #10 commit `1927603adc2f6d63dd91a51facef1d02d7c3de4a` was previously merged and Vercel reported success. Production URL: `https://fin-sage-olive.vercel.app/`.
-- **Active PR:** [PR #3](https://github.com/tharunkumar666/finSage/pull/3) is open on `codex/finsage-copy`. The validated source snapshot was committed as `2d8dfb75511ac40ec527457e269c25be8bc5a432`, then synced with `main` in `b895d054b7e9289617f87ab3a4ac69cafa492b1f`. Vercel status for the sync commit is success. This is a PR/preview status, not a production deployment.
-- **Reviewer:** CodeRabbit's current recorded review remains on the previous head and has state `COMMENTED`; no current `APPROVED` review exists. A GitHub review request for `coderabbitai` returned HTTP 422 because that account is not a repository collaborator. The user has not supplied a human reviewer username or team slug. Do not deploy until a real approval is recorded.
-- **Local checkout:** `codex/finsage-production` remains at `56a7461`, one commit ahead of its remote; implementation edits remain in its working tree. The same 44 code/doc files were published to the PR through the GitHub API. Do not force-push or assume the checkout branch matches the updated PR head.
-- **Verified locally:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 warnings; `npm run build` succeeded. Playwright passed 8 authenticated routes at 320px, 390px, and 1280px with no overflow, missing headings, or page errors.
-- **Unverified:** Live authenticated Supabase behavior, pending migrations in `Finsagev1`, live OpenRouter/AI responses, current CodeRabbit findings, and production deployment. Playwright used mocked Supabase and AI endpoints.
+- **Deployment:** Not yet deployed. A normal merge of PR branch head `9d2ea78cd2bc4f55df2b472604c5f17d0a443e01` with latest `origin/main` `94c79096c38ad1e80eb501a7bd4926ec150dbe09` is in progress in worktree `C:\Users\Tharu\.codex\worktrees\finsage-release\finSage`. Stage conflict resolutions/follow-up fixes, commit, push to PR branch `codex/finsage-copy`, wait for Vercel, then merge PR #3 to deploy production.
+- **Merge status:** all conflicts reviewed and resolved file-by-file; `MERGE_HEAD` points to `94c79096...`. Keep `main` versions for the updated dashboard/profile/AI rendering and stock migrations; retain PR versions for AI recommendation cache/retry, payoff simulation fixes, config, and payoff regression tests. Follow-up fix changes debt summary to `interestAccrued` and Tailwind plugin import to ESM-compatible syntax.
+- **Checks confirmed on merged tree:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run build` passed. Build warnings include a large JS chunk (~763 KB) and Zod annotation warnings.
+- **Playwright:** local mocked route sweep passed 39 checks at widths 320, 390, and 1280 with no horizontal overflow or JS errors. Login redirect was expected in seeded-auth state. Authenticated `/dashboard` did not load mocked data (zero REST requests, remained on loading state); this appears a harness/auth-seeding gap, so dashboard data behavior is not verified by that sweep. Investigate or report this caveat honestly; do not claim authenticated DB integration was tested.
+- **Supabase:** Live `Finsagev1` (`ersufspjnyabtdswqusb`) has preference migration already applied and RLS verified. `ai-advisor` was redeployed from source commit `9d2ea78...`; no live function invocation verified. Do not replay all migrations blindly. The merged branch also includes stock universe/profile migrations; check whether their live state is already applied before applying any SQL.
+- **Review:** User approved proceeding. CodeRabbit review is stale on an older commit and is not an approval for this merged tree. No independent human review recorded.
+- **Vercel:** Existing PR head preview was green, but it predates this merge. Recheck preview after pushing merge commit, then production after merging PR. Production alias: `https://fin-sage-olive.vercel.app/`.
 
 ## 3. FILES INVOLVED
 
-- `src/contexts/AuthContext.tsx`, `src/hooks/useActivities.ts` — clear query cache on sign-out and scope activity cache to the current user.
-- `src/hooks/useDebts.ts`, `src/hooks/useGoals.ts`, `src/hooks/useInvestments.ts`, `src/hooks/useDashboardData.ts` — user-scoped query keys and cache invalidation.
-- `src/pages/InvestmentJourney.tsx` — wait for the risk profile; list, reopen, and save research plans separately from holdings.
-- `src/pages/Calculators.tsx`, `src/pages/DebtAdvisor.tsx`, `src/lib/payoffPlan.ts`, `tests/payoffPlan.test.ts` — debt projection states, chart series, validation, and regression cases.
-- `src/components/AIResponseContent.tsx`, `src/components/investments/InvestmentRecommendations.tsx`, `src/services/ai.ts` — readable AI output and cached/refreshable educational summaries.
-- `supabase/migrations/20261212150000_keep_auth_signup_independent_of_client_rpc.sql` — trusted signup-trigger activity write path.
-- `supabase/migrations/20261212151000_reject_nonfinite_debt_amounts.sql` — reject non-finite values on new debt writes while keeping existing rows correctable.
-- `README.md` — Node 22.6+ requirement for `test:regression`.
-- `handoff.md` — persistent project context and release gate.
+- `src/components/AIResponseContent.tsx` — safe readable AI Markdown and table rendering.
+- `src/components/investments/InvestmentRecommendations.tsx` — PR version has 24-hour cache, retry/error state, dedupe, and allocation context.
+- `src/components/dashboard/{DashboardActivity,DashboardMetrics,MarketNewsPanel,PortfolioChart}.tsx` and `src/pages/Dashboard.tsx` — dashboard activity, market panel, metrics, chart, focused dashboard.
+- `src/pages/{Profile,Investments,DebtAdvisor,Index}.tsx`, `src/components/investments/{AddInvestmentDialog,InvestmentHoldings,InvestmentOverview}.tsx` — profile, stock/portfolio, landing page, and payoff flow.
+- `src/hooks/{useActivities,useDashboardData}.ts`, `src/services/ai.ts`, `src/types/index.ts` — data access and AI contracts.
+- `src/lib/payoffPlan.ts` and regression tests — validated debt projection behavior; PR fixes should remain.
+- `tailwind.config.ts` — ESM plugin import needed for lint/build.
+- `supabase/functions/{_shared/cors.ts,ai-advisor/index.ts,stock-universe-sync/index.ts}`, `supabase/migrations/*`, `supabase/cron/stock-universe.sql` — function and database changes.
+- `README.md`, `handoff.md` — product/deployment docs and session transfer record.
 
 ## 4. WHAT CHANGED
 
-- **Implemented and published to PR #3:** Fixed user-scoped caches and sign-out clearing; separated signup trigger writes from caller-bound activity RPC; made saved research plans retrievable and profile-consistent; corrected debt payoff labels, validation, projection limits, and composed chart data; improved calculator result isolation and zero-rate SIP behavior; carried provider `Retry-After` headers; updated mobile/product UI and AI summary formatting; added stock-universe sync and migrations.
-- **Verified:** TypeScript passed; payoff regression tests 6/6; lint passed with 10 warnings and no errors; Vite production build passed; Playwright covered 8 authenticated pages at 320px, 390px, and 1280px using mocked services.
-- **PR state:** Commit `2d8dfb7` updates the PR code; merge commit `b895d05` includes current `main`. Vercel status for `b895d05` is success. No production deployment occurred.
-- **Review:** Existing CodeRabbit findings were checked against source and addressed in the published snapshot. A fresh review and a human approval are still outstanding.
+- **Implemented in merge candidate:** reconcile current main homepage/dashboard/profile/report/stock-universe work with PR fixes for AI recommendation caching/retry, validated payoff simulation, test coverage, and Supabase config. Fix type mismatch in DebtAdvisor (`interestPaid` → `interestAccrued`) and remove Tailwind `require()` usage.
+- **Verified:** typecheck, lint (warnings only), production build, payoff regression tests 6/6, local mocked Playwright route sweep at mobile/desktop breakpoints (39 route/viewport checks; zero overflow/JS errors).
+- **Database/function already done:** preferences migration applied and RLS checked; `ai-advisor` function redeployed. No new database operation performed in this merge session.
+- **Not verified:** dashboard data query with authenticated live Supabase; AI edge function invocation; latest merged Vercel preview/production. Deployment remains pending.
 
 ## 5. WHAT FAILED + WHY
 
-- The first TypeScript run found `projectionLimitReached` missing from the calculator's initial result object. Added it; subsequent type checks passed.
-- The first Playwright run checked the Dashboard after only 220 ms and reported a missing heading. A rerun waited for the heading and passed all route/viewport checks; this was test timing, not an app defect.
-- `claude auth status` returned `loggedIn: false`; Claude audit was not run.
-- Requesting `coderabbitai` as a GitHub reviewer failed with HTTP 422: “Reviews may only be requested from collaborators.” No human reviewer/team could be added without a valid repository collaborator username or team slug.
-- Earlier direct `git push` failed because Git Credential Manager could not launch (`NtCreateDirectoryObject(...): 0xC0000022`). This session updated PR #3 through the connected GitHub API without force-pushing.
-- Vite build succeeds with a 769 KB main chunk warning and dependency comment warnings from Zod. These do not fail the build.
-- Browser verification mocked Supabase and AI. It does not prove live DB or provider behavior.
+- GitHub API rejected a direct merge attempt with HTTP 405 due to conflicts. A regular local merge is in progress and was resolved file-by-file; do not retry API merge until pushing the conflict-resolved commit.
+- Blanket `git merge -X ours` was rejected by auto-review; do not retry. It was unnecessary; manual conflict resolution retained reviewed content from both sides.
+- Initial merged `DebtAdvisor.tsx` referenced absent `interestPaid`; corrected to `interestAccrued`, which is the payoff calculation field.
+- Merged `tailwind.config.ts` used CommonJS `require()` and failed lint. Replaced with an ESM import, then lint passed.
+- Playwright browser route sweep's seeded session did not activate dashboard queries; zero REST calls and loading UI remained. This is a test harness limitation or unresolved auth setup, not confirmed product root cause. Authenticated DB path remains unverified.
+- `npm ci --prefer-offline` warned Node `v22.12.0` is below one dependency's `^22.13.0` engine requirement and reported 6 audit findings (4 moderate, 2 high). Do not run automatic audit fixes as part of deployment.
+- Previous direct push attempt in another checkout failed because Git Credential Manager could not create a Windows object (`NtCreateDirectoryObject(...): 0xC0000022`). For this release, use connected GitHub APIs if configured or retry carefully in authorized environment; do not claim push succeeded until remote head confirms it.
 
 ## 6. NEXT STEP
 
-1. Check PR #3 for a fresh CodeRabbit review and Vercel preview result on `b895d054b7e9289617f87ab3a4ac69cafa492b1f`.
-2. Resolve any new findings and rerun TypeScript, regression, lint, build, and Playwright.
-3. Obtain a real human reviewer approval. Ask the user for the reviewer's GitHub username or team slug if it is not already available; do not claim the bot is a 10+ year human reviewer.
-4. Verify and apply the pending database migrations in `Finsagev1` only after checking their effects against the live schema.
-5. Deploy only after current PR approval and checks pass. Then verify the deployed site and update this file with the production commit, URL/status, migration result, and any remaining risks.
+1. Run final check of staged/unstaged state and stage `src/pages/DebtAdvisor.tsx`, `tailwind.config.ts`, and this handoff update. Confirm no unresolved conflicts (`git diff --name-only --diff-filter=U`).
+2. Commit the merge in the release worktree. Push it as a fast-forward to `origin/codex/finsage-copy`; confirm PR #3 head equals the new SHA.
+3. Wait for Vercel preview status and inspect diagnostics if it fails. If green, merge PR #3 (user has authorized deployment) and verify the new `main` SHA has a successful Vercel production deployment; smoke-check the public URL.
+4. Update this file with actual merge/deploy SHAs and statuses, then include that update in production if possible. Report the authenticated-dashboard Playwright limitation clearly.
+

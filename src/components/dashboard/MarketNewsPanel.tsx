@@ -143,3 +143,4 @@ const MarketNewsPanel = () => {
 };
 
 export default MarketNewsPanel;
+

@@ -54,3 +54,4 @@ const DashboardActivity = ({ activities, isLoading = false, isError = false, onR
 };
 
 export default DashboardActivity;
+

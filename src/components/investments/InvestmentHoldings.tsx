@@ -43,9 +43,9 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                   </div>
                   <div className="flex items-center gap-2">
                     <div className="text-right">
-                      <p className="text-lg font-bold text-foreground">₹{investment.totalValue.toLocaleString()}</p>
+                      <p className="text-lg font-bold text-foreground">₹{investment.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                       <p className={`text-sm ${investment.gainLoss >= 0 ? 'text-green-600' : 'text-red-500 dark:text-red-400'}`}>
-                        {investment.gainLoss >= 0 ? '+' : ''}₹{investment.gainLoss} ({investment.gainLossPercent >= 0 ? '+' : ''}{investment.gainLossPercent}%)
+                        {investment.gainLoss >= 0 ? '+' : ''}₹{investment.gainLoss.toFixed(2)} ({investment.gainLossPercent >= 0 ? '+' : ''}{investment.gainLossPercent.toFixed(2)}%)
                       </p>
                     </div>
                     <DropdownMenu>
@@ -71,18 +71,18 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-4 text-sm">
+                <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 sm:gap-4">
                   <div>
                     <p className="text-muted-foreground">Shares</p>
                     <p className="font-semibold text-foreground">{investment.shares}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Price per Share</p>
-                    <p className="font-semibold text-foreground">₹{investment.current_price}</p>
+                    <p className="font-semibold text-foreground">₹{investment.current_price.toFixed(2)}</p>
                   </div>
                   <div>
                     <p className="text-muted-foreground">Total Value</p>
-                    <p className="font-semibold text-foreground">₹{investment.totalValue.toLocaleString()}</p>
+                    <p className="font-semibold text-foreground">₹{investment.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
                   </div>
                 </div>
               </div>

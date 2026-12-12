@@ -196,3 +196,4 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
 };
 
 export default AddInvestmentDialog;
+

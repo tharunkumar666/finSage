@@ -121,3 +121,4 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
 };
 
 export default InvestmentOverview;
+

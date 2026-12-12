@@ -35,3 +35,4 @@ export async function getFinancialData(symbol: string, period?: string, interval
   if (error) throw new Error(error.message);
   return data;
 }
+

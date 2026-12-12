@@ -92,3 +92,4 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
 };
 
 export default PortfolioChart;
+

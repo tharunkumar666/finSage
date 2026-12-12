@@ -145,3 +145,4 @@ export interface DashboardData {
   debts: Debt[];
   goals: FinancialGoal[];
 }
+

@@ -27,3 +27,4 @@ CREATE TABLE public.market_stock_sync_runs (
 ALTER TABLE public.market_stock_sync_runs ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.market_stock_sync_runs FROM PUBLIC, anon, authenticated;
 
+

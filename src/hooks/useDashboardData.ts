@@ -21,3 +21,4 @@ export function useDashboardData() {
 
   return { data, isLoading, error };
 }
+

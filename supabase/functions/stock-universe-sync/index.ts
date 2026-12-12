@@ -121,3 +121,4 @@ serve(async (req) => {
   }
   return response(200, { counts, failedSources: sourceFailures, syncedAt: new Date().toISOString() });
 });
+

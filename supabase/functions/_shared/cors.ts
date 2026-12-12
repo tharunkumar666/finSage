@@ -16,3 +16,4 @@ export function getCorsHeaders(req: Request): Record<string, string> {
     'Access-Control-Max-Age': '86400',
   };
 }
+

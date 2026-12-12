@@ -69,3 +69,4 @@ const DashboardMetrics = ({ investments, debts }: DashboardMetricsProps) => {
 };
 
 export default DashboardMetrics;
+

@@ -23,3 +23,4 @@ export function useActivities(limit = 5) {
     enabled: !!user,
   });
 }
+
