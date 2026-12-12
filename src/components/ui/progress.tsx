@@ -16,8 +16,8 @@ const Progress = React.forwardRef<
     {...props}
   >
     <ProgressPrimitive.Indicator
-      className="h-full w-full flex-1 bg-primary transition-all"
-      style={{ transform: `translateX(-${100 - (value || 0)}%)` }}
+      className="h-full w-full flex-1 origin-left bg-primary transition-transform duration-[420ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none"
+      style={{ transform: `scaleX(${Math.min(Math.max(value || 0, 0), 100) / 100})` }}
     />
   </ProgressPrimitive.Root>
 ))

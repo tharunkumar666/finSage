@@ -1,16 +1,19 @@
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CheckCircle, ArrowRight, TrendingUp } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Check, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { supabase } from '@/integrations/supabase/client';
 
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+
 const RiskQuiz = () => {
   const navigate = useNavigate();
+  const prefersReducedMotion = useReducedMotion();
+  const stepLabelRef = useRef<HTMLParagraphElement>(null);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [isCompleted, setIsCompleted] = useState(false);
@@ -208,100 +211,141 @@ const RiskQuiz = () => {
 
   const progress = ((currentQuestion + 1) / questions.length) * 100;
 
+  // Keep keyboard focus in the flow when the answered question unmounts.
+  useEffect(() => {
+    if (currentQuestion > 0) stepLabelRef.current?.focus();
+  }, [currentQuestion]);
+
   if (isCompleted) {
     return (
-      <div className="min-h-screen bg-background">
+      <div className="min-h-screen bg-background pb-20 md:pb-0">
         <Header />
-        
-        <div className="max-w-2xl mx-auto px-6 py-8">
-          <Card className="text-center">
-            <CardContent className="p-8">
-              <div className="mb-6">
-                <CheckCircle className="h-16 w-16 text-primary mx-auto mb-4" />
-                <h2 className="text-3xl font-bold text-foreground">Assessment Complete!</h2>
-              </div>
-              
-              <div className="bg-muted p-6 rounded-lg mb-6">
-                <h3 className="text-xl font-semibold mb-2 text-foreground">Your Risk Profile</h3>
-                <div className="text-3xl font-bold text-primary mb-2">{riskLevel}</div>
-                <div className="text-muted-foreground">Score: {riskScore}/40</div>
-              </div>
-              
-              <div className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  {hasInvestments ? (
-                    <Button onClick={handleContinue}>
-                      Improve Investment
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  ) : (
-                    <Button onClick={handleContinue}>
-                      Start Investment Journey
-                      <ArrowRight className="ml-2 h-4 w-4" />
-                    </Button>
-                  )}
-                  <Button variant="outline" onClick={hasInvestments ? handleGoToDashboard : handleStartOver}>
-                    {hasInvestments ? 'Go to Dashboard' : 'Retake Assessment'}
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-        
+
+        <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
+          <motion.section
+            aria-labelledby="risk-result-title"
+            className="mx-auto max-w-xl"
+            initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: prefersReducedMotion ? 0.15 : 0.42, ease: EASE_OUT }}
+          >
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+              Question {questions.length} of {questions.length} answered
+            </p>
+            <h1 id="risk-result-title" className="mt-3 font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+              Assessment complete
+            </h1>
+
+            <dl className="mt-8 border-y border-border py-6">
+              <dt className="text-sm text-muted-foreground">Your risk profile</dt>
+              <dd className="mt-1 font-display text-4xl font-semibold tracking-[-0.035em] text-foreground">{riskLevel}</dd>
+              <dd className="mt-2 text-sm text-muted-foreground tabular-nums">Score: {riskScore}/40</dd>
+            </dl>
+
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              {hasInvestments ? (
+                <Button onClick={handleContinue} className="h-11 rounded-lg px-5 active:translate-y-px">
+                  Improve investment
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              ) : (
+                <Button onClick={handleContinue} className="h-11 rounded-lg px-5 active:translate-y-px">
+                  Start investment journey
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Button>
+              )}
+              <Button
+                variant="outline"
+                onClick={hasInvestments ? handleGoToDashboard : handleStartOver}
+                className="h-11 rounded-lg px-5 hover:bg-secondary hover:text-foreground active:translate-y-px"
+              >
+                {hasInvestments ? 'Go to dashboard' : 'Retake assessment'}
+              </Button>
+            </div>
+          </motion.section>
+        </main>
+
         <Footer />
       </div>
     );
   }
 
+  const current = questions[currentQuestion];
+  const isLastQuestion = currentQuestion === questions.length - 1;
+  const pickedScore = isProcessing ? answers[currentQuestion] : undefined;
+
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      
-      <div className="max-w-2xl mx-auto px-6 py-8">
-        <div className="mb-8 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="bg-primary p-3 rounded-xl">
-              <TrendingUp className="h-8 w-8 text-primary-foreground" />
+
+      <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
+        <div className="mx-auto max-w-xl">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">Risk assessment</h1>
+          <p className="mt-2 text-base text-muted-foreground">Help us understand your investment preferences</p>
+
+          <div className="mt-8">
+            <p ref={stepLabelRef} tabIndex={-1} className="rounded text-sm font-medium text-foreground tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              Question {currentQuestion + 1} of {questions.length}
+            </p>
+            <div
+              role="progressbar"
+              aria-label="Assessment progress"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progress)}
+              className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-field)] dark:bg-[var(--color-paper-3)]"
+            >
+              <div
+                className="h-full w-full origin-left rounded-full bg-accent motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
+                style={{ transform: `scaleX(${progress / 100})` }}
+              />
             </div>
           </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">Risk Assessment</h1>
-          <p className="text-muted-foreground">Help us understand your investment preferences</p>
-        </div>
 
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-center mb-4">
-              <span className="text-sm font-medium text-muted-foreground">
-                Question {currentQuestion + 1} of {questions.length}
-              </span>
-              <span className="text-sm font-medium text-primary">
-                {Math.round(progress)}% Complete
-              </span>
-            </div>
-            <Progress value={progress} className="h-2" />
-          </CardHeader>
-          
-          <CardContent className="p-6">
-            <h2 className="text-xl font-semibold mb-6 text-foreground">
-              {questions[currentQuestion].question}
-            </h2>
-            
-            <div className="space-y-3">
-              {questions[currentQuestion].options.map((option, index) => (
-                <button
-                  key={index}
-                  onClick={() => handleAnswer(option.score)}
-                  disabled={isProcessing}
-                  className="w-full p-4 text-left bg-card border border-border rounded-lg hover:border-primary hover:bg-accent transition-colors text-foreground disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {option.text}
-                </button>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.fieldset
+              key={current.id}
+              className="mt-10 min-w-0 border-0 p-0"
+              initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: 16 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
+              transition={{ duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT }}
+            >
+              <legend className="text-lg font-semibold text-foreground sm:text-xl">
+                {current.question}
+              </legend>
+
+              <div className="mt-6 space-y-3">
+                {current.options.map((option, index) => {
+                  const isPicked = pickedScore === option.score;
+                  return (
+                    <button
+                      key={index}
+                      type="button"
+                      onClick={() => handleAnswer(option.score)}
+                      disabled={isProcessing}
+                      aria-pressed={isPicked}
+                      className={`flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border px-5 py-3 text-left text-base transition-[background-color,border-color,opacity,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px disabled:cursor-not-allowed ${
+                        isPicked
+                          ? 'border-[var(--color-accent-ink)] bg-accent font-medium text-accent-foreground'
+                          : 'border-border bg-background text-foreground [@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-secondary disabled:opacity-[0.55] disabled:pointer-events-none'
+                      }`}
+                    >
+                      <span>{option.text}</span>
+                      <Check className={`h-5 w-5 shrink-0 ${isPicked ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="mt-4 min-h-[1.5rem] text-sm text-muted-foreground" aria-live="polite">
+                {isProcessing && isLastQuestion ? 'Saving your result…' : ''}
+              </p>
+            </motion.fieldset>
+          </AnimatePresence>
+        </div>
+      </main>
 
       <Footer />
     </div>

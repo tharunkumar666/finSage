@@ -1,14 +1,14 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, CheckCircle } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, CheckCircle, Loader2 } from 'lucide-react';
 import { z } from 'zod';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { motion } from 'framer-motion';
 import Brand from '@/components/Brand';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
 
 const passwordSchema = z.object({
   newPassword: z.string()
@@ -19,9 +19,20 @@ const passwordSchema = z.object({
     .regex(/[^A-Za-z0-9]/, 'Must contain at least one special character'),
   confirmPassword: z.string(),
 }).refine(data => data.newPassword === data.confirmPassword, {
-  message: "Passwords don't match",
+  message: 'Passwords don’t match',
   path: ['confirmPassword'],
 });
+
+type Errors = { newPassword?: string; confirmPassword?: string };
+
+const firstErrors = (issues: z.ZodIssue[]): Errors => {
+  const out: Errors = {};
+  issues.forEach((issue) => {
+    const key = issue.path[0] as keyof Errors;
+    if (!out[key]) out[key] = issue.message;
+  });
+  return out;
+};
 
 const ResetPassword = () => {
   const [newPassword, setNewPassword] = useState('');
@@ -29,21 +40,43 @@ const ResetPassword = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState('');
+  const [shake, setShake] = useState(0);
+  const newRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
+
+  const recheck = (next: { newPassword: string; confirmPassword: string }) => {
+    if (!errors.newPassword && !errors.confirmPassword) return;
+    const result = passwordSchema.safeParse(next);
+    const found = result.success ? {} : firstErrors(result.error.issues);
+    setErrors((p) => ({
+      newPassword: p.newPassword ? found.newPassword : undefined,
+      confirmPassword: p.confirmPassword ? found.confirmPassword : undefined,
+    }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError('');
 
     const result = passwordSchema.safeParse({ newPassword, confirmPassword });
     if (!result.success) {
-      toast({ title: 'Validation Error', description: result.error.issues[0].message, variant: 'destructive' });
+      const found = firstErrors(result.error.issues);
+      setErrors(found);
+      setShake((n) => n + 1);
+      (found.newPassword ? newRef : confirmRef).current?.focus();
       return;
     }
+    setErrors({});
 
     setLoading(true);
     const { error } = await supabase.auth.updateUser({ password: newPassword });
 
     if (error) {
+      setFormError(error.message);
+      setShake((n) => n + 1);
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } else {
       setSuccess(true);
@@ -54,67 +87,94 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="auth-backdrop absolute inset-0" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
-        <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
-          <div className="max-w-md">
-            <h2 className="text-4xl font-display font-bold mb-4 leading-tight">Set New Password</h2>
-            <p className="text-primary-foreground/70 text-lg">Choose a strong password to secure your financial data.</p>
-          </div>
-          <p className="text-sm text-primary-foreground/50">© {new Date().getFullYear()} FinSage</p>
+    <div className="pg-auth">
+      <aside className="pg-auth__panel auth-backdrop">
+        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
+        <div>
+          <h2>Set a new password</h2>
+          <p>Choose a strong password to secure your financial data.</p>
         </div>
-      </div>
+        <small>© {new Date().getFullYear()} FinSage</small>
+      </aside>
 
-      {/* Right Panel */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-md">
-          <div className="lg:hidden mb-8">
-            <Link to="/auth/login" className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors mb-8">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-sm">Back to login</span>
+      <main id="main-content" className="pg-auth__main">
+        <div className="pg-auth__form lp-settle">
+          <div className="pg-auth__mobile">
+            <Link to="/auth/login" className="pg-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to login
             </Link>
           </div>
 
-          <div className="space-y-2 mb-8">
-            <h1 className="text-2xl font-display font-bold text-foreground">Reset your password</h1>
-            <p className="text-muted-foreground text-sm">Enter a new password for your account.</p>
-          </div>
+          <h1>Reset your password</h1>
+          <p className="pg-auth__intro">Enter a new password for your account.</p>
 
-          {success ? (
-            <div className="text-center space-y-4">
-              <CheckCircle className="h-12 w-12 text-green-600 mx-auto" />
-              <p className="text-foreground font-medium">Password updated!</p>
-              <p className="text-sm text-muted-foreground">Redirecting to login...</p>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="newPassword" className="text-sm font-medium text-foreground">New Password</Label>
-                <div className="relative">
-                  <Input id="newPassword" type={showPassword ? 'text' : 'password'} placeholder="Enter new password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required className="h-11 rounded-xl bg-background border-border pr-10" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
+          <div className="pg-auth__body">
+            {success ? (
+              <div className="pg-done" role="status">
+                <CheckCircle className="h-6 w-6" aria-hidden="true" />
+                <strong>Password updated!</strong>
+                <p>Redirecting to login…</p>
+              </div>
+            ) : (
+              <form
+                onSubmit={handleSubmit}
+                noValidate
+                className={`pg-form ${shake ? (shake % 2 ? 'pg-shake-a' : 'pg-shake-b') : ''}`}
+              >
+                <div className="pg-field">
+                  <Label htmlFor="newPassword">New password</Label>
+                  <div className="pg-input-wrap">
+                    <Input
+                      ref={newRef}
+                      id="newPassword"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={newPassword}
+                      onChange={(e) => { setNewPassword(e.target.value); recheck({ newPassword: e.target.value, confirmPassword }); }}
+                      required
+                      aria-required="true"
+                      aria-invalid={errors.newPassword ? true : undefined}
+                      aria-describedby="new-password-help"
+                      className="pg-input"
+                    />
+                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="pg-reveal" aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}>
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
+                  <p id="new-password-help" className="pg-help" data-error={errors.newPassword ? 'true' : undefined}>
+                    {errors.newPassword || 'Min 8 chars, uppercase, lowercase, number, special character'}
+                  </p>
                 </div>
-                <p className="text-xs text-muted-foreground">Min 8 chars, uppercase, lowercase, number, special character</p>
-              </div>
 
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">Confirm Password</Label>
-                <Input id="confirmPassword" type={showPassword ? 'text' : 'password'} placeholder="Confirm new password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="h-11 rounded-xl bg-background border-border" />
-              </div>
+                <div className="pg-field">
+                  <Label htmlFor="confirmPassword">Confirm password</Label>
+                  <Input
+                    ref={confirmRef}
+                    id="confirmPassword"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={confirmPassword}
+                    onChange={(e) => { setConfirmPassword(e.target.value); recheck({ newPassword, confirmPassword: e.target.value }); }}
+                    required
+                    aria-required="true"
+                    aria-invalid={errors.confirmPassword ? true : undefined}
+                    aria-describedby="confirm-password-help"
+                    className="pg-input"
+                  />
+                  <p id="confirm-password-help" className="pg-help" data-error={errors.confirmPassword ? 'true' : undefined}>{errors.confirmPassword}</p>
+                </div>
 
-              <Button type="submit" className="w-full h-11 gradient-bg text-primary-foreground rounded-xl font-medium" disabled={loading}>
-                {loading ? 'Updating...' : 'Reset Password'}
-              </Button>
-            </form>
-          )}
-        </motion.div>
-      </div>
+                <p className="pg-alert" role="alert">{formError}</p>
+                <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
+                  {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                  {loading ? 'Updating…' : 'Reset password'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };

@@ -1,8 +1,9 @@
 
-import { useState, useEffect } from 'react';
-import { Settings as SettingsIcon, Key, Globe, Bell, Shield, Check, User, Trash2, Smartphone, Monitor, AlertTriangle, Moon, Sun } from 'lucide-react';
+import { useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { Settings as SettingsIcon, Bell, Shield, Check, User, Trash2, Smartphone, Monitor, Moon, Sun } from 'lucide-react';
 import { z } from 'zod';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAnimate, useReducedMotion } from 'framer-motion';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -57,7 +58,51 @@ interface LoginSession {
   last_active: string;
 }
 
+// The left index collapses into a sideways-scrolling tab row under 60rem.
+const WIDE_QUERY = '(min-width: 60rem)';
+const subscribeWide = (onChange: () => void) => {
+  const media = window.matchMedia(WIDE_QUERY);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+};
+const getWide = () => window.matchMedia(WIDE_QUERY).matches;
+
+/** One card per save region; groups inside part with hairlines; the region's single primary sits in the footer. */
+const SettingsRegion = ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
+  <section className="rounded-xl border border-border bg-card">
+    <div className="divide-y divide-border">{children}</div>
+    {footer && <div className="border-t border-border px-4 py-4 sm:px-6">{footer}</div>}
+  </section>
+);
+
+const SettingsGroup = ({ id, title, description, badge, children }: { id: string; title: string; description?: string; badge?: ReactNode; children: ReactNode }) => (
+  <div role="group" aria-labelledby={`${id}-title`} className="px-4 pt-4 sm:px-6 sm:pt-5">
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">{title}</h2>
+        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+      </div>
+      {badge}
+    </div>
+    <div className="divide-y divide-border pb-1">{children}</div>
+  </div>
+);
+
+/** Label left, control right. Switch rows stay inline at every width; field rows stack on a phone. */
+const SettingRow = ({ htmlFor, label, description, inline = false, children }: { htmlFor: string; label: string; description?: string; inline?: boolean; children: ReactNode }) => (
+  <div className={cn('flex min-h-14 gap-x-6 gap-y-2 py-3', inline ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-center sm:justify-between')}>
+    <div className="min-w-0">
+      <Label htmlFor={htmlFor} className="text-sm font-medium leading-5 text-foreground">{label}</Label>
+      {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
+    </div>
+    <div className={cn('min-w-0', inline ? 'shrink-0' : 'w-full sm:w-auto')}>{children}</div>
+  </div>
+);
+
 const Settings = () => {
+  const isWide = useSyncExternalStore(subscribeWide, getWide, () => false);
+  const reduceMotion = useReducedMotion();
+  const [passwordScope, animateShake] = useAnimate<HTMLFormElement>();
   const { user, signOut } = useAuth();
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
@@ -122,7 +167,7 @@ const Settings = () => {
         .regex(/[^A-Za-z0-9]/, "Password must contain at least one special character"),
       confirmPassword: z.string()
     }).refine(data => data.newPassword === data.confirmPassword, {
-      message: "Passwords don't match",
+      message: "Passwords don’t match",
       path: ["confirmPassword"]
     });
 
@@ -132,6 +177,8 @@ const Settings = () => {
     });
 
     if (!validationResult.success) {
+      if (!reduceMotion && passwordScope.current) void animateShake(passwordScope.current, { x: [0, -6, 6, -3, 0] }, { duration: 0.12 });
+      document.getElementById(String(validationResult.error.issues[0]?.path[0] ?? 'newPassword'))?.focus();
       const errors = validationResult.error.issues.map(e => e.message).join(', ');
       toast({
         title: "Validation Error",
@@ -334,563 +381,481 @@ const Settings = () => {
     }
   };
 
+  const newPasswordValue = passwordFormData.newPassword;
+  const newPasswordWeak = newPasswordValue.length > 0 && (
+    newPasswordValue.length < 8 ||
+    !/[A-Z]/.test(newPasswordValue) ||
+    !/[a-z]/.test(newPasswordValue) ||
+    !/[0-9]/.test(newPasswordValue) ||
+    !/[^A-Za-z0-9]/.test(newPasswordValue)
+  );
+  const confirmMismatch = passwordFormData.confirmPassword.length > 0 && passwordFormData.newPassword !== passwordFormData.confirmPassword;
+  const otherSessions = loginSessions.filter(session => !session.is_current);
+
+  const pressable = 'rounded-lg transition-[background-color,color,transform] duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:active:translate-y-0';
+  const destructiveOutline = 'border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive';
+  const triggerClass = 'min-h-11 shrink-0 justify-start gap-2 rounded-lg px-3 py-2 text-muted-foreground shadow-none transition-colors duration-[120ms] hover:text-foreground data-[state=active]:bg-secondary data-[state=active]:text-primary data-[state=active]:shadow-none motion-reduce:transition-none';
+
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      
+
       <PageTransition>
-      <main id="main-content" role="main" className="max-w-4xl mx-auto px-6 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-display font-bold text-foreground mb-2">
-            Settings
-          </h1>
-          <p className="text-muted-foreground">
-            Manage your account preferences and settings
-          </p>
-        </div>
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-6 sm:mb-8">
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+              Settings
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your account preferences and settings.
+            </p>
+          </div>
 
-        <Tabs defaultValue="account" className="space-y-6">
-          <TabsList className="grid grid-cols-4">
-            <TabsTrigger value="account">Account</TabsTrigger>
-            <TabsTrigger value="security">Security</TabsTrigger>
-            <TabsTrigger value="preferences">Preferences</TabsTrigger>
-            <TabsTrigger value="notifications">Notifications</TabsTrigger>
-          </TabsList>
+          <Tabs
+            defaultValue="account"
+            orientation={isWide ? 'vertical' : 'horizontal'}
+            className="grid min-w-0 gap-6 min-[60rem]:grid-cols-[12rem_minmax(0,1fr)] min-[60rem]:gap-10"
+          >
+            <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-1 pb-2 min-[60rem]:overflow-visible min-[60rem]:sticky min-[60rem]:top-24 min-[60rem]:flex-col min-[60rem]:items-stretch min-[60rem]:self-start min-[60rem]:border-b-0 min-[60rem]:pb-0">
+              <TabsTrigger value="account" className={triggerClass}><User className="h-4 w-4" aria-hidden="true" />Account</TabsTrigger>
+              <TabsTrigger value="security" className={triggerClass}><Shield className="h-4 w-4" aria-hidden="true" />Security</TabsTrigger>
+              <TabsTrigger value="preferences" className={triggerClass}><SettingsIcon className="h-4 w-4" aria-hidden="true" />Preferences</TabsTrigger>
+              <TabsTrigger value="notifications" className={triggerClass}><Bell className="h-4 w-4" aria-hidden="true" />Notifications</TabsTrigger>
+            </TabsList>
 
-          {/* Account Settings */}
-          <TabsContent value="account" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <SettingsIcon className="h-5 w-5 text-blue-600" />
-                  Account Information
-                </CardTitle>
-                <CardDescription>
-                  Update your basic account settings
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">Full Name</Label>
-                    <Input 
-                      id="name" 
-                      value={profile.name || ''} 
-                      onChange={(e) => setProfile({...profile, name: e.target.value})}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">Email Address</Label>
-                    <Input id="email" type="email" value={user?.email || ''} disabled />
-                  </div>
-                </div>
-                
-                <Button onClick={saveProfile} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                  {loading ? "Saving..." : "Save Changes"}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Globe className="h-5 w-5 text-blue-600" />
-                  Regional Settings
-                </CardTitle>
-                <CardDescription>
-                  Set your preferred currency and formats
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currency">Currency</Label>
-                    <Select 
-                      value={profile.currency || 'USD'} 
-                      onValueChange={(value) => setProfile({...profile, currency: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select currency" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="USD">US Dollar (USD)</SelectItem>
-                        <SelectItem value="EUR">Euro (EUR)</SelectItem>
-                        <SelectItem value="GBP">British Pound (GBP)</SelectItem>
-                        <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
-                        <SelectItem value="AUD">Australian Dollar (AUD)</SelectItem>
-                        <SelectItem value="CAD">Canadian Dollar (CAD)</SelectItem>
-                        <SelectItem value="JPY">Japanese Yen (JPY)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="country">Country</Label>
-                    <Select 
-                      value={profile.country || 'United States'} 
-                      onValueChange={(value) => setProfile({...profile, country: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select country" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="United States">United States</SelectItem>
-                        <SelectItem value="Canada">Canada</SelectItem>
-                        <SelectItem value="United Kingdom">United Kingdom</SelectItem>
-                        <SelectItem value="Australia">Australia</SelectItem>
-                        <SelectItem value="Germany">Germany</SelectItem>
-                        <SelectItem value="France">France</SelectItem>
-                        <SelectItem value="India">India</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                
-                <Button onClick={saveProfile} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                  {loading ? "Saving..." : "Save Changes"}
-                </Button>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-red-600 flex items-center gap-2">
-                  <AlertTriangle className="h-5 w-5" />
-                  Delete Account
-                </CardTitle>
-                <CardDescription>
-                  Permanently delete your account and all your data
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="destructive" className="flex items-center gap-2">
-                      <Trash2 className="h-4 w-4" />
-                      Delete Account
+            <div className="min-w-0">
+              {/* Account Settings: one region, one save (both groups write the profile) */}
+              <TabsContent value="account" className="mt-0 space-y-6">
+                <SettingsRegion
+                  footer={
+                    <Button type="button" onClick={saveProfile} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                      {loading ? 'Saving…' : 'Save changes'}
                     </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        This action cannot be undone. This will permanently delete your account
-                        and remove your data from our servers.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                      <AlertDialogAction onClick={deleteAccount} className="bg-red-600 hover:bg-red-700">
-                        Delete Account
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                  This action cannot be undone. All your data will be permanently deleted.
-                </p>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                  }
+                >
+                  <SettingsGroup id="account-information" title="Account information" description="Update your basic account settings.">
+                    <SettingRow htmlFor="name" label="Full name">
+                      <Input
+                        id="name"
+                        name="name"
+                        type="text"
+                        autoComplete="name"
+                        value={profile.name || ''}
+                        onChange={(e) => setProfile({...profile, name: e.target.value})}
+                        className="rounded-lg sm:w-72"
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="email" label="Email address" description="Managed by your sign-in account.">
+                      <Input id="email" name="email" type="email" autoComplete="email" value={user?.email || ''} disabled className="rounded-lg sm:w-72" />
+                    </SettingRow>
+                  </SettingsGroup>
 
-          {/* Security Settings */}
-          <TabsContent value="security" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Key className="h-5 w-5 text-blue-600" />
-                  Change Password
-                </CardTitle>
-                <CardDescription>
-                  Update your password to keep your account secure
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={submitPasswordChange} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="currentPassword">Current Password</Label>
-                    <Input
-                      id="currentPassword"
-                      type="password"
-                      value={passwordFormData.currentPassword}
-                      onChange={handlePasswordChange}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="newPassword">New Password</Label>
-                    <Input
-                      id="newPassword"
-                      type="password"
-                      value={passwordFormData.newPassword}
-                      onChange={handlePasswordChange}
-                    />
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm New Password</Label>
-                    <Input
-                      id="confirmPassword"
-                      type="password"
-                      value={passwordFormData.confirmPassword}
-                      onChange={handlePasswordChange}
-                    />
-                  </div>
-                  
-                  <Button 
-                    type="submit" 
-                    disabled={loading || !passwordFormData.newPassword || passwordFormData.newPassword !== passwordFormData.confirmPassword}
-                    className="bg-green-600 hover:bg-green-700"
-                  >
-                    {loading ? "Updating..." : "Update Password"}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
+                  <SettingsGroup id="regional-settings" title="Regional settings" description="Set your preferred currency and formats.">
+                    <SettingRow htmlFor="currency" label="Currency">
+                      <Select
+                        name="currency"
+                        value={profile.currency || 'USD'}
+                        onValueChange={(value) => setProfile({...profile, currency: value})}
+                      >
+                        <SelectTrigger id="currency" className="rounded-lg text-base md:text-sm sm:w-72">
+                          <SelectValue placeholder="Select currency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="USD">US Dollar (USD)</SelectItem>
+                          <SelectItem value="EUR">Euro (EUR)</SelectItem>
+                          <SelectItem value="GBP">British Pound (GBP)</SelectItem>
+                          <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
+                          <SelectItem value="AUD">Australian Dollar (AUD)</SelectItem>
+                          <SelectItem value="CAD">Canadian Dollar (CAD)</SelectItem>
+                          <SelectItem value="JPY">Japanese Yen (JPY)</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </SettingRow>
+                    <SettingRow htmlFor="country" label="Country">
+                      <Select
+                        name="country"
+                        value={profile.country || 'United States'}
+                        onValueChange={(value) => setProfile({...profile, country: value})}
+                      >
+                        <SelectTrigger id="country" className="rounded-lg text-base md:text-sm sm:w-72">
+                          <SelectValue placeholder="Select country" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="United States">United States</SelectItem>
+                          <SelectItem value="Canada">Canada</SelectItem>
+                          <SelectItem value="United Kingdom">United Kingdom</SelectItem>
+                          <SelectItem value="Australia">Australia</SelectItem>
+                          <SelectItem value="Germany">Germany</SelectItem>
+                          <SelectItem value="France">France</SelectItem>
+                          <SelectItem value="India">India</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </SettingRow>
+                  </SettingsGroup>
+                </SettingsRegion>
 
-            <Card>
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <CardTitle className="flex items-center gap-2">
-                    <Shield className="h-5 w-5 text-blue-600" />
-                    Two-Factor Authentication
-                  </CardTitle>
-                  <Badge variant="secondary">Coming Soon</Badge>
-                </div>
-                <CardDescription>
-                  Two-factor authentication will be available soon. We'll notify you when it's ready.
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <Button variant="outline" onClick={() => toast({ title: 'Noted!', description: "We'll notify you when 2FA is available." })}>
-                  <Bell className="h-4 w-4 mr-2" />
-                  Notify Me
-                </Button>
-              </CardContent>
-            </Card>
+                <SettingsRegion>
+                  <SettingsGroup id="delete-account" title="Delete account" description="Permanently delete your account and all your data">
+                    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <p className="text-sm text-muted-foreground">
+                        This action cannot be undone. All your data will be permanently deleted.
+                      </p>
+                      <AlertDialog>
+                        <AlertDialogTrigger asChild>
+                          <Button type="button" variant="outline" className={cn(pressable, destructiveOutline, 'w-full shrink-0 sm:w-auto')}>
+                            <Trash2 className="h-4 w-4" aria-hidden="true" />
+                            Delete account
+                          </Button>
+                        </AlertDialogTrigger>
+                        <AlertDialogContent>
+                          <AlertDialogHeader>
+                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogDescription>
+                              This action cannot be undone. This will permanently delete your account
+                              and remove your data from our servers.
+                            </AlertDialogDescription>
+                          </AlertDialogHeader>
+                          <AlertDialogFooter>
+                            <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
+                            <AlertDialogAction onClick={deleteAccount} className="rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring">
+                              Delete Account
+                            </AlertDialogAction>
+                          </AlertDialogFooter>
+                        </AlertDialogContent>
+                      </AlertDialog>
+                    </div>
+                  </SettingsGroup>
+                </SettingsRegion>
+              </TabsContent>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Monitor className="h-5 w-5 text-blue-600" />
-                  Login Sessions
-                </CardTitle>
-                <CardDescription>
-                  Manage your active sessions and devices
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                    <div className="flex justify-between items-start">
-                      <div>
-                        <p className="font-medium">Current Session</p>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Browser'}, {navigator.platform}
-                        </p>
-                        <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                          Active now
+              {/* Security Settings */}
+              <TabsContent value="security" className="mt-0 space-y-6">
+                <SettingsRegion>
+                  <SettingsGroup id="change-password" title="Change password" description="Update your password to keep your account secure.">
+                    <form ref={passwordScope} onSubmit={submitPasswordChange} noValidate className="max-w-md space-y-1 py-4">
+                      <input type="text" name="username" autoComplete="username" value={user?.email || ''} readOnly hidden />
+                      <div className="space-y-1.5">
+                        <Label htmlFor="currentPassword">Current password</Label>
+                        <Input
+                          id="currentPassword"
+                          name="currentPassword"
+                          type="password"
+                          autoComplete="current-password"
+                          value={passwordFormData.currentPassword}
+                          onChange={handlePasswordChange}
+                          className="rounded-lg"
+                        />
+                        <p className="min-h-5" aria-hidden="true" />
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="newPassword">New password</Label>
+                        <Input
+                          id="newPassword"
+                          name="newPassword"
+                          type="password"
+                          autoComplete="new-password"
+                          value={passwordFormData.newPassword}
+                          onChange={handlePasswordChange}
+                          aria-invalid={newPasswordWeak || undefined}
+                          aria-describedby="newPassword-message"
+                          className={cn('rounded-lg', newPasswordWeak && 'border-destructive')}
+                        />
+                        <p id="newPassword-message" className={cn('min-h-5 text-xs leading-5', newPasswordWeak ? 'text-destructive' : 'text-muted-foreground')}>
+                          At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.
                         </p>
                       </div>
-                      <Badge className="bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300">
-                        Current
-                      </Badge>
+
+                      <div className="space-y-1.5">
+                        <Label htmlFor="confirmPassword">Confirm new password</Label>
+                        <Input
+                          id="confirmPassword"
+                          name="confirmPassword"
+                          type="password"
+                          autoComplete="new-password"
+                          value={passwordFormData.confirmPassword}
+                          onChange={handlePasswordChange}
+                          aria-invalid={confirmMismatch || undefined}
+                          aria-describedby="confirmPassword-message"
+                          className={cn('rounded-lg', confirmMismatch && 'border-destructive')}
+                        />
+                        <p id="confirmPassword-message" className={cn('min-h-5 text-xs leading-5', confirmMismatch ? 'text-destructive' : 'text-muted-foreground')}>
+                          {confirmMismatch ? 'Passwords don’t match. Type the new password again.' : ''}
+                        </p>
+                      </div>
+
+                      <div className="pt-3">
+                        <Button
+                          type="submit"
+                          disabled={loading || !passwordFormData.newPassword || passwordFormData.newPassword !== passwordFormData.confirmPassword}
+                          className={cn(pressable, 'w-full sm:w-auto')}
+                        >
+                          {loading ? 'Updating…' : 'Update password'}
+                        </Button>
+                      </div>
+                    </form>
+                  </SettingsGroup>
+                </SettingsRegion>
+
+                <SettingsRegion>
+                  <SettingsGroup
+                    id="two-factor"
+                    title="Two-factor authentication"
+                    description="Two-factor authentication will be available soon. We’ll notify you when it’s ready."
+                    badge={<Badge variant="secondary" className="rounded-full font-medium shadow-none">Coming soon</Badge>}
+                  >
+                    <div className="py-4">
+                      <Button type="button" variant="outline" onClick={() => toast({ title: 'Noted!', description: 'We’ll notify you when 2FA is available.' })} className={cn(pressable, 'w-full sm:w-auto')}>
+                        <Bell className="h-4 w-4" aria-hidden="true" />
+                        Notify me
+                      </Button>
                     </div>
-                  </div>
-                  
-                  {loginSessions.filter(session => !session.is_current).map((session) => (
-                    <div key={session.id} className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <p className="font-medium">{session.device_info || 'Unknown Device'}</p>
-                          <p className="text-sm text-gray-500 dark:text-gray-400">
-                            IP: {session.ip_address || 'Unknown'}, Location: {session.location || 'Unknown'}
-                          </p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                            Last active: {new Date(session.last_active).toLocaleString()}
-                          </p>
+                  </SettingsGroup>
+                </SettingsRegion>
+
+                <SettingsRegion
+                  footer={
+                    <Button type="button" variant="outline" onClick={logoutAllOtherDevices} className={cn(pressable, destructiveOutline, 'w-full sm:w-auto')}>
+                      Log out from all other devices
+                    </Button>
+                  }
+                >
+                  <SettingsGroup id="login-sessions" title="Login sessions" description="Manage your active sessions and devices.">
+                    <ul className="divide-y divide-border">
+                      <li className="flex items-start justify-between gap-4 py-3">
+                        <div className="flex min-w-0 items-start gap-3">
+                          <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground">Current session</p>
+                            <p className="text-sm text-muted-foreground">
+                              {navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Browser'}, {navigator.platform}
+                            </p>
+                            <p className="mt-0.5 text-xs text-muted-foreground">Active now</p>
+                          </div>
                         </div>
-                      </div>
-                    </div>
-                  ))}
-                  
-                  <Button variant="outline" onClick={logoutAllOtherDevices}>
-                    Log Out From All Other Devices
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                        <Badge variant="outline" className="shrink-0 rounded-full border-primary/30 font-medium text-primary shadow-none">
+                          Current
+                        </Badge>
+                      </li>
 
-          {/* Preferences Settings */}
-          <TabsContent value="preferences" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  {theme === 'light' ? <Sun className="h-5 w-5 text-blue-600" /> : <Moon className="h-5 w-5 text-blue-600" />}
-                  Theme Settings
-                </CardTitle>
-                <CardDescription>
-                  Customize the appearance of your dashboard
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div 
-                    className={`border rounded-lg p-4 flex items-center justify-center bg-white cursor-pointer transition-all ${theme === 'light' ? 'ring-2 ring-blue-500' : ''}`}
-                    onClick={() => setTheme('light')}
-                  >
-                    <div className="text-center">
-                      <div className="h-20 w-full bg-white border rounded mb-2"></div>
-                      <p className="font-medium">Light Mode</p>
-                    </div>
-                  </div>
-                  <div 
-                    className={`border rounded-lg p-4 flex items-center justify-center bg-gray-800 cursor-pointer transition-all ${theme === 'dark' ? 'ring-2 ring-blue-500' : ''}`}
-                    onClick={() => setTheme('dark')}
-                  >
-                    <div className="text-center">
-                      <div className="h-20 w-full bg-gray-900 border border-gray-700 rounded mb-2"></div>
-                      <p className="font-medium text-white">Dark Mode</p>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Dashboard Preferences</CardTitle>
-                <CardDescription>
-                  Customize what you see on your dashboard
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="show-investment-section">Show Investment Section</Label>
-                    <Switch 
-                      id="show-investment-section" 
-                      checked={preferences.dashboard_show_investment ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_investment: checked})}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="show-debt-section">Show Debt Section</Label>
-                    <Switch 
-                      id="show-debt-section" 
-                      checked={preferences.dashboard_show_debt ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_debt: checked})}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="show-news-section">Show Financial News</Label>
-                    <Switch 
-                      id="show-news-section" 
-                      checked={preferences.dashboard_show_news ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_news: checked})}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="show-calculator-section">Show Quick Calculators</Label>
-                    <Switch 
-                      id="show-calculator-section" 
-                      checked={preferences.dashboard_show_calculator ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_calculator: checked})}
-                    />
-                  </div>
-                </div>
-                
-                <Button onClick={savePreferences} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                  {loading ? "Saving..." : "Save Preferences"}
-                </Button>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Privacy Settings</CardTitle>
-                <CardDescription>
-                  Manage how your data is used and shared
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="allow-data-collection">
-                      Allow data collection for personalization
-                    </Label>
-                    <Switch 
-                      id="allow-data-collection" 
-                      checked={preferences.privacy_allow_data_collection ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_data_collection: checked})}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="allow-marketing">
-                      Receive marketing communications
-                    </Label>
-                    <Switch 
-                      id="allow-marketing" 
-                      checked={preferences.privacy_allow_marketing ?? false}
-                      onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_marketing: checked})}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="show-activity-history">
-                      Show activity history
-                    </Label>
-                    <Switch 
-                      id="show-activity-history" 
-                      checked={preferences.privacy_show_activity_history ?? true}
-                      onCheckedChange={(checked) => setPreferences({...preferences, privacy_show_activity_history: checked})}
-                    />
-                  </div>
-                </div>
-                
-                <Button onClick={savePreferences} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                  {loading ? "Saving..." : "Save Privacy Settings"}
-                </Button>
-              </CardContent>
-            </Card>
-          </TabsContent>
+                      {otherSessions.map((session) => (
+                        <li key={session.id} className="flex items-start gap-3 py-3">
+                          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-foreground">{session.device_info || 'Unknown device'}</p>
+                            <p className="break-words text-sm text-muted-foreground">
+                              IP: {session.ip_address || 'Unknown'}, Location: {session.location || 'Unknown'}
+                            </p>
+                            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
+                              Last active: {new Date(session.last_active).toLocaleString()}
+                            </p>
+                          </div>
+                        </li>
+                      ))}
 
-          {/* Notifications Settings */}
-          <TabsContent value="notifications" className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Bell className="h-5 w-5 text-blue-600" />
-                  Notification Preferences
-                </CardTitle>
-                <CardDescription>
-                  Manage how and when you receive notifications
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="font-medium mb-2">Investment Notifications</h3>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="market-updates">
-                          Market updates and news
-                        </Label>
-                        <Switch 
-                          id="market-updates" 
-                          checked={notifications.market_updates ?? true}
-                          onCheckedChange={(checked) => setNotifications({...notifications, market_updates: checked})}
-                        />
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="investment-changes">
-                          Investment value changes (±5%)
-                        </Label>
-                        <Switch 
-                          id="investment-changes" 
-                          checked={notifications.investment_changes ?? true}
-                          onCheckedChange={(checked) => setNotifications({...notifications, investment_changes: checked})}
-                        />
-                      </div>
+                      {otherSessions.length === 0 && (
+                        <li className="py-3 text-sm text-muted-foreground">No other sessions are listed for your account.</li>
+                      )}
+                    </ul>
+                  </SettingsGroup>
+                </SettingsRegion>
+              </TabsContent>
+
+              {/* Preferences Settings */}
+              <TabsContent value="preferences" className="mt-0 space-y-6">
+                <SettingsRegion>
+                  <SettingsGroup id="theme-settings" title="Theme settings" description="Customize the appearance of your dashboard.">
+                    <div role="group" aria-labelledby="theme-settings-title" className="grid grid-cols-2 gap-3 py-4 sm:max-w-md">
+                      {([
+                        { value: 'light', label: 'Light mode', Icon: Sun },
+                        { value: 'dark', label: 'Dark mode', Icon: Moon },
+                      ] as const).map(({ value, label, Icon }) => {
+                        const selected = theme === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setTheme(value)}
+                            className={cn(
+                              'flex min-h-11 items-center justify-between gap-2 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-[background-color,border-color,color,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0',
+                              selected ? 'border-primary bg-secondary text-foreground' : 'border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
+                            )}
+                          >
+                            <span className="inline-flex items-center gap-2">
+                              <Icon className="h-4 w-4" aria-hidden="true" />
+                              {label}
+                            </span>
+                            {selected && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
+                          </button>
+                        );
+                      })}
                     </div>
-                  </div>
-                  
-                  <div>
-                    <h3 className="font-medium mb-2">Debt Notifications</h3>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="debt-reminders">
-                          Payment reminders
-                        </Label>
-                        <Switch 
-                          id="debt-reminders" 
-                          checked={notifications.debt_reminders ?? true}
-                          onCheckedChange={(checked) => setNotifications({...notifications, debt_reminders: checked})}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <h3 className="font-medium mb-2">General Notifications</h3>
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between">
-                        <Label htmlFor="newsletters">
-                          Educational newsletters
-                        </Label>
-                        <Switch 
-                          id="newsletters" 
-                          checked={notifications.newsletters ?? false}
-                          onCheckedChange={(checked) => setNotifications({...notifications, newsletters: checked})}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                
-                <Button onClick={saveNotificationPreferences} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                  {loading ? "Saving..." : "Save Notification Settings"}
-                </Button>
-              </CardContent>
-            </Card>
-            
-            <Card>
-              <CardHeader>
-                <CardTitle>Delivery Methods</CardTitle>
-                <CardDescription>
-                  Choose how you want to receive notifications
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Email Notifications</Label>
-                    <Select 
-                      value={notifications.email_frequency || 'important'} 
-                      onValueChange={(value) => setNotifications({...notifications, email_frequency: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select email frequency" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All notifications</SelectItem>
-                        <SelectItem value="important">Important only</SelectItem>
-                        <SelectItem value="digest">Daily digest</SelectItem>
-                        <SelectItem value="none">None</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label>Push Notifications</Label>
-                    <Select 
-                      value={notifications.push_frequency || 'all'} 
-                      onValueChange={(value) => setNotifications({...notifications, push_frequency: value})}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select push notification frequency" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">All notifications</SelectItem>
-                        <SelectItem value="important">Important only</SelectItem>
-                        <SelectItem value="none">None</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <Button onClick={saveNotificationPreferences} disabled={loading} className="bg-green-600 hover:bg-green-700">
-                    {loading ? "Saving..." : "Save Delivery Preferences"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-        </Tabs>
+                  </SettingsGroup>
+                </SettingsRegion>
+
+                {/* Dashboard and privacy both write user_preferences: one region, one save */}
+                <SettingsRegion
+                  footer={
+                    <Button type="button" onClick={savePreferences} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                      {loading ? 'Saving…' : 'Save preferences'}
+                    </Button>
+                  }
+                >
+                  <SettingsGroup id="dashboard-preferences" title="Dashboard preferences" description="Customize what you see on your dashboard.">
+                    <SettingRow htmlFor="show-investment-section" label="Show investment section" inline>
+                      <Switch
+                        id="show-investment-section"
+                        name="show-investment-section"
+                        checked={preferences.dashboard_show_investment ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_investment: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="show-debt-section" label="Show debt section" inline>
+                      <Switch
+                        id="show-debt-section"
+                        name="show-debt-section"
+                        checked={preferences.dashboard_show_debt ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_debt: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="show-news-section" label="Show financial news" inline>
+                      <Switch
+                        id="show-news-section"
+                        name="show-news-section"
+                        checked={preferences.dashboard_show_news ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_news: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="show-calculator-section" label="Show quick calculators" inline>
+                      <Switch
+                        id="show-calculator-section"
+                        name="show-calculator-section"
+                        checked={preferences.dashboard_show_calculator ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_calculator: checked})}
+                      />
+                    </SettingRow>
+                  </SettingsGroup>
+
+                  <SettingsGroup id="privacy-settings" title="Privacy settings" description="Manage how your data is used and shared">
+                    <SettingRow htmlFor="allow-data-collection" label="Allow data collection for personalization" inline>
+                      <Switch
+                        id="allow-data-collection"
+                        name="allow-data-collection"
+                        checked={preferences.privacy_allow_data_collection ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_data_collection: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="allow-marketing" label="Receive marketing communications" inline>
+                      <Switch
+                        id="allow-marketing"
+                        name="allow-marketing"
+                        checked={preferences.privacy_allow_marketing ?? false}
+                        onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_marketing: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="show-activity-history" label="Show activity history" inline>
+                      <Switch
+                        id="show-activity-history"
+                        name="show-activity-history"
+                        checked={preferences.privacy_show_activity_history ?? true}
+                        onCheckedChange={(checked) => setPreferences({...preferences, privacy_show_activity_history: checked})}
+                      />
+                    </SettingRow>
+                  </SettingsGroup>
+                </SettingsRegion>
+              </TabsContent>
+
+              {/* Notifications Settings: alerts and delivery both write notification_preferences: one region, one save */}
+              <TabsContent value="notifications" className="mt-0 space-y-6">
+                <SettingsRegion
+                  footer={
+                    <Button type="button" onClick={saveNotificationPreferences} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                      {loading ? 'Saving…' : 'Save notification settings'}
+                    </Button>
+                  }
+                >
+                  <SettingsGroup id="notification-preferences" title="Notification preferences" description="Manage how and when you receive notifications.">
+                    <h3 className="pt-4 text-sm font-semibold text-foreground">Investment notifications</h3>
+                    <SettingRow htmlFor="market-updates" label="Market updates and news" inline>
+                      <Switch
+                        id="market-updates"
+                        name="market-updates"
+                        checked={notifications.market_updates ?? true}
+                        onCheckedChange={(checked) => setNotifications({...notifications, market_updates: checked})}
+                      />
+                    </SettingRow>
+                    <SettingRow htmlFor="investment-changes" label="Investment value changes (±5%)" inline>
+                      <Switch
+                        id="investment-changes"
+                        name="investment-changes"
+                        checked={notifications.investment_changes ?? true}
+                        onCheckedChange={(checked) => setNotifications({...notifications, investment_changes: checked})}
+                      />
+                    </SettingRow>
+
+                    <h3 className="pt-4 text-sm font-semibold text-foreground">Debt notifications</h3>
+                    <SettingRow htmlFor="debt-reminders" label="Payment reminders" inline>
+                      <Switch
+                        id="debt-reminders"
+                        name="debt-reminders"
+                        checked={notifications.debt_reminders ?? true}
+                        onCheckedChange={(checked) => setNotifications({...notifications, debt_reminders: checked})}
+                      />
+                    </SettingRow>
+
+                    <h3 className="pt-4 text-sm font-semibold text-foreground">General notifications</h3>
+                    <SettingRow htmlFor="newsletters" label="Educational newsletters" inline>
+                      <Switch
+                        id="newsletters"
+                        name="newsletters"
+                        checked={notifications.newsletters ?? false}
+                        onCheckedChange={(checked) => setNotifications({...notifications, newsletters: checked})}
+                      />
+                    </SettingRow>
+                  </SettingsGroup>
+
+                  <SettingsGroup id="delivery-methods" title="Delivery methods" description="Choose how you want to receive notifications.">
+                    <SettingRow htmlFor="email-frequency" label="Email notifications">
+                      <Select
+                        name="email-frequency"
+                        value={notifications.email_frequency || 'important'}
+                        onValueChange={(value) => setNotifications({...notifications, email_frequency: value})}
+                      >
+                        <SelectTrigger id="email-frequency" className="rounded-lg text-base md:text-sm sm:w-56">
+                          <SelectValue placeholder="Select email frequency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All notifications</SelectItem>
+                          <SelectItem value="important">Important only</SelectItem>
+                          <SelectItem value="digest">Daily digest</SelectItem>
+                          <SelectItem value="none">None</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </SettingRow>
+                    <SettingRow htmlFor="push-frequency" label="Push notifications">
+                      <Select
+                        name="push-frequency"
+                        value={notifications.push_frequency || 'all'}
+                        onValueChange={(value) => setNotifications({...notifications, push_frequency: value})}
+                      >
+                        <SelectTrigger id="push-frequency" className="rounded-lg text-base md:text-sm sm:w-56">
+                          <SelectValue placeholder="Select push notification frequency" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All notifications</SelectItem>
+                          <SelectItem value="important">Important only</SelectItem>
+                          <SelectItem value="none">None</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </SettingRow>
+                  </SettingsGroup>
+                </SettingsRegion>
+              </TabsContent>
+            </div>
+          </Tabs>
+        </div>
       </main>
 
       </PageTransition>

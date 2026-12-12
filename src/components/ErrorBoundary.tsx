@@ -27,27 +27,26 @@ class ErrorBoundary extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-background p-4">
-          <div className="bg-card text-foreground rounded-2xl shadow-lg p-8 max-w-md w-full text-center space-y-4">
-            <div className="flex justify-center">
-              <AlertTriangle className="h-12 w-12 text-destructive" />
-            </div>
-            <h1 className="text-2xl font-bold">Something went wrong</h1>
-            <pre className="bg-muted rounded-lg p-3 text-sm font-mono text-left overflow-auto max-h-40">
+        <div className="grid min-h-dvh content-center bg-background px-4 py-16 sm:px-6 lg:px-16">
+          <div role="alert" className="w-full max-w-xl">
+            <AlertTriangle className="h-6 w-6 text-destructive" aria-hidden="true" />
+            <h1 className="mt-6 font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">Something went wrong</h1>
+            <pre className="mt-6 max-h-40 overflow-auto border-l-2 border-destructive bg-secondary px-4 py-3 text-left font-mono text-sm text-foreground">
               {this.state.error?.message}
             </pre>
-            <div className="flex flex-col gap-3 pt-2">
+            <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
+                type="button"
                 onClick={() => window.location.reload()}
-                className="bg-primary text-primary-foreground rounded-lg px-4 py-2 font-medium hover:opacity-90 transition-opacity"
+                className="inline-flex min-h-12 items-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-colors duration-[120ms] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
               >
-                Try Again
+                Try again
               </button>
               <a
                 href="/"
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 transition-colors duration-[120ms] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                Go Home
+                Go home
               </a>
             </div>
           </div>

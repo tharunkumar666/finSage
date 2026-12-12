@@ -69,13 +69,13 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit Investment</DialogTitle>
+          <DialogTitle>Edit investment</DialogTitle>
           <DialogDescription>Update the details of your investment.</DialogDescription>
         </DialogHeader>
         {editing && (
           <div className="space-y-4">
             <div>
-              <Label htmlFor="edit-name">Investment Name</Label>
+              <Label htmlFor="edit-name">Investment name</Label>
               <Input id="edit-name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g., Reliance Industries" />
             </div>
             <div>
@@ -83,23 +83,23 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
               <Input id="edit-symbol" value={editing.symbol} onChange={(e) => setEditing({ ...editing, symbol: e.target.value.toUpperCase() })} placeholder="e.g., RELIANCE" />
             </div>
             <div>
-              <Label htmlFor="edit-shares">Number of Shares</Label>
+              <Label htmlFor="edit-shares">Number of shares</Label>
               <Input id="edit-shares" type="number" min="0.001" step="0.001" value={editing.shares || ''} onChange={(e) => setEditing({ ...editing, shares: parseFloat(e.target.value) || 0 })} placeholder="e.g., 10" />
             </div>
             <div>
-              <Label htmlFor="edit-price">Current Price (₹)</Label>
+              <Label htmlFor="edit-price">Current price (₹)</Label>
               <Input id="edit-price" type="number" min="0.01" step="0.01" value={editing.current_price || ''} onChange={(e) => setEditing({ ...editing, current_price: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2845.50" />
             </div>
             <div>
-              <Label htmlFor="edit-purchasePrice">Purchase Price (₹)</Label>
+              <Label htmlFor="edit-purchasePrice">Purchase price (₹)</Label>
               <Input id="edit-purchasePrice" type="number" min="0.01" step="0.01" value={editing.purchase_price || ''} onChange={(e) => setEditing({ ...editing, purchase_price: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2600.00" />
             </div>
             <div>
-              <Label htmlFor="edit-purchaseDate">Purchase Date</Label>
+              <Label htmlFor="edit-purchaseDate">Purchase date</Label>
               <Input id="edit-purchaseDate" type="date" value={editing.purchase_date || ''} onChange={(e) => setEditing({ ...editing, purchase_date: e.target.value })} />
             </div>
-            <Button onClick={updateInvestmentHandler} className="w-full" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? 'Updating...' : 'Update Investment'}
+            <Button type="button" onClick={updateInvestmentHandler} className="w-full rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]" disabled={updateMutation.isPending}>
+              {updateMutation.isPending ? 'Updating…' : 'Update Investment'}
             </Button>
           </div>
         )}

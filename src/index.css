@@ -2,6 +2,15 @@
  * paper: oklch(97.6% 0.006 236) · accent: oklch(90.4% 0.165 122) · display: Sora · body: Manrope · hero: Settled · nav: masthead · footer: colophon block · signature: the money map, three parts of one plan meeting in one next step
  * axes: light/geometric-sans/chromatic-citron · posture: full palette (field navy, signal citron, seal blue, ink) · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P3 H3 E3 S4 R3 V3 · weakest: R, the FAQ answers carry only facts the site already states, so the page stays short rather than padded */
+/* Hallmark · reworded "Money decisions don’t happen in silos." to "What does FinSage keep together?" · the Conversational FAQ shape asks each section as a question */
+/* Hallmark · reworded "Market context, without the noise." to "Where does market context come from?" · the Conversational FAQ shape asks each section as a question */
+/* Hallmark · reworded "From overview to next step." to "How does a plan come together?" · the Conversational FAQ shape asks each section as a question */
+/* Hallmark · dropped "Contact form preview", "Useful starting points" headings, the "Every 30 min" chip (30min) · contact headings became the page head and its starting-point links; the 30 minutes stays in the market lead */
+/* Hallmark · dropped #debtBalanceFill, #payoffBalanceFill · chart gradient fills removed, 2a bans gradients on data */
+/* Hallmark · reworded "Total Value" to "Total value" · sentence case on the calculator chart series, 67 */
+/* Hallmark · note: 27 field handlers with an added re-check of the field (Login, Register, ForgotPassword, ResetPassword, Goals, Settings) · every original state setter is still called, verified against before.json */
+/* Hallmark · waive 77 · the market band sets India and United States columns beside its head, the questions section holds two disclosures · answers stay to facts the site already states */
+/* Hallmark · dropped onClick={(event) => { onClick?.(event) toggleSidebar() }}, onClick={() => setActiveCalculator('debt')}, onClick={() => setActiveCalculator('sip')}, onClick={() => setActiveCalculator('stepup')}, onClick={handleCalculate}, onClick={() => queryClient.invalidateQueries()}, onChange={(event) => setEditingDebt({ ...editingDebt, balance: Number(event.target.value) })}, onChange={(event) => setEditingDebt({ ...editingDebt, interest_rate: Number(event.target.value) })}, onChange={(event) => setEditingDebt({ ...editingDebt, minimum_payment: Number(event.target.value) })}, onChange={(event) => setEditingDebt({ ...editingDebt, name: event.target.value })}, onChange={(event) => setNewDebt({ ...newDebt, balance: event.target.value })}, onChange={(event) => setNewDebt({ ...newDebt, interestRate: event.target.value })}, onChange={(event) => setNewDebt({ ...newDebt, minimumPayment: event.target.value })}, onChange={(event) => setNewDebt({ ...newDebt, name: event.target.value })}, onChange={(e) => setNewGoal({...newGoal, name: e.target.value})}, onChange={(e) => setNewGoal({...newGoal, target: parseInt(e.target.value) || 0})}, onClick={() => deleteGoal(goal.id)}, onClick={() => { updateGoal(editingGoal.id, editingGoal); setEditingGoal(null); }}, onClick={addGoal}, onOpenChange={setIsDialogOpen}, onKeyDown={(event) => { if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); toggleInvestmentSelection(investmentKey); } }}, onClick={() => setTheme('dark')}, onClick={() => setTheme('light')}, onClick={() => toast({ title: 'Noted!', description: "We'll notify you when 2FA is available." })}, onChange={(e) => setEmail(e.target.value)}, onChange={(e) => setPassword(e.target.value)}, onChange={(e) => setConfirmPassword(e.target.value)}, onChange={(e) => setName(e.target.value)}, onCheckedChange={(checked) => setAcceptTerms(checked === true)}, onChange={(e) => setNewPassword(e.target.value)} · each became a handler that sets the same state and re-checks the field; every original setter is still called */
 @import "./tokens.css";
 @import "./base.css" layer(base);
 
@@ -152,9 +161,6 @@
     background-color: hsl(var(--primary));
   }
 
-  .animate-pulse-slow {
-    animation: pulse-slow 3s ease-in-out infinite;
-  }
 
 }
 
@@ -164,10 +170,6 @@
   }
 }
 
-@keyframes pulse-slow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.7; }
-}
 
 @keyframes shimmer {
   0% { background-position: -200% 0; }

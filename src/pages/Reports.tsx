@@ -1,17 +1,55 @@
 
 import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BarChart3, PieChart, TrendingUp, Download, Calendar } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import PageTransition from '@/components/PageTransition';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
+
+/** Signed figure with a true minus sign, so a loss never reads by colour alone. */
+const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)}`;
+const inr = (value: number) => `₹${value.toLocaleString('en-IN')}`;
+
+interface Stat {
+  label: string;
+  value: string;
+  loss?: boolean;
+}
+
+const StatRow = ({ items }: { items: Stat[] }) => (
+  <dl className={`grid border-y border-border ${items.length >= 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-2'}`}>
+    {items.map((item) => (
+      <div
+        key={item.label}
+        className="border-t border-border py-5 first:border-t-0 sm:border-l sm:border-t-0 sm:px-6 sm:first:border-l-0 sm:first:pl-0"
+      >
+        <dt className="text-sm text-muted-foreground">{item.label}</dt>
+        <dd
+          className={`mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums ${
+            item.loss ? 'text-destructive' : 'text-foreground'
+          }`}
+        >
+          {item.value}
+        </dd>
+      </div>
+    ))}
+  </dl>
+);
+
+const SectionHead = ({ title, description }: { title: string; description: string }) => (
+  <div className="mb-4">
+    <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+    <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+  </div>
+);
 
 const Reports = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('1M');
   const [selectedReport, setSelectedReport] = useState('portfolio');
+  const prefersReducedMotion = useReducedMotion();
 
   // Mock data for reports
   const portfolioPerformance = {
@@ -44,312 +82,319 @@ const Reports = () => {
     interestSavings: 2340
   };
 
+  // Chart scale: the largest monthly move fills half the track either side of zero.
+  const maxMonthlyMove = Math.max(...portfolioPerformance.monthlyReturns.map((value) => Math.abs(value)));
+
+  // Allocation swatches: the series the recommendations argue about (crypto) carries the signal.
+  const allocationSwatch: Record<string, string> = {
+    stocks: 'bg-[var(--color-ink-2)]',
+    bonds: 'bg-[var(--color-muted)]',
+    crypto: 'bg-accent',
+    cash: 'bg-[color-mix(in_oklab,var(--color-muted)_45%,var(--color-paper))]'
+  };
+
+  const reportTypes = [
+    { key: 'portfolio', label: 'Portfolio performance', icon: TrendingUp },
+    { key: 'allocation', label: 'Asset allocation', icon: PieChart },
+    { key: 'risk', label: 'Risk analysis', icon: BarChart3 },
+    { key: 'debt', label: 'Debt analysis', icon: Calendar }
+  ];
+
+  const panelMotion = {
+    initial: prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 },
+    animate: { opacity: 1, y: 0 },
+    exit: { opacity: 0 },
+    transition: { duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT }
+  };
+
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      
-      <PageTransition>
-      <main id="main-content" role="main" className="max-w-7xl mx-auto px-6 py-8">
-        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-3xl font-display font-bold text-foreground mb-2 flex items-center gap-2">
-              <BarChart3 className="h-8 w-8 text-purple-600" />
-              Financial Reports
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+              Financial reports
             </h1>
-            <p className="text-muted-foreground">Comprehensive analysis of your financial performance</p>
+            <p className="mt-2 text-base text-muted-foreground">Comprehensive analysis of your financial performance</p>
+            <p className="mt-1 text-sm text-muted-foreground">Sample figures for illustration, not drawn from your accounts.</p>
           </div>
-          
-          <div className="flex flex-wrap gap-3 sm:gap-4">
+
+          <div className="flex flex-wrap gap-3">
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="w-32">
+              <SelectTrigger className="h-10 w-36 rounded-lg" aria-label="Report period">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="1M">1 Month</SelectItem>
-                <SelectItem value="3M">3 Months</SelectItem>
-                <SelectItem value="6M">6 Months</SelectItem>
-                <SelectItem value="1Y">1 Year</SelectItem>
-                <SelectItem value="ALL">All Time</SelectItem>
+                <SelectItem value="1M">1 month</SelectItem>
+                <SelectItem value="3M">3 months</SelectItem>
+                <SelectItem value="6M">6 months</SelectItem>
+                <SelectItem value="1Y">1 year</SelectItem>
+                <SelectItem value="ALL">All time</SelectItem>
               </SelectContent>
             </Select>
-            
-            <Button variant="outline">
-              <Download className="h-4 w-4 mr-2" />
+
+            <Button variant="outline" className="h-10 rounded-lg hover:bg-secondary hover:text-foreground active:translate-y-px">
+              <Download className="h-4 w-4" aria-hidden="true" />
               Export PDF
             </Button>
           </div>
         </div>
 
         {/* Report Type Selector */}
-        <div className="flex gap-2 mb-8 overflow-x-auto">
-          {[
-            { key: 'portfolio', label: 'Portfolio Performance', icon: TrendingUp },
-            { key: 'allocation', label: 'Asset Allocation', icon: PieChart },
-            { key: 'risk', label: 'Risk Analysis', icon: BarChart3 },
-            { key: 'debt', label: 'Debt Analysis', icon: Calendar }
-          ].map((report) => (
-            <Button
-              key={report.key}
-              onClick={() => setSelectedReport(report.key)}
-              variant={selectedReport === report.key ? 'default' : 'outline'}
-              className="flex items-center gap-2 whitespace-nowrap"
-            >
-              <report.icon className="h-4 w-4" />
-              {report.label}
-            </Button>
-          ))}
+        <div role="group" aria-label="Report type" className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
+          {reportTypes.map((report) => {
+            const isActive = selectedReport === report.key;
+            return (
+              <button
+                key={report.key}
+                type="button"
+                onClick={() => setSelectedReport(report.key)}
+                aria-pressed={isActive}
+                className={`-mb-px inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-b-2 px-3 text-sm font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:translate-y-px ${
+                  isActive
+                    ? 'border-primary text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                <report.icon className="h-4 w-4" aria-hidden="true" />
+                {report.label}
+              </button>
+            );
+          })}
         </div>
 
+        <AnimatePresence initial={false} mode="wait">
         {/* Portfolio Performance Report */}
         {selectedReport === 'portfolio' && (
-          <div className="grid lg:grid-cols-2 gap-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Portfolio Performance Summary</CardTitle>
-                <CardDescription>Overall performance metrics for the selected period</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-green-50 p-4 rounded-lg">
-                    <h3 className="text-sm text-green-600 mb-1">Total Return</h3>
-                    <p className="text-2xl font-bold text-green-700">+{portfolioPerformance.totalReturn}%</p>
-                  </div>
-                  <div className="bg-blue-50 p-4 rounded-lg">
-                    <h3 className="text-sm text-blue-600 mb-1">Best Month</h3>
-                    <p className="text-2xl font-bold text-blue-700">+3.2%</p>
-                  </div>
-                </div>
-                
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="font-semibold mb-2">Best Performer</h4>
-                    <div className="flex justify-between items-center p-3 bg-green-50 rounded-lg">
-                      <span>{portfolioPerformance.bestPerformer.name}</span>
-                      <span className="font-bold text-green-600">+{portfolioPerformance.bestPerformer.return}%</span>
-                    </div>
-                  </div>
-                  
-                  <div>
-                    <h4 className="font-semibold mb-2">Worst Performer</h4>
-                    <div className="flex justify-between items-center p-3 bg-red-50 rounded-lg">
-                      <span>{portfolioPerformance.worstPerformer.name}</span>
-                      <span className="font-bold text-red-600">{portfolioPerformance.worstPerformer.return}%</span>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <motion.div key="portfolio" {...panelMotion} className="mt-8">
+            <SectionHead
+              title="Portfolio performance summary"
+              description="Overall performance metrics for the selected period"
+            />
+            <StatRow
+              items={[
+                { label: 'Total return', value: `${signed(portfolioPerformance.totalReturn)}%` },
+                { label: 'Best month', value: '+3.2%' }
+              ]}
+            />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Monthly Returns Chart</CardTitle>
-                <CardDescription>Month-by-month performance breakdown</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {portfolioPerformance.months.map((month, index) => (
-                    <div key={month} className="flex items-center justify-between">
-                      <span className="text-sm font-medium w-12">{month}</span>
-                      <div className="flex-1 mx-4">
-                        <div className="flex items-center">
-                          <div className="flex-1 bg-muted rounded-full h-2">
-                            <div
-                              className={`h-2 rounded-full ${
-                                portfolioPerformance.monthlyReturns[index] >= 0 ? 'bg-green-500' : 'bg-red-500'
-                              }`}
-                              style={{
-                                width: `${Math.abs(portfolioPerformance.monthlyReturns[index]) * 20}%`
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                      <span className={`text-sm font-medium w-16 text-right ${
-                        portfolioPerformance.monthlyReturns[index] >= 0 ? 'text-green-600' : 'text-red-600'
-                      }`}>
-                        {portfolioPerformance.monthlyReturns[index] >= 0 ? '+' : ''}{portfolioPerformance.monthlyReturns[index]}%
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+            <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+              <section aria-labelledby="monthly-returns-title">
+                <h3 id="monthly-returns-title" className="text-lg font-semibold text-foreground">Monthly returns</h3>
+                <p className="mt-1 text-sm text-muted-foreground">Month-by-month performance breakdown</p>
+                <table className="mt-4 w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-muted-foreground">
+                      <th scope="col" className="w-14 whitespace-nowrap py-2.5 pr-3 font-normal">Month</th>
+                      <th scope="col" className="py-2.5 font-normal"><span className="sr-only">Relative size</span></th>
+                      <th scope="col" className="w-20 whitespace-nowrap py-2.5 pl-3 text-right font-normal">Return</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {portfolioPerformance.months.map((month, index) => {
+                      const value = portfolioPerformance.monthlyReturns[index];
+                      const share = (Math.abs(value) / maxMonthlyMove) * 50;
+                      return (
+                        <tr key={month} className="border-b border-border">
+                          <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{month}</th>
+                          <td className="py-3">
+                            <div className="relative h-3" aria-hidden="true">
+                              <span className="absolute inset-y-[-4px] left-1/2 w-px bg-[var(--color-muted)]" />
+                              <span
+                                className={`absolute inset-y-0 ${
+                                  value >= 0
+                                    ? 'left-1/2 rounded-r-sm border border-[var(--color-accent-ink)] bg-accent'
+                                    : 'right-1/2 rounded-l-sm bg-destructive'
+                                }`}
+                                style={{ width: `${share}%` }}
+                              />
+                            </div>
+                          </td>
+                          <td
+                            className={`py-3 pl-3 text-right font-medium tabular-nums ${
+                              value >= 0 ? 'text-foreground' : 'text-destructive'
+                            }`}
+                          >
+                            {signed(value)}%
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </section>
+
+              <section aria-labelledby="performers-title">
+                <h3 id="performers-title" className="text-lg font-semibold text-foreground">Best and worst performers</h3>
+                <table className="mt-4 w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-muted-foreground">
+                      <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Holding</th>
+                      <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Position</th>
+                      <th scope="col" className="whitespace-nowrap py-2.5 pl-3 text-right font-normal">Return</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr className="border-b border-border">
+                      <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{portfolioPerformance.bestPerformer.name}</th>
+                      <td className="py-3 pr-3 text-muted-foreground">Best performer</td>
+                      <td className="py-3 pl-3 text-right font-medium tabular-nums text-foreground">
+                        {signed(portfolioPerformance.bestPerformer.return)}%
+                      </td>
+                    </tr>
+                    <tr className="border-b border-border">
+                      <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{portfolioPerformance.worstPerformer.name}</th>
+                      <td className="py-3 pr-3 text-muted-foreground">Worst performer</td>
+                      <td className="py-3 pl-3 text-right font-medium tabular-nums text-destructive">
+                        {signed(portfolioPerformance.worstPerformer.return)}%
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </section>
+            </div>
+          </motion.div>
         )}
 
         {/* Asset Allocation Report */}
         {selectedReport === 'allocation' && (
-          <div className="grid lg:grid-cols-2 gap-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Current Asset Allocation</CardTitle>
-                <CardDescription>Distribution of your investment portfolio</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {Object.entries(assetAllocation).map(([asset, percentage]) => (
-                    <div key={asset} className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <span className="text-sm font-medium capitalize">{asset}</span>
-                        <span className="text-sm text-muted-foreground">{percentage}%</span>
-                      </div>
-                      <Progress value={percentage} className="h-2" />
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+          <motion.div key="allocation" {...panelMotion} className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <section aria-labelledby="allocation-title">
+              <h2 id="allocation-title" className="text-lg font-semibold text-foreground">Current asset allocation</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Distribution of your investment portfolio</p>
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Allocation Analysis</CardTitle>
-                <CardDescription>How your allocation compares to recommendations</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-semibold text-blue-800 mb-2">Diversification Score</h4>
-                    <div className="flex items-center gap-2">
-                      <Progress value={75} className="flex-1 h-2" />
-                      <span className="text-sm font-medium">75/100</span>
-                    </div>
-                    <p className="text-sm text-blue-700 mt-1">Good diversification across asset classes</p>
-                  </div>
-                  
-                  <div className="p-4 bg-yellow-50 rounded-lg">
-                    <h4 className="font-semibold text-yellow-800 mb-2">Recommendations</h4>
-                    <ul className="text-sm text-yellow-700 space-y-1">
-                      <li>• Consider reducing crypto allocation to 10%</li>
-                      <li>• Increase international exposure</li>
-                      <li>• Add REITs for better diversification</li>
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+              <div className="mt-5 flex h-6 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+                {Object.entries(assetAllocation).map(([asset, percentage]) => (
+                  <span key={asset} className={`basis-0 ${allocationSwatch[asset]}`} style={{ flexGrow: percentage }} />
+                ))}
+              </div>
+
+              <table className="mt-5 w-full border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-muted-foreground">
+                    <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Asset class</th>
+                    <th scope="col" className="whitespace-nowrap py-2.5 pl-3 text-right font-normal">Share</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {Object.entries(assetAllocation).map(([asset, percentage]) => (
+                    <tr key={asset} className="border-b border-border">
+                      <th scope="row" className="py-3 pr-3 text-left font-medium capitalize text-foreground">
+                        <span className="inline-flex items-center gap-2.5">
+                          <span className={`h-3 w-3 rounded-sm ${allocationSwatch[asset]}`} aria-hidden="true" />
+                          {asset}
+                        </span>
+                      </th>
+                      <td className="py-3 pl-3 text-right tabular-nums text-foreground">{percentage}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </section>
+
+            <section aria-labelledby="allocation-analysis-title">
+              <h2 id="allocation-analysis-title" className="text-lg font-semibold text-foreground">Allocation analysis</h2>
+              <p className="mt-1 text-sm text-muted-foreground">How your allocation compares to recommendations</p>
+
+              <dl className="mt-5 border-y border-border py-5">
+                <dt className="text-sm text-muted-foreground">Diversification score</dt>
+                <dd className="mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">75/100</dd>
+                <dd className="mt-1 text-sm text-muted-foreground">Good diversification across asset classes</dd>
+              </dl>
+
+              <h3 className="mt-6 text-base font-semibold text-foreground">Recommendations</h3>
+              <ul className="mt-2 divide-y divide-border border-b border-border text-sm text-foreground">
+                <li className="py-3">Consider reducing crypto allocation to 10%</li>
+                <li className="py-3">Increase international exposure</li>
+                <li className="py-3">Add REITs for better diversification</li>
+              </ul>
+            </section>
+          </motion.div>
         )}
 
         {/* Risk Analysis Report */}
         {selectedReport === 'risk' && (
-          <div className="grid lg:grid-cols-2 gap-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Risk Metrics</CardTitle>
-                <CardDescription>Key risk indicators for your portfolio</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-purple-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-purple-600 mb-1">Portfolio Risk</h3>
-                    <p className="text-2xl font-bold text-purple-700">{riskMetrics.portfolioRisk}/10</p>
-                  </div>
-                  <div className="bg-green-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-green-600 mb-1">Expected Return</h3>
-                    <p className="text-2xl font-bold text-green-700">{riskMetrics.expectedReturn}%</p>
-                  </div>
-                  <div className="bg-red-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-red-600 mb-1">Max Drawdown</h3>
-                    <p className="text-2xl font-bold text-red-700">{riskMetrics.maxDrawdown}%</p>
-                  </div>
-                  <div className="bg-blue-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-blue-600 mb-1">Sharpe Ratio</h3>
-                    <p className="text-2xl font-bold text-blue-700">{riskMetrics.sharpeRatio}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <motion.div key="risk" {...panelMotion} className="mt-8">
+            <SectionHead title="Risk metrics" description="Key risk indicators for your portfolio" />
+            <StatRow
+              items={[
+                { label: 'Portfolio risk', value: `${riskMetrics.portfolioRisk}/10` },
+                { label: 'Expected return', value: `${riskMetrics.expectedReturn}%` },
+                { label: 'Max drawdown', value: `${signed(riskMetrics.maxDrawdown)}%`, loss: riskMetrics.maxDrawdown < 0 },
+                { label: 'Sharpe ratio', value: `${riskMetrics.sharpeRatio}` }
+              ]}
+            />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Risk Assessment</CardTitle>
-                <CardDescription>Analysis of your risk profile</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="p-4 bg-green-50 rounded-lg">
-                    <h4 className="font-semibold text-green-800 mb-2">Risk Level: Moderate</h4>
-                    <p className="text-sm text-green-700">
-                      Your portfolio risk level aligns well with a moderate risk tolerance. 
-                      The current allocation provides a good balance between growth potential and stability.
-                    </p>
-                  </div>
-                  
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-semibold text-blue-800 mb-2">Volatility Analysis</h4>
-                    <p className="text-sm text-blue-700">
-                      Expected monthly volatility is around 4-6%, which is typical for a diversified portfolio 
-                      with your risk profile.
-                    </p>
-                  </div>
+            <section aria-labelledby="risk-assessment-title" className="mt-10 max-w-3xl">
+              <h2 id="risk-assessment-title" className="text-lg font-semibold text-foreground">Risk assessment</h2>
+              <p className="mt-1 text-sm text-muted-foreground">Analysis of your risk profile</p>
+
+              <div className="mt-5 divide-y divide-border border-y border-border">
+                <div className="py-5">
+                  <h3 className="text-base font-semibold text-foreground">Risk level: Moderate</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Your portfolio risk level aligns well with a moderate risk tolerance.
+                    The current allocation provides a good balance between growth potential and stability.
+                  </p>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+                <div className="py-5">
+                  <h3 className="text-base font-semibold text-foreground">Volatility analysis</h3>
+                  <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                    Expected monthly volatility is around 4-6%, which is typical for a diversified portfolio
+                    with your risk profile.
+                  </p>
+                </div>
+              </div>
+            </section>
+          </motion.div>
         )}
 
         {/* Debt Analysis Report */}
         {selectedReport === 'debt' && (
-          <div className="grid lg:grid-cols-2 gap-8">
-            <Card>
-              <CardHeader>
-                <CardTitle>Debt Summary</CardTitle>
-                <CardDescription>Overview of your current debt situation</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4 mb-6">
-                  <div className="bg-red-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-red-600 mb-1">Total Debt</h3>
-                    <p className="text-2xl font-bold text-red-700">₹{debtAnalysis.totalDebt.toLocaleString()}</p>
-                  </div>
-                  <div className="bg-orange-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-orange-600 mb-1">Monthly Payments</h3>
-                    <p className="text-2xl font-bold text-orange-700">₹{debtAnalysis.monthlyPayments}</p>
-                  </div>
-                  <div className="bg-yellow-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-yellow-600 mb-1">Avg Interest Rate</h3>
-                    <p className="text-2xl font-bold text-yellow-700">{debtAnalysis.averageRate}%</p>
-                  </div>
-                  <div className="bg-blue-50 p-4 rounded-lg text-center">
-                    <h3 className="text-sm text-blue-600 mb-1">Payoff Time</h3>
-                    <p className="text-2xl font-bold text-blue-700">{debtAnalysis.payoffTime} years</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          <motion.div key="debt" {...panelMotion} className="mt-8">
+            <SectionHead title="Debt summary" description="Overview of your current debt situation" />
+            <StatRow
+              items={[
+                { label: 'Total debt', value: inr(debtAnalysis.totalDebt) },
+                { label: 'Monthly payments', value: inr(debtAnalysis.monthlyPayments) },
+                { label: 'Avg interest rate', value: `${debtAnalysis.averageRate}%` },
+                { label: 'Payoff time', value: `${debtAnalysis.payoffTime} years` }
+              ]}
+            />
 
-            <Card>
-              <CardHeader>
-                <CardTitle>Debt Optimization</CardTitle>
-                <CardDescription>Strategies to reduce your debt burden</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="p-4 bg-green-50 rounded-lg">
-                    <h4 className="font-semibold text-green-800 mb-2">Potential Savings</h4>
-                    <p className="text-lg font-bold text-green-700">₹{debtAnalysis.interestSavings.toLocaleString()}</p>
-                    <p className="text-sm text-green-700">
-                      By following the debt avalanche method, you could save this much in interest payments.
-                    </p>
-                  </div>
-                  
-                  <div className="p-4 bg-blue-50 rounded-lg">
-                    <h4 className="font-semibold text-blue-800 mb-2">Recommendations</h4>
-                    <ul className="text-sm text-blue-700 space-y-1">
-                      <li>• Focus on high-interest debt first</li>
-                      <li>• Consider debt consolidation options</li>
-                      <li>• Increase monthly payments by ₹100</li>
-                      <li>• Use windfalls for debt reduction</li>
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+            <section aria-labelledby="debt-optimization-title" className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+              <div>
+                <h2 id="debt-optimization-title" className="text-lg font-semibold text-foreground">Debt optimization</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Strategies to reduce your debt burden</p>
+
+                <dl className="mt-5 border-y border-border py-5">
+                  <dt className="text-sm text-muted-foreground">Potential savings</dt>
+                  <dd className="mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">
+                    {inr(debtAnalysis.interestSavings)}
+                  </dd>
+                  <dd className="mt-1 text-sm text-muted-foreground">
+                    By following the debt avalanche method, you could save this much in interest payments.
+                  </dd>
+                </dl>
+              </div>
+
+              <div>
+                <h3 className="text-base font-semibold text-foreground lg:mt-12">Recommendations</h3>
+                <ul className="mt-2 divide-y divide-border border-b border-border text-sm text-foreground">
+                  <li className="py-3">Focus on high-interest debt first</li>
+                  <li className="py-3">Consider debt consolidation options</li>
+                  <li className="py-3">Increase monthly payments by ₹100</li>
+                  <li className="py-3">Use windfalls for debt reduction</li>
+                </ul>
+              </div>
+            </section>
+          </motion.div>
         )}
+        </AnimatePresence>
       </main>
 
-      </PageTransition>
       <Footer />
     </div>
   );

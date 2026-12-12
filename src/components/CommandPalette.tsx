@@ -36,18 +36,18 @@ const CommandPalette = () => {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="overflow-hidden p-0 rounded-2xl border-border bg-card shadow-2xl max-w-lg [&>button]:hidden">
+      <DialogContent className="overflow-hidden p-0 rounded-xl border-border bg-card shadow-none max-w-lg [&>button]:hidden">
         <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4">
-          <div className="flex items-center border-b border-border px-3">
+          <div className="flex items-center border-b border-border px-3 focus-within:shadow-[inset_0_-2px_0_hsl(var(--ring))]">
             <Search className="mr-2 h-4 w-4 shrink-0 text-muted-foreground" />
             <Command.Input
-              placeholder="Type a command or search..."
-              className="flex h-12 w-full bg-transparent py-3 text-sm text-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              placeholder="Type a command or search…"
+              className="flex h-12 w-full bg-transparent py-3 text-sm text-foreground outline-none focus-visible:outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
           <Command.List className="max-h-[320px] overflow-y-auto p-2">
             <Command.Empty className="py-8 text-center text-sm text-muted-foreground">
-              No results found.
+              No pages or actions match that search.
             </Command.Empty>
 
             <Command.Group heading="Pages">
@@ -83,7 +83,7 @@ const CommandPalette = () => {
                 className="flex items-center gap-2 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
               >
                 <Plus className="h-4 w-4 text-muted-foreground" />
-                Add Investment
+                Add investment
               </Command.Item>
               <Command.Item
                 value="Set New Goal"
@@ -91,7 +91,7 @@ const CommandPalette = () => {
                 className="flex items-center gap-2 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
               >
                 <Target className="h-4 w-4 text-muted-foreground" />
-                Set New Goal
+                Set new goal
               </Command.Item>
               <Command.Item
                 value="View Reports"
@@ -99,7 +99,7 @@ const CommandPalette = () => {
                 className="flex items-center gap-2 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
               >
                 <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                View Reports
+                View reports
               </Command.Item>
               <Command.Item
                 value="Toggle Theme"
@@ -107,7 +107,7 @@ const CommandPalette = () => {
                 className="flex items-center gap-2 rounded-lg text-sm text-foreground cursor-pointer data-[selected=true]:bg-accent data-[selected=true]:text-accent-foreground"
               >
                 {theme === 'dark' ? <Sun className="h-4 w-4 text-muted-foreground" /> : <Moon className="h-4 w-4 text-muted-foreground" />}
-                Toggle Theme
+                Toggle theme
               </Command.Item>
             </Command.Group>
 
@@ -133,10 +133,10 @@ const CommandPalette = () => {
               <Command.Item
                 value="Sign Out"
                 onSelect={() => runCommand(async () => { await signOut(); navigate('/'); })}
-                className="flex items-center gap-2 rounded-lg text-sm text-destructive cursor-pointer data-[selected=true]:bg-accent"
+                className="flex items-center gap-2 rounded-lg text-sm text-destructive cursor-pointer data-[selected=true]:bg-secondary"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                Sign out
               </Command.Item>
             </Command.Group>
           </Command.List>

@@ -75,7 +75,7 @@ const Header = () => {
               <Link
                 key={item.name}
                 to={item.href}
-                className={`relative inline-flex min-h-10 items-center px-3 text-sm font-medium rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                className={`relative inline-flex min-h-10 items-center px-3 text-sm rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive(item.href)
                     ? 'text-foreground'
                     : 'text-muted-foreground hover:text-foreground'
@@ -97,7 +97,7 @@ const Header = () => {
           {/* Right side actions */}
           <div className="flex items-center space-x-3">
             {user && (
-              <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+              <kbd className="hidden sm:inline-flex items-center gap-1 rounded-md border border-border bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
                 ⌘K
               </kbd>
             )}
@@ -155,7 +155,7 @@ const Header = () => {
                   <DropdownMenuSeparator />
                   <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive cursor-pointer">
                     <LogOut className="mr-2 h-4 w-4" />
-                    Sign Out
+                    Sign out
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -163,12 +163,12 @@ const Header = () => {
               <div className="hidden sm:flex items-center space-x-2">
                   <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground rounded-xl">
                     <Link to="/auth/login">
-                    Sign In
+                    Sign in
                     </Link>
                   </Button>
                 <Button asChild size="sm" className="rounded-xl">
                   <Link to="/auth/register">
-                    Get Started
+                    Get started
                   </Link>
                 </Button>
               </div>
@@ -205,7 +205,7 @@ const Header = () => {
                   <Link
                     key={item.name}
                     to={item.href}
-                    className={`px-3 py-2.5 text-sm font-medium rounded-xl transition-colors ${
+                    className={`px-3 py-2.5 text-sm rounded-xl transition-colors ${
                       isActive(item.href)
                         ? 'text-primary bg-primary/10'
                         : 'text-muted-foreground hover:text-foreground hover:bg-muted'
@@ -221,17 +221,17 @@ const Header = () => {
                     <div className="border-t border-border/50 my-2" />
                     <Link to="/profile" className="px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-xl" onClick={() => setIsMobileMenuOpen(false)}>Profile</Link>
                     <Link to="/settings" className="px-3 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-xl" onClick={() => setIsMobileMenuOpen(false)}>Settings</Link>
-                    <button onClick={() => { handleSignOut(); setIsMobileMenuOpen(false); }} className="px-3 py-2.5 text-sm text-destructive text-left rounded-xl">Sign Out</button>
+                    <button onClick={() => { handleSignOut(); setIsMobileMenuOpen(false); }} className="px-3 py-2.5 text-sm text-destructive text-left rounded-xl">Sign out</button>
                   </>
                 ) : (
                   <>
                     <div className="border-t border-border/50 my-2" />
                     <div className="flex gap-2 px-3">
                       <Button asChild variant="outline" size="sm" className="h-11 flex-1 rounded-xl">
-                        <Link to="/auth/login">Sign In</Link>
+                        <Link to="/auth/login">Sign in</Link>
                       </Button>
                       <Button asChild size="sm" className="h-11 flex-1 rounded-xl">
-                        <Link to="/auth/register">Get Started</Link>
+                        <Link to="/auth/register">Get started</Link>
                       </Button>
                     </div>
                   </>

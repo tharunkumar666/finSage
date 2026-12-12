@@ -1,21 +1,38 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Mail } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { ArrowLeft, Loader2, Mail } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
-import { motion } from 'framer-motion';
 import Brand from '@/components/Brand';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [emailError, setEmailError] = useState('');
+  const [formError, setFormError] = useState('');
+  const [shake, setShake] = useState(0);
+  const emailRef = useRef<HTMLInputElement>(null);
+
+  const checkEmail = (value: string) =>
+    !value.trim() ? 'Enter your email address.' : EMAIL_PATTERN.test(value.trim()) ? '' : 'That email looks incomplete. Write it as name@example.com.';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const invalid = checkEmail(email);
+    setEmailError(invalid);
+    setFormError('');
+    if (invalid) {
+      setShake((n) => n + 1);
+      emailRef.current?.focus();
+      return;
+    }
     setLoading(true);
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
@@ -23,8 +40,11 @@ const ForgotPassword = () => {
     });
 
     if (error) {
+      setFormError(error.message);
+      setShake((n) => n + 1);
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     } else {
+      // Success only once Supabase has answered without an error.
       setSent(true);
       toast({ title: 'Email sent', description: 'Check your email for a reset link.' });
     }
@@ -32,60 +52,77 @@ const ForgotPassword = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="auth-backdrop absolute inset-0" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
-        <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
-          <div className="max-w-md">
-            <h2 className="text-4xl font-display font-bold mb-4 leading-tight">Reset Your Password</h2>
-            <p className="text-primary-foreground/70 text-lg">We'll send you a link to reset your password and get back to managing your finances.</p>
-          </div>
-          <p className="text-sm text-primary-foreground/50">© {new Date().getFullYear()} FinSage</p>
+    <div className="pg-auth">
+      <aside className="pg-auth__panel auth-backdrop">
+        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
+        <div>
+          <h2>Reset your password</h2>
+          <p>We’ll send you a link to reset your password and get back to managing your finances.</p>
         </div>
-      </div>
+        <small>© {new Date().getFullYear()} FinSage</small>
+      </aside>
 
-      {/* Right Panel */}
-      <div className="flex-1 flex items-center justify-center p-6">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }} className="w-full max-w-md">
-          <div className="lg:hidden mb-8">
-            <Link to="/auth/login" className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors mb-8">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-sm">Back to login</span>
+      <main id="main-content" className="pg-auth__main">
+        <div className="pg-auth__form lp-settle">
+          <div className="pg-auth__mobile">
+            <Link to="/auth/login" className="pg-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back to login
             </Link>
           </div>
 
-          <div className="space-y-2 mb-8">
-            <h1 className="text-2xl font-display font-bold text-foreground">Forgot password?</h1>
-            <p className="text-muted-foreground text-sm">Enter your email and we'll send you a reset link.</p>
-          </div>
+          <h1>Forgot password?</h1>
+          <p className="pg-auth__intro">Enter your email and we’ll send you a reset link.</p>
 
-          {sent ? (
-            <div className="text-center space-y-4">
-              <Mail className="h-12 w-12 text-primary mx-auto" />
-              <p className="text-foreground font-medium">Check your email</p>
-              <p className="text-sm text-muted-foreground">We've sent a password reset link to <strong>{email}</strong></p>
-              <Link to="/auth/login" className="text-primary hover:underline text-sm font-medium">Back to login</Link>
-            </div>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-foreground">Email</Label>
-                <Input id="email" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required className="h-11 rounded-xl bg-background border-border" />
+          <div className="pg-auth__body">
+            {sent ? (
+              <div className="pg-done" role="status">
+                <Mail className="h-6 w-6" aria-hidden="true" />
+                <strong>Check your email</strong>
+                <p>We’ve sent a password reset link to <b className="text-foreground">{email}</b></p>
+                <Link to="/auth/login" className="lp-link">Back to login</Link>
               </div>
-              <Button type="submit" className="w-full h-11 gradient-bg text-primary-foreground rounded-xl font-medium" disabled={loading}>
-                {loading ? 'Sending...' : 'Send Reset Link'}
-              </Button>
-              <p className="text-center text-sm text-muted-foreground">
-                Remember your password?{' '}
-                <Link to="/auth/login" className="text-primary hover:underline font-medium">Sign in</Link>
-              </p>
-            </form>
-          )}
-        </motion.div>
-      </div>
+            ) : (
+              <>
+                <form
+                  onSubmit={handleSubmit}
+                  noValidate
+                  className={`pg-form ${shake ? (shake % 2 ? 'pg-shake-a' : 'pg-shake-b') : ''}`}
+                >
+                  <div className="pg-field">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      ref={emailRef}
+                      id="email"
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="name@example.com"
+                      value={email}
+                      onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(checkEmail(e.target.value)); }}
+                      required
+                      aria-required="true"
+                      aria-invalid={emailError ? true : undefined}
+                      aria-describedby="email-help"
+                      className="pg-input"
+                    />
+                    <p id="email-help" className="pg-help" data-error={emailError ? 'true' : undefined}>{emailError}</p>
+                  </div>
+                  <p className="pg-alert" role="alert">{formError}</p>
+                  <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
+                    {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                    {loading ? 'Sending…' : 'Send reset link'}
+                  </button>
+                </form>
+                <p className="pg-auth__aside">
+                  Remember your password?{' '}
+                  <Link to="/auth/login">Sign in</Link>
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </main>
     </div>
   );
 };

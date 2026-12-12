@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { User, Mail, MapPin, Shield, RefreshCw } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { useActivities } from '@/hooks/useActivities';
 import DashboardActivity from '@/components/dashboard/DashboardActivity';
 import { useQueryClient } from '@tanstack/react-query';
+import { cn } from '@/lib/utils';
 
 const profileSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -32,6 +33,9 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [profileLoading, setProfileLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitFailed, setSubmitFailed] = useState(false);
+  const reduceMotion = useReducedMotion();
+  const [formScope, animateShake] = useAnimate<HTMLDivElement>();
   const queryClient = useQueryClient();
   const { data: activities = [], isLoading: activitiesLoading, isError: activitiesError, refetch: refetchActivities } = useActivities(8);
   const [profileData, setProfileData] = useState({
@@ -103,6 +107,9 @@ const Profile = () => {
       const validationResult = profileSchema.safeParse(profileData);
       
       if (!validationResult.success) {
+        setSubmitFailed(true);
+        if (!reduceMotion && formScope.current) void animateShake(formScope.current, { x: [0, -6, 6, -3, 0] }, { duration: 0.12 });
+        if (validationResult.error.issues.some((issue) => issue.path[0] === 'name')) document.getElementById('name')?.focus();
         const errors = validationResult.error.issues.map(e => e.message).join(', ');
         toast({
           title: "Validation Error",
@@ -162,114 +169,175 @@ const Profile = () => {
     }));
   };
 
+  const nameTooLong = profileData.name.length > 100;
+  const nameInvalid = nameTooLong || (submitFailed && profileData.name.trim().length === 0);
+  const nameMessage = nameTooLong
+    ? 'Name must be less than 100 characters.'
+    : nameInvalid
+      ? 'Enter your name so we know what to call you.'
+      : '';
+  const fade = reduceMotion
+    ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 } }
+    : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 } };
+  const fadeTransition = { duration: reduceMotion ? 0.15 : 0.22, ease: [0.16, 1, 0.3, 1] as const };
+
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      
-      <PageTransition>
-      <main id="main-content" role="main" className="mx-auto max-w-5xl px-4 py-5 sm:px-6 sm:py-8">
-        <div className="mb-5 sm:mb-7">
-          <h1 className="mb-1 flex items-center gap-2 font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-            <User className="h-6 w-6 text-primary" aria-hidden="true" />
-            Profile
-          </h1>
-          <p className="text-sm text-muted-foreground">Account details, preferences, and recent activity.</p>
-        </div>
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] sm:gap-5">
-          <Card className="h-fit min-w-0 border-border shadow-none">
-            <CardContent className="flex items-center gap-4 p-4 sm:flex-col sm:items-start sm:p-5">
-              <Avatar className="h-14 w-14 border border-primary/20 sm:h-16 sm:w-16">
+      <PageTransition>
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-16">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-6 sm:mb-8">
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+              Profile
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">Account details, preferences, and recent activity.</p>
+          </div>
+
+          <div className="grid min-w-0 gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-10">
+            <aside aria-label="Profile summary" className="flex min-w-0 items-center gap-4 border-b border-border pb-6 lg:flex-col lg:items-start lg:border-b-0 lg:pb-0">
+              <Avatar className="h-14 w-14 border border-border sm:h-16 sm:w-16">
                 <AvatarImage src={profileData.avatar_url} alt="" />
-                <AvatarFallback className="bg-primary/10 text-lg font-semibold text-primary">
+                <AvatarFallback className="bg-secondary font-display text-lg font-semibold text-primary">
                   {(profileData.name || profileData.email || 'U').charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0">
-                <h2 className="truncate font-semibold text-foreground">{profileData.name || 'Your profile'}</h2>
-                <p className="mt-1 break-all text-sm text-muted-foreground">{profileData.email || user?.email}</p>
-                <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Shield className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
-                  {profileData.risk_profile}
-                </p>
+                <h2 className="truncate text-lg font-semibold text-foreground">{profileData.name || 'Your profile'}</h2>
+                <p className="mt-0.5 break-all text-sm text-muted-foreground">{profileData.email || user?.email}</p>
+                <dl className="mt-3 text-sm">
+                  <dt className="text-muted-foreground">Risk profile</dt>
+                  <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-foreground">
+                    <Shield className="h-4 w-4 text-primary" aria-hidden="true" />
+                    {profileData.risk_profile}
+                  </dd>
+                </dl>
               </div>
-            </CardContent>
-          </Card>
+            </aside>
 
-          <Card className="min-w-0 border-border shadow-none">
-            <CardHeader className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
-              <CardTitle className="text-base">Personal details</CardTitle>
-              <CardDescription>Keep your account preferences up to date.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4 px-4 pb-4 sm:px-5 sm:pb-5">
+            <section aria-labelledby="personal-details-title" className="min-w-0 rounded-xl border border-border bg-card p-4 sm:p-6">
+              <div className="mb-5">
+                <h2 id="personal-details-title" className="text-lg font-semibold text-foreground">Personal details</h2>
+                <p className="mt-0.5 text-sm text-muted-foreground">Keep your account preferences up to date.</p>
+              </div>
+
               {loadError && (
-                <div role="alert" className="flex flex-col gap-3 rounded-lg border border-destructive/20 bg-destructive/5 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div role="alert" className="mb-5 flex flex-col gap-3 rounded-lg border border-destructive/30 bg-secondary p-3 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-destructive">Profile data could not be loaded. {loadError}</p>
-                  <Button type="button" size="sm" variant="outline" onClick={() => void loadProfile()}>
-                    <RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" /> Retry
+                  <Button type="button" size="sm" variant="outline" onClick={() => void loadProfile()} className="shrink-0 focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px">
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" /> Retry
                   </Button>
                 </div>
               )}
-              {profileLoading ? (
-                <p role="status" className="py-5 text-sm text-muted-foreground">Loading your profile…</p>
-              ) : (
-                <form onSubmit={(event) => { event.preventDefault(); void updateProfile(); }} className="space-y-4">
-                  <div className="grid gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="name" className="inline-flex items-center gap-2"><User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Full name</Label>
-                      <Input id="name" autoComplete="name" disabled={loading} value={profileData.name} onChange={(event) => handleInputChange('name', event.target.value)} />
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="email" className="inline-flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Email</Label>
-                      <Input id="email" type="email" autoComplete="email" value={user?.email || profileData.email} readOnly aria-describedby="email-help" />
-                      <p id="email-help" className="text-xs text-muted-foreground">Managed by your sign-in account.</p>
-                    </div>
-                  </div>
 
-                  <div className="grid gap-4 sm:grid-cols-2">
+              <AnimatePresence mode="wait" initial={false}>
+                {profileLoading ? (
+                  <motion.div key="profile-skeleton" {...fade} transition={fadeTransition} role="status" aria-live="polite" className="space-y-5">
+                    <span className="sr-only">Loading your profile…</span>
+                    {[0, 1].map((row) => (
+                      <div key={row} className="grid gap-5 sm:grid-cols-2" aria-hidden="true">
+                        {[0, 1].map((cell) => (
+                          <div key={cell} className="space-y-2">
+                            <div className="h-4 w-24 rounded bg-muted" />
+                            <div className="h-10 rounded-lg bg-muted" />
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                    <div className="space-y-2" aria-hidden="true">
+                      <div className="h-4 w-20 rounded bg-muted" />
+                      <div className="h-10 rounded-lg bg-muted" />
+                    </div>
+                    <div className="h-10 w-32 rounded-lg bg-muted" aria-hidden="true" />
+                  </motion.div>
+                ) : (
+                  <motion.form
+                    key="profile-form"
+                    {...fade}
+                    transition={fadeTransition}
+                    noValidate
+                    onSubmit={(event) => { event.preventDefault(); void updateProfile(); }}
+                  >
+                    <div ref={formScope} className="space-y-1">
+                    <div className="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="name" className="inline-flex items-center gap-2"><User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Full name</Label>
+                        <Input
+                          id="name"
+                          name="name"
+                          type="text"
+                          autoComplete="name"
+                          disabled={loading}
+                          value={profileData.name}
+                          onChange={(event) => handleInputChange('name', event.target.value)}
+                          aria-invalid={nameInvalid || undefined}
+                          aria-describedby="name-message"
+                          className={cn('rounded-lg', nameInvalid && 'border-destructive')}
+                        />
+                        <p id="name-message" className={cn('min-h-5 text-xs leading-5', nameInvalid ? 'text-destructive' : 'text-muted-foreground')}>{nameMessage}</p>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="email" className="inline-flex items-center gap-2"><Mail className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Email</Label>
+                        <Input id="email" name="email" type="email" autoComplete="email" value={user?.email || profileData.email} readOnly aria-describedby="email-help" className="rounded-lg bg-secondary" />
+                        <p id="email-help" className="min-h-5 text-xs leading-5 text-muted-foreground">Managed by your sign-in account.</p>
+                      </div>
+                    </div>
+
+                    <div className="grid gap-x-5 gap-y-1 sm:grid-cols-2">
+                      <div className="space-y-1.5">
+                        <Label htmlFor="country" className="inline-flex items-center gap-2"><MapPin className="h-4 w-4 text-muted-foreground" aria-hidden="true" />Country <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                        <Select name="country" disabled={loading} value={profileData.country || undefined} onValueChange={(value) => handleInputChange('country', value)}>
+                          <SelectTrigger id="country" className="rounded-lg text-base md:text-sm"><SelectValue placeholder="Choose a country" /></SelectTrigger>
+                          <SelectContent>
+                            {['India', 'United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 'France', 'Japan', 'Other'].map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                        <p className="min-h-5" aria-hidden="true" />
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label htmlFor="currency">Preferred currency</Label>
+                        <Select name="currency" disabled={loading} value={profileData.currency} onValueChange={(value) => handleInputChange('currency', value)}>
+                          <SelectTrigger id="currency" className="rounded-lg text-base md:text-sm"><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="INR">INR (₹)</SelectItem><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem><SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="CAD">CAD (C$)</SelectItem><SelectItem value="AUD">AUD (A$)</SelectItem><SelectItem value="JPY">JPY (¥)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <p className="min-h-5" aria-hidden="true" />
+                      </div>
+                    </div>
+
                     <div className="space-y-1.5">
-                      <Label htmlFor="country" className="inline-flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Country <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <Select disabled={loading} value={profileData.country || undefined} onValueChange={(value) => handleInputChange('country', value)}>
-                        <SelectTrigger id="country"><SelectValue placeholder="Choose a country" /></SelectTrigger>
+                      <Label htmlFor="risk_profile">Risk profile</Label>
+                      <Select name="risk_profile" disabled={loading} value={profileData.risk_profile} onValueChange={(value) => handleInputChange('risk_profile', value)}>
+                        <SelectTrigger id="risk_profile" className="rounded-lg text-base md:text-sm"><SelectValue /></SelectTrigger>
                         <SelectContent>
-                          {['India', 'United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 'France', 'Japan', 'Other'].map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}
+                          <SelectItem value="Conservative">Conservative</SelectItem><SelectItem value="Moderate">Moderate</SelectItem><SelectItem value="Aggressive">Aggressive</SelectItem><SelectItem value="Not Assessed">Not assessed</SelectItem>
                         </SelectContent>
                       </Select>
+                      <p className="min-h-5 text-xs leading-5 text-muted-foreground">Take the <a href="/quiz" className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">risk quiz</a> to review your comfort with risk.</p>
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="currency">Preferred currency</Label>
-                      <Select disabled={loading} value={profileData.currency} onValueChange={(value) => handleInputChange('currency', value)}>
-                        <SelectTrigger id="currency"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="INR">INR (₹)</SelectItem><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem><SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="CAD">CAD (C$)</SelectItem><SelectItem value="AUD">AUD (A$)</SelectItem><SelectItem value="JPY">JPY (¥)</SelectItem>
-                        </SelectContent>
-                      </Select>
+
+                    <div className="border-t border-border pt-5">
+                      <Button
+                        type="submit"
+                        disabled={loading || profileLoading || Boolean(loadError)}
+                        className="w-full rounded-lg transition-[background-color,transform] duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:active:translate-y-0 sm:w-auto"
+                      >
+                        {loading ? 'Saving…' : 'Save profile'}
+                      </Button>
                     </div>
-                  </div>
+                    </div>
+                  </motion.form>
+                )}
+              </AnimatePresence>
+            </section>
+          </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="risk_profile">Risk profile</Label>
-                    <Select disabled={loading} value={profileData.risk_profile} onValueChange={(value) => handleInputChange('risk_profile', value)}>
-                      <SelectTrigger id="risk_profile"><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Conservative">Conservative</SelectItem><SelectItem value="Moderate">Moderate</SelectItem><SelectItem value="Aggressive">Aggressive</SelectItem><SelectItem value="Not Assessed">Not assessed</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs leading-5 text-muted-foreground">Take the <a href="/quiz" className="font-medium text-primary underline-offset-4 hover:underline">risk quiz</a> to review your comfort with risk.</p>
-                  </div>
-
-                  <Button type="submit" disabled={loading || profileLoading || Boolean(loadError)} className="w-full sm:w-auto">
-                    {loading ? 'Saving…' : 'Save profile'}
-                  </Button>
-                </form>
-              )}
-            </CardContent>
-          </Card>
+          <section aria-label="Recent activity" className="mt-8 sm:mt-10">
+            <DashboardActivity activities={activities} isLoading={activitiesLoading} isError={activitiesError} onRetry={() => void refetchActivities()} />
+          </section>
         </div>
-
-        <section aria-label="Recent activity" className="mt-4 sm:mt-5">
-          <DashboardActivity activities={activities} isLoading={activitiesLoading} isError={activitiesError} onRetry={() => void refetchActivities()} />
-        </section>
       </main>
 
       </PageTransition>

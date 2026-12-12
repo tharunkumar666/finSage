@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Plus } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
 
 const helpItems = [
   {
@@ -27,21 +29,30 @@ const helpItems = [
 ];
 
 const Help = () => (
-  <div className="min-h-dvh bg-background">
+  <div className="pg min-h-dvh">
     <Header />
-    <main id="main-content" className="mx-auto max-w-3xl px-5 py-14 sm:px-8 sm:py-20">
-      <p className="mb-3 text-sm font-semibold text-primary">Support</p>
-      <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">Help with FinSage</h1>
-      <p className="mb-8 mt-4 text-base leading-7 text-muted-foreground">Answers about the tools, market briefings, and what to expect from FinSage.</p>
-      <Accordion type="single" collapsible className="space-y-2">
-        {helpItems.map((item, index) => (
-          <AccordionItem key={item.question} value={`item-${index}`} className="rounded-xl border border-border px-4">
-            <AccordionTrigger className="text-left font-medium text-foreground">{item.question}</AccordionTrigger>
-            <AccordionContent className="leading-6 text-muted-foreground">{item.answer}</AccordionContent>
-          </AccordionItem>
-        ))}
-      </Accordion>
-      <p className="mt-8 text-sm text-muted-foreground">Looking for a specific tool? <Link to="/features" className="font-semibold text-primary underline-offset-4 hover:underline">Browse the Features page</Link>.</p>
+    <main id="main-content">
+      <section className="pg-hero pg-hero--quiet pg-hero--fill pg-hero--centre" aria-labelledby="help-heading">
+        <div className="lp-container lp-rows-wrap">
+          <div className="pg-sticky">
+            <h1 id="help-heading">Help with FinSage</h1>
+            <p className="pg-hero__lead">Answers about the tools, market briefings, and what to expect from FinSage.</p>
+            <p className="pg-hero__aside">
+              Looking for a specific tool? <Link to="/features" className="lp-link">Browse the Features page</Link>
+            </p>
+          </div>
+          <ul className="lp-faq">
+            {helpItems.map((item, index) => (
+              <li key={item.question}>
+                <details open={index === 0}>
+                  <summary><h2 className="pg-faq-q">{item.question}</h2><Plus className="h-5 w-5" aria-hidden="true" /></summary>
+                  <div className="lp-faq__answer"><div><p>{item.answer}</p></div></div>
+                </details>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
     </main>
     <Footer />
   </div>

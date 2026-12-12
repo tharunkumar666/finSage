@@ -1,19 +1,31 @@
-
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useAuth } from '@/contexts/AuthContext';
-import { motion } from 'framer-motion';
 import Brand from '@/components/Brand';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const checkEmail = (value: string) => {
+  if (!value.trim()) return 'Enter your email address.';
+  if (!EMAIL_PATTERN.test(value.trim())) return 'That email looks incomplete. Write it as name@example.com.';
+  return '';
+};
 
 const Login = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [formError, setFormError] = useState('');
+  const [shake, setShake] = useState(0);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const { signIn, user } = useAuth();
   const navigate = useNavigate();
 
@@ -23,124 +35,129 @@ const Login = () => {
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
+    const next = { email: checkEmail(email), password: password ? '' : 'Enter your password.' };
+    setErrors(next);
+    setFormError('');
+    if (next.email || next.password) {
+      setShake((n) => n + 1);
+      (next.email ? emailRef : passwordRef).current?.focus();
+      return;
+    }
     setLoading(true);
     const { error } = await signIn(email, password);
     if (!error) navigate('/dashboard');
+    else {
+      setFormError(error.message);
+      setShake((n) => n + 1);
+    }
     setLoading(false);
   };
 
   if (user) return null;
 
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left Panel - Branding */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="auth-backdrop absolute inset-0" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_80%,rgba(0,0,0,0.1),transparent_50%)]" />
-        <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
-          
-          <div className="max-w-md">
-            <h2 className="text-4xl font-display font-bold mb-4 leading-tight">
-              See your financial picture.
-            </h2>
-            <p className="text-primary-foreground/70 text-lg leading-relaxed">
-              Keep investments, savings goals, and debt in one workspace. Review market context and decide what to focus on next.
-            </p>
-          </div>
-
-          <p className="text-sm text-primary-foreground/50">
-            © {new Date().getFullYear()} FinSage
-          </p>
+    <div className="pg-auth">
+      <aside className="pg-auth__panel auth-backdrop">
+        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
+        <div>
+          <h2>See your financial picture.</h2>
+          <p>Keep investments, savings goals, and debt in one workspace. Review market context and decide what to focus on next.</p>
         </div>
-      </div>
+        <small>© {new Date().getFullYear()} FinSage</small>
+      </aside>
 
-      {/* Right Panel - Form */}
-      <main id="main-content" role="main" className="flex-1 flex items-center justify-center p-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md"
-        >
-          <div className="lg:hidden mb-8">
-            <Link to="/" className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors mb-8">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-sm">Back</span>
+      <main id="main-content" role="main" className="pg-auth__main">
+        <div className="pg-auth__form lp-settle">
+          <div className="pg-auth__mobile">
+            <Link to="/" className="pg-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back
             </Link>
-            <Link to="/" className="inline-flex mb-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
+            <Link to="/" aria-label="FinSage home" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
           </div>
 
-          <div className="space-y-2 mb-8">
-            <h1 className="text-2xl font-display font-bold text-foreground">Welcome back</h1>
-            <p className="text-muted-foreground text-sm">Sign in to continue to your dashboard</p>
-          </div>
+          <h1>Welcome back</h1>
+          <p className="pg-auth__intro">Sign in to continue to your dashboard.</p>
 
-          <div className="space-y-5">
-            <form onSubmit={handleSignIn} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="email" className="text-sm font-medium text-foreground">Email</Label>
+          <div className="pg-auth__body">
+            <form
+              onSubmit={handleSignIn}
+              noValidate
+              className={`pg-form ${shake ? (shake % 2 ? 'pg-shake-a' : 'pg-shake-b') : ''}`}
+            >
+              <div className="pg-field">
+                <Label htmlFor="email">Email</Label>
                 <Input
+                  ref={emailRef}
                   id="email"
                   type="email"
+                  inputMode="email"
                   placeholder="name@example.com"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); if (errors.email) setErrors((p) => ({ ...p, email: checkEmail(e.target.value) })); }}
                   required
                   aria-required="true"
+                  aria-invalid={errors.email ? true : undefined}
+                  aria-describedby="email-help"
                   autoComplete="email"
-                  className="h-11 rounded-xl bg-background border-border"
+                  className="pg-input"
                 />
+                <p id="email-help" className="pg-help" data-error={errors.email ? 'true' : undefined}>{errors.email}</p>
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="password" className="text-sm font-medium text-foreground">Password</Label>
-                <div className="relative">
+
+              <div className="pg-field">
+                <Label htmlFor="password">Password</Label>
+                <div className="pg-input-wrap">
                   <Input
+                    ref={passwordRef}
                     id="password"
                     type={showPassword ? 'text' : 'password'}
-                    placeholder="Enter your password"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => { setPassword(e.target.value); if (errors.password && e.target.value) setErrors((p) => ({ ...p, password: '' })); }}
                     required
                     aria-required="true"
+                    aria-invalid={errors.password ? true : undefined}
+                    aria-describedby="password-help"
                     autoComplete="current-password"
-                    className="h-11 rounded-xl bg-background border-border pr-10"
+                    className="pg-input"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    className="pg-reveal"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
+                </div>
+                <div className="flex items-start justify-between gap-4">
+                  <p id="password-help" className="pg-help pt-3" data-error={errors.password ? 'true' : undefined}>{errors.password}</p>
+                  <Link to="/auth/forgot-password" className="pg-auth__forgot">
+                    Forgot password?
+                  </Link>
                 </div>
               </div>
 
-              <div className="text-right">
-                <Link to="/auth/forgot-password" className="text-sm text-primary hover:underline">
-                  Forgot password?
-                </Link>
-              </div>
-              <Button 
-                type="submit" 
-                className="w-full h-11 gradient-bg text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all"
+              <p className="pg-alert" role="alert">{formError}</p>
+              <button
+                type="submit"
+                className="lp-btn pg-btn pg-btn--seal pg-btn--block"
                 disabled={loading}
+                aria-busy={loading || undefined}
               >
-                {loading ? 'Signing in...' : 'Sign In'}
-              </Button>
+                {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                {loading ? 'Signing in…' : 'Sign in'}
+              </button>
             </form>
-            
-            <p className="text-center text-sm text-muted-foreground">
-              Don't have an account?{' '}
-              <Link to="/auth/register" className="text-primary hover:underline font-medium">
+
+            <p className="pg-auth__aside">
+              Don’t have an account?{' '}
+              <Link to="/auth/register">
                 Create account
               </Link>
             </p>
           </div>
-        </motion.div>
+        </div>
       </main>
     </div>
   );

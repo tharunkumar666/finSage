@@ -1,19 +1,19 @@
 
 import { useState, useEffect, useCallback } from 'react';
-import { History as HistoryIcon, Clock, User, Settings, CreditCard, TrendingUp, Shield, Filter, Search, RefreshCw, Calculator, Target, AlertCircle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { History as HistoryIcon, Clock, User, Settings, CreditCard, TrendingUp, Shield, Search, RefreshCw, Calculator, Target, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import PageTransition from '@/components/PageTransition';
 import type { Json } from '@/integrations/supabase/types';
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 interface ActivityItem {
   id: string;
@@ -26,6 +26,7 @@ interface ActivityItem {
 
 const History = () => {
   const { user } = useAuth();
+  const prefersReducedMotion = useReducedMotion();
   const [activities, setActivities] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -101,29 +102,6 @@ const History = () => {
     }
   };
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'authentication':
-        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-300';
-      case 'profile':
-        return 'bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-300';
-      case 'investment':
-        return 'bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-300';
-      case 'settings':
-        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-300';
-      case 'account':
-        return 'bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-300';
-      case 'calculators':
-        return 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900 dark:text-indigo-300';
-      case 'debt':
-        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-300';
-      case 'goals':
-        return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900 dark:text-emerald-300';
-      default:
-        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-300';
-    }
-  };
-
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
     const now = new Date();
@@ -144,163 +122,184 @@ const History = () => {
     return matchesSearch && matchesCategory;
   });
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="max-w-4xl mx-auto px-6 py-8">
-          <div className="space-y-4">
-            <Skeleton className="h-8 rounded-2xl w-1/4" />
-            <Skeleton className="h-4 rounded-2xl w-1/2" />
-            <div className="space-y-3">
-              {[...Array(5)].map((_, i) => (
-                <Skeleton key={i} className="h-20 rounded-2xl" />
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  const formatCategory = (category: string) =>
+    category ? category.charAt(0).toUpperCase() + category.slice(1) : category;
+
+  const enter = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 };
+  const fade = { duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT };
+  const rowGrid = 'md:grid-cols-[minmax(0,1fr)_11rem_9rem]';
+  const view = loading ? 'loading' : filteredActivities.length === 0 ? 'empty' : 'list';
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
-      
-      <PageTransition>
-      <main id="main-content" role="main" className="max-w-4xl mx-auto px-6 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-display font-bold text-foreground mb-2 flex items-center gap-2">
-            <HistoryIcon className="h-8 w-8 text-primary" />
-            Activity History
+
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
+        <div className="max-w-5xl">
+          <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+            Activity history
           </h1>
-          <p className="text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground">
             Track all your account activities and changes
           </p>
-        </div>
 
-        {/* Filters */}
-        <Card className="mb-6 rounded-2xl">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 font-display text-foreground">
-              <Filter className="h-5 w-5 text-primary" />
-              Filters
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col sm:flex-row gap-4">
-              <div className="flex-1">
-                <div className="relative">
-                  <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search activities..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-9"
-                  />
-                </div>
+          {/* Filters */}
+          <div className="mt-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
+            <div className="flex-1">
+              <label htmlFor="history-search" className="mb-1.5 block text-sm font-medium text-foreground">
+                Search
+              </label>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input
+                  id="history-search"
+                  type="search"
+                  placeholder="Search activities…"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="h-10 rounded-lg pl-9 text-base sm:text-sm"
+                />
               </div>
-              <div className="min-w-[200px]">
-                <Select value={categoryFilter} onValueChange={setCategoryFilter}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Filter by category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    <SelectItem value="authentication">Authentication</SelectItem>
-                    <SelectItem value="profile">Profile</SelectItem>
-                    <SelectItem value="investment">Investment</SelectItem>
-                    <SelectItem value="debt">Debt</SelectItem>
-                    <SelectItem value="goals">Goals</SelectItem>
-                    <SelectItem value="calculators">Calculators</SelectItem>
-                    <SelectItem value="settings">Settings</SelectItem>
-                    <SelectItem value="account">Account</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <Button 
-                onClick={loadActivityHistory} 
-                disabled={refreshing}
-                variant="outline"
-              >
-                <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
-                Refresh
-              </Button>
             </div>
-          </CardContent>
-        </Card>
+            <div className="sm:w-56">
+              <span id="history-category-label" className="mb-1.5 block text-sm font-medium text-foreground">
+                Category
+              </span>
+              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+                <SelectTrigger aria-labelledby="history-category-label" className="h-10 rounded-lg">
+                  <SelectValue placeholder="Filter by category" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All categories</SelectItem>
+                  <SelectItem value="authentication">Authentication</SelectItem>
+                  <SelectItem value="profile">Profile</SelectItem>
+                  <SelectItem value="investment">Investment</SelectItem>
+                  <SelectItem value="debt">Debt</SelectItem>
+                  <SelectItem value="goals">Goals</SelectItem>
+                  <SelectItem value="calculators">Calculators</SelectItem>
+                  <SelectItem value="settings">Settings</SelectItem>
+                  <SelectItem value="account">Account</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <Button
+              onClick={loadActivityHistory}
+              disabled={refreshing}
+              variant="outline"
+              className="h-10 rounded-lg hover:bg-secondary hover:text-foreground active:translate-y-px"
+            >
+              <RefreshCw className={`h-4 w-4 ${refreshing ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
+              Refresh
+            </Button>
+          </div>
 
-        {/* Activity List */}
-        <div className="space-y-4">
-          {filteredActivities.length === 0 ? (
-            <Card className="rounded-2xl">
-              <CardContent className="py-12 text-center">
-                <HistoryIcon className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-display font-medium text-foreground mb-2">
+          {/* Activity list */}
+          <div className={`hidden gap-x-6 border-b border-border py-2.5 text-sm text-muted-foreground md:grid ${rowGrid}`} aria-hidden="true">
+            <span>Activity</span>
+            <span>Category</span>
+            <span className="text-right">When</span>
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            {view === 'loading' && (
+              <motion.div
+                key="loading"
+                aria-busy="true"
+                initial={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={fade}
+              >
+                <span className="sr-only">Loading your activity history…</span>
+                <ul className="divide-y divide-border" aria-hidden="true">
+                  {[...Array(5)].map((_, i) => (
+                    <li key={i} className={`grid gap-x-6 gap-y-2 py-4 md:items-start ${rowGrid}`}>
+                      <div className="space-y-2">
+                        <Skeleton className="h-4 w-2/3 rounded motion-reduce:animate-none" />
+                        <Skeleton className="h-3 w-1/3 rounded motion-reduce:animate-none" />
+                      </div>
+                      <Skeleton className="h-5 w-24 rounded-full motion-reduce:animate-none" />
+                      <Skeleton className="h-4 w-20 rounded motion-reduce:animate-none md:ml-auto" />
+                    </li>
+                  ))}
+                </ul>
+              </motion.div>
+            )}
+
+            {view === 'empty' && (
+              <motion.div
+                key="empty"
+                initial={enter}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={fade}
+                className="mt-6 rounded-xl bg-secondary px-6 py-10"
+              >
+                <HistoryIcon className="h-6 w-6 text-muted-foreground" aria-hidden="true" />
+                <h2 className="mt-4 text-lg font-semibold text-foreground">
                   No activities found
-                </h3>
-                <p className="text-muted-foreground">
-                  {searchTerm || categoryFilter !== 'all' 
+                </h2>
+                <p className="mt-1 max-w-prose text-base text-muted-foreground">
+                  {searchTerm || categoryFilter !== 'all'
                     ? 'Try adjusting your filters to see more activities.'
                     : 'Your account activities will appear here as you use FinSage.'}
                 </p>
-              </CardContent>
-            </Card>
-          ) : (
-            filteredActivities.map((activity) => (
-              <Card key={activity.id} className="hover:shadow-md transition-shadow rounded-2xl">
-                <CardContent className="p-6">
-                  <div className="flex items-start justify-between">
-                    <div className="flex items-start gap-4">
-                      <div className="mt-1 text-muted-foreground">
-                        {getCategoryIcon(activity.category)}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className="font-medium text-foreground">
-                            {activity.description}
-                          </h3>
-                          <Badge className={getCategoryColor(activity.category)}>
-                            {activity.category}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground mb-2">
+              </motion.div>
+            )}
+
+            {view === 'list' && (
+              <motion.div
+                key="list"
+                initial={enter}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                transition={fade}
+              >
+                <ol className="divide-y divide-border border-b border-border" aria-label="Activities, newest first">
+                  {filteredActivities.map((activity) => (
+                    <li key={activity.id} className={`grid gap-x-6 gap-y-2 py-4 md:items-start ${rowGrid}`}>
+                      <div className="min-w-0">
+                        <p className="text-base font-medium text-foreground">
+                          {activity.description}
+                        </p>
+                        <p className="mt-0.5 break-words text-sm text-muted-foreground">
                           Action: {activity.action}
                         </p>
                         {activity.metadata && Object.keys(activity.metadata).length > 0 && (
-                          <div className="text-xs text-muted-foreground bg-muted p-2 rounded">
-                            <details>
-                              <summary className="cursor-pointer font-medium">View Details</summary>
-                              <pre className="mt-2 whitespace-pre-wrap">
-                                {JSON.stringify(activity.metadata, null, 2)}
-                              </pre>
-                            </details>
-                          </div>
+                          <details className="mt-2">
+                            <summary className="relative inline-flex cursor-pointer select-none rounded text-sm font-medium text-primary before:absolute before:-inset-x-2 before:-inset-y-3 before:content-[''] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background">
+                              View details
+                            </summary>
+                            <pre className="mt-3 overflow-x-auto whitespace-pre-wrap break-words rounded-lg bg-secondary p-3 text-xs text-muted-foreground">
+                              {JSON.stringify(activity.metadata, null, 2)}
+                            </pre>
+                          </details>
                         )}
                       </div>
-                    </div>
-                    <div className="text-right">
-                      <div className="text-sm text-muted-foreground">
-                        {formatDate(activity.created_at)}
+                      <div className="flex items-center justify-between gap-4 md:contents">
+                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-secondary-foreground">
+                          <span className="text-muted-foreground" aria-hidden="true">{getCategoryIcon(activity.category)}</span>
+                          {formatCategory(activity.category)}
+                        </span>
+                        <time
+                          dateTime={activity.created_at}
+                          className="text-sm text-muted-foreground tabular-nums md:pt-0.5 md:text-right"
+                        >
+                          {formatDate(activity.created_at)}
+                        </time>
                       </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))
-          )}
-        </div>
+                    </li>
+                  ))}
+                </ol>
 
-        {filteredActivities.length > 0 && (
-          <div className="mt-8 text-center">
-            <p className="text-sm text-muted-foreground">
-              Showing {filteredActivities.length} of {activities.length} activities
-            </p>
-          </div>
-        )}
+                <p className="mt-4 text-sm text-muted-foreground tabular-nums">
+                  Showing {filteredActivities.length} of {activities.length} activities
+                </p>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </main>
 
-      </PageTransition>
       <Footer />
     </div>
   );

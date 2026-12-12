@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, BookOpenCheck, RefreshCw, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import AIResponseContent from '@/components/AIResponseContent';
@@ -47,10 +48,16 @@ function readCachedAdvice(key: string): StoredAdvice | null {
 const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: InvestmentRecommendationsProps) => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const reduceMotion = useReducedMotion();
   const cacheKey = user ? makeCacheKey(user.id, investments, riskProfile) : null;
   const [cachedAdvice, setCachedAdvice] = useState<CachedAdvice | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  // Notes restored from the 24-hour cache appear at once; only freshly generated notes fade in.
+  const [sawLoading, setSawLoading] = useState(false);
+  useEffect(() => {
+    if (isLoading) setSawLoading(true);
+  }, [isLoading]);
   const requestInFlight = useRef(false);
   const currentCacheKey = useRef(cacheKey);
   currentCacheKey.current = cacheKey;
@@ -119,20 +126,18 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
     }
   };
 
+  const buttonState = 'rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]';
+  const outlineButton = `${buttonState} hover:bg-secondary hover:text-foreground`;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-foreground">
-          <Sparkles className="h-5 w-5 text-blue-600" />
-          AI-generated learning notes
-        </CardTitle>
-        <CardDescription className="text-muted-foreground">
-          Explore general questions about diversification and risk using your holdings as context.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section aria-labelledby="learning-notes-title">
+      <h2 id="learning-notes-title" className="text-lg font-semibold text-foreground">AI-generated learning notes</h2>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        Explore general questions about diversification and risk using your holdings as context.
+      </p>
+      <div className="mt-4">
         {errorMessage && !isLoading && (
-          <div role="alert" className="mb-5 flex flex-col gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div role="alert" className="mb-5 flex flex-col gap-3 rounded-xl border border-destructive/40 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-start gap-3 text-sm text-foreground">
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
               <div>
@@ -140,57 +145,71 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
                 <p className="mt-1 break-words text-muted-foreground">{errorMessage}</p>
               </div>
             </div>
-            <Button variant="outline" onClick={fetchRecommendations} disabled={isLoading} className="w-full shrink-0 sm:w-auto">
-              <RefreshCw className="mr-2 h-4 w-4" /> Try again
+            <Button variant="outline" onClick={fetchRecommendations} disabled={isLoading} className={`w-full shrink-0 sm:w-auto ${outlineButton}`}>
+              <RefreshCw className="h-4 w-4" aria-hidden="true" /> Try again
             </Button>
           </div>
         )}
         {!recommendations && !isLoading && (
-          <div className="text-center py-12">
-            <Sparkles className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground mb-4">Generate an educational summary. It may be incomplete or inaccurate and is not investment advice.</p>
-            <Button onClick={fetchRecommendations} disabled={isLoading} className="bg-primary hover:bg-primary/90">
-              <Sparkles className="h-4 w-4 mr-2" />
+          <div className="rounded-xl bg-secondary px-6 py-10 text-center">
+            <p className="mx-auto mb-4 max-w-md text-sm text-muted-foreground">Generate an educational summary. It may be incomplete or inaccurate and is not investment advice.</p>
+            <Button onClick={fetchRecommendations} disabled={isLoading} className={buttonState}>
+              <Sparkles className="h-4 w-4" aria-hidden="true" />
               Generate learning notes
             </Button>
           </div>
         )}
         {isLoading && (
-          <div className="text-center py-12">
-            <RefreshCw className="h-8 w-8 text-muted-foreground mx-auto mb-4 animate-spin" />
-            <p className="text-muted-foreground">Preparing an educational summary of your portfolio context...</p>
+          <div role="status" aria-live="polite" className="space-y-3 border-t border-border py-6">
+            <p className="flex items-center gap-2 text-sm text-muted-foreground">
+              <RefreshCw className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+              Preparing an educational summary of your portfolio context…
+            </p>
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="h-4 w-full max-w-xl" />
+            <Skeleton className="h-4 w-full max-w-lg" />
+            <Skeleton className="h-4 w-full max-w-md" />
           </div>
         )}
         {recommendations && !isLoading && (
-          <div className="space-y-5">
-            <section aria-label="Portfolio learning notes" className="overflow-hidden rounded-xl border border-border bg-gradient-to-br from-primary/[0.04] via-card to-card">
-              <div className="flex flex-col gap-3 border-b border-border/70 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                    <BookOpenCheck className="h-5 w-5" aria-hidden="true" />
-                  </span>
+          <motion.div
+            initial={sawLoading ? { opacity: 0, y: reduceMotion ? 0 : 6 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: reduceMotion ? 0.15 : 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-5"
+          >
+            <section aria-label="Portfolio learning notes" className="rounded-xl border border-border bg-card">
+              <div className="flex flex-col gap-2 border-b border-border px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                <div className="flex min-w-0 items-start gap-3">
+                  <BookOpenCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">Portfolio learning brief</p>
+                    <p className="text-sm font-semibold text-foreground">Portfolio learning brief</p>
                     <p className="mt-0.5 text-sm text-muted-foreground">Ideas to help you review your portfolio</p>
                   </div>
                 </div>
-                <span className="w-fit rounded-full border border-border bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground">Educational · AI generated</span>
+                <div className="flex flex-wrap gap-2">
+                  <span className="w-fit rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">Educational</span>
+                  <span className="w-fit rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground">AI generated</span>
+                </div>
               </div>
               <div className="space-y-3 px-4 py-5 sm:px-6 sm:py-6">
                 <AIResponseContent content={recommendations} />
               </div>
             </section>
-            <div className="flex flex-col gap-3 border-l-2 border-amber-400/70 pl-3 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-              <p className="leading-6">Saved for 24 hours on this device{activeAdvice ? ` · Last updated ${new Date(activeAdvice.savedAt).toLocaleString()}` : ''}. AI notes can be incomplete or inaccurate and are not investment advice.</p>
-              <Button variant="outline" onClick={fetchRecommendations} disabled={isLoading} className="w-full shrink-0 sm:w-auto">
-                <RefreshCw className="mr-2 h-4 w-4" />
+            <div className="flex flex-col gap-3 border-t border-border pt-4 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-6">
+              <div className="space-y-1">
+                <p className="leading-6">Saved for 24 hours on this device. AI notes can be incomplete or inaccurate and are not investment advice.</p>
+                {activeAdvice && <p className="leading-6 tabular-nums">Last updated {new Date(activeAdvice.savedAt).toLocaleString()}</p>}
+              </div>
+              <Button variant="outline" onClick={fetchRecommendations} disabled={isLoading} className={`w-full shrink-0 sm:w-auto ${outlineButton}`}>
+                <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 Refresh notes
               </Button>
             </div>
-          </div>
+          </motion.div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };
 

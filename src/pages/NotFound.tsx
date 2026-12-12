@@ -1,6 +1,7 @@
 import { useLocation, Link } from 'react-router-dom';
 import { useEffect } from 'react';
-import { Button } from '@/components/ui/button';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
 
 const NotFound = () => {
   const location = useLocation();
@@ -10,22 +11,18 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="text-center max-w-md">
-        <h1 className="text-8xl font-display font-bold gradient-text mb-4">404</h1>
-        <h2 className="text-2xl font-semibold text-foreground mb-2">Page not found</h2>
-        <p className="text-muted-foreground mb-8">
-          The page you're looking for doesn't exist or has been moved.
-        </p>
-        <div className="flex gap-4 justify-center">
-          <Button asChild className="gradient-bg text-primary-foreground rounded-2xl">
-            <Link to="/">Go Home</Link>
-          </Button>
-          <Button asChild variant="outline" className="rounded-2xl">
-            <Link to="/dashboard">Dashboard</Link>
-          </Button>
+    <div className="pg">
+      <main id="main-content" className="lp-container pg-lost">
+        <div>
+          <h1>Page not found</h1>
+          <p>The page you’re looking for doesn’t exist or has been moved.</p>
+          <div className="pg-hero__actions">
+            <Link to="/" className="lp-btn pg-btn--seal">Go home</Link>
+            <Link to="/dashboard" className="lp-link">Dashboard</Link>
+          </div>
         </div>
-      </div>
+        <p className="pg-lost__num"><span className="sr-only">Error </span>404</p>
+      </main>
     </div>
   );
 };

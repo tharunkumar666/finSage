@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { ArrowRight, TrendingUp, Loader2, Check, FolderOpen } from 'lucide-react';
+import { ArrowRight, Loader2, Check } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Progress } from '@/components/ui/progress';
+import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { supabase } from '@/integrations/supabase/client';
@@ -58,7 +58,7 @@ const InvestmentJourney = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [generatedRiskProfile, setGeneratedRiskProfile] = useState<string | null>(null);
 
-  const { data: savedPlans = [], isError: savedPlansFailed, refetch: refetchSavedPlans, isFetching: savedPlansFetching } = useQuery({
+  const { data: savedPlans = [], isError: savedPlansFailed, refetch: refetchSavedPlans, isFetching: savedPlansFetching, isLoading: savedPlansLoading } = useQuery({
     queryKey: ['investment-plans', user?.id],
     enabled: Boolean(user),
     queryFn: async () => {
@@ -329,204 +329,279 @@ const InvestmentJourney = () => {
 
   const investmentAmount = parseFloat(amount) || 0;
 
+  const steps = ['Set amount and schedule', 'Choose research topics', 'Save plan'];
+  const currentStep = suggestions.length === 0 ? 1 : selectedInvestments.size === 0 ? 2 : 3;
+  const buttonState = 'rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]';
+  const outlineButton = `${buttonState} hover:bg-secondary hover:text-foreground`;
+  const barClass = 'h-full w-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]';
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      
-      <div className="max-w-6xl mx-auto px-6 py-8">
-        <div className="mb-8 text-center">
-          <div className="flex justify-center mb-4">
-            <div className="bg-primary p-3 rounded-xl">
-              <TrendingUp className="h-8 w-8 text-primary-foreground" />
-            </div>
-          </div>
-          <h1 className="text-3xl font-bold text-foreground mb-2">
+
+      <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-16">
+        <div className="mb-6 max-w-3xl">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
             {isExisting ? 'Explore your next investment areas' : 'Build a risk-aware research plan'}
           </h1>
-          <p className="text-muted-foreground">
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
             Based on your {riskProfile.toLowerCase()} risk profile, explore these asset classes and risks. Your profile alone does not account for goals, time horizon, liquidity needs, or your full financial situation.
           </p>
         </div>
 
-        {savedPlansFailed && savedPlans.length === 0 && <Card className="mb-6">
+        <section aria-label="Plan progress" className="mb-8 max-w-3xl">
+          <div className="flex items-baseline justify-between gap-4 text-sm">
+            <p className="font-medium text-foreground tabular-nums">Step {currentStep} of {steps.length}</p>
+            <p className="text-muted-foreground">{steps[currentStep - 1]}</p>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="Plan progress"
+            aria-valuemin={1}
+            aria-valuemax={steps.length}
+            aria-valuenow={currentStep}
+            aria-valuetext={`Step ${currentStep} of ${steps.length}: ${steps[currentStep - 1]}`}
+            className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+          >
+            <div className={`${barClass} bg-primary`} style={{ transform: `scaleX(${currentStep / steps.length})` }} />
+          </div>
+          <ol className="mt-3 grid grid-cols-3 gap-2 text-sm">
+            {steps.map((step, index) => {
+              const stepNumber = index + 1;
+              const isCurrent = stepNumber === currentStep;
+              const isDone = stepNumber < currentStep;
+              return (
+                <li key={step} aria-current={isCurrent ? 'step' : undefined} className="flex min-w-0 items-start gap-2">
+                  <span
+                    aria-hidden="true"
+                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors ${
+                      isCurrent ? 'bg-accent text-accent-foreground ring-1 ring-foreground/15' : isDone ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground'
+                    }`}
+                  >
+                    {isDone ? <Check className="h-3 w-3" /> : stepNumber}
+                  </span>
+                  <span className={`min-w-0 leading-5 ${isCurrent || isDone ? 'text-foreground' : 'text-muted-foreground'}`}>
+                    {step}
+                    {isDone && <span className="sr-only"> (done)</span>}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {savedPlansFailed && savedPlans.length === 0 && <Card className="mb-6 rounded-xl border-destructive/40 shadow-none">
           <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-muted-foreground">Saved research plans could not be loaded.</p>
-            <Button type="button" variant="outline" disabled={savedPlansFetching} onClick={() => refetchSavedPlans()}>Retry</Button>
+            <Button type="button" variant="outline" disabled={savedPlansFetching} onClick={() => refetchSavedPlans()} className={outlineButton}>Retry</Button>
           </CardContent>
         </Card>}
 
-        {savedPlans.length > 0 && <Card className="mb-6">
-          <CardHeader><CardTitle className="flex items-center gap-2"><FolderOpen className="h-5 w-5 text-primary" />Saved research plans</CardTitle><CardDescription>Reopen a plan to review its topics. Saving again creates a new plan.</CardDescription></CardHeader>
-          <CardContent className="space-y-3">
-            {savedPlans.map((plan) => (
-              <div key={plan.id} className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div><p className="font-medium text-foreground">{plan.risk_profile} profile · {plan.frequency === 'monthly' ? 'Monthly' : 'One time'}</p><p className="mt-1 text-sm text-muted-foreground">₹{Number(plan.amount).toLocaleString('en-IN')} · {getSavedOptions(plan.selected_options).length} research topics · {new Date(plan.created_at).toLocaleDateString()}</p></div>
-                <Button type="button" variant="outline" disabled={isProfileLoading} onClick={() => reopenSavedPlan(plan)}>Reopen plan</Button>
+        {savedPlansLoading && (
+          <div aria-busy="true" aria-label="Loading saved research plans" className="mb-8 border-t border-border">
+            {[0, 1].map((row) => (
+              <div key={row} className="flex items-center justify-between gap-4 border-b border-border py-3">
+                <Skeleton className="h-4 w-48" />
+                <Skeleton className="h-9 w-28 rounded-lg" />
               </div>
             ))}
-          </CardContent>
-        </Card>}
+          </div>
+        )}
 
-        <div className="grid gap-6 mb-8">
-          <Card>
-            <CardHeader>
-              <CardTitle>Investment Details</CardTitle>
-              <CardDescription>Choose an amount and schedule to frame your research plan</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label htmlFor="amount">Investment Amount</Label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
-                    <Input
-                      id="amount"
-                      type="number"
-                      min="1"
-                      step="any"
-                      inputMode="decimal"
-                      placeholder="Enter amount"
-                      value={amount}
-                      onChange={(e) => setAmount(e.target.value)}
-                      className="pl-8"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="frequency">Investment Frequency</Label>
-                  <Select value={frequency} onValueChange={setFrequency}>
-                    <SelectTrigger id="frequency">
-                      <SelectValue placeholder="Select frequency" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="monthly">Monthly</SelectItem>
-                      <SelectItem value="onetime">One Time</SelectItem>
-                    </SelectContent>
-                  </Select>
+        {savedPlans.length > 0 && <section aria-labelledby="saved-plans-title" className="mb-10">
+          <h2 id="saved-plans-title" className="text-lg font-semibold text-foreground">Saved research plans</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Reopen a plan to review its topics. Saving again creates a new plan.</p>
+          <div className="-mx-4 mt-3 overflow-x-auto sm:mx-0">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="border-y border-border text-left">
+                  <th scope="col" className="whitespace-nowrap px-3 py-2.5 font-medium text-muted-foreground">Plan</th>
+                  <th scope="col" className="hidden whitespace-nowrap px-3 py-2.5 text-right font-medium text-muted-foreground sm:table-cell">Amount</th>
+                  <th scope="col" className="hidden whitespace-nowrap px-3 py-2.5 text-right font-medium text-muted-foreground sm:table-cell">Research topics</th>
+                  <th scope="col" className="hidden whitespace-nowrap px-3 py-2.5 text-right font-medium text-muted-foreground md:table-cell">Saved</th>
+                  <th scope="col" className="px-3 py-2.5"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                {savedPlans.map((plan) => {
+                  const topicCount = getSavedOptions(plan.selected_options).length;
+                  const amountLabel = `₹${Number(plan.amount).toLocaleString('en-IN')}`;
+                  return (
+                    <tr key={plan.id} className="border-b border-border">
+                      <th scope="row" className="px-3 py-3 text-left font-normal align-middle">
+                        <span className="block font-medium text-foreground">{plan.risk_profile} profile, {plan.frequency === 'monthly' ? 'Monthly' : 'One time'}</span>
+                        <span className="mt-0.5 block text-muted-foreground tabular-nums sm:hidden">{amountLabel}, {topicCount} research topics</span>
+                      </th>
+                      <td className="hidden px-3 py-3 text-right text-foreground tabular-nums sm:table-cell">{amountLabel}</td>
+                      <td className="hidden px-3 py-3 text-right text-foreground tabular-nums sm:table-cell">{topicCount}</td>
+                      <td className="hidden px-3 py-3 text-right text-muted-foreground tabular-nums md:table-cell">{new Date(plan.created_at).toLocaleDateString()}</td>
+                      <td className="px-3 py-2 text-right">
+                        <Button type="button" variant="outline" disabled={isProfileLoading} onClick={() => reopenSavedPlan(plan)} className={outlineButton}>Reopen plan</Button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>}
+
+        <div className="grid gap-10">
+          <section aria-labelledby="details-title" className="max-w-3xl">
+            <h2 id="details-title" className="text-lg font-semibold text-foreground">Investment details</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Choose an amount and schedule to frame your research plan</p>
+            <div className="mt-4 grid gap-4 md:grid-cols-2 md:gap-6">
+              <div className="space-y-2">
+                <Label htmlFor="amount">Investment amount</Label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+                  <Input
+                    id="amount"
+                    type="number"
+                    min="1"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="Enter amount"
+                    value={amount}
+                    onChange={(e) => setAmount(e.target.value)}
+                    className="pl-8 tabular-nums"
+                  />
                 </div>
               </div>
-              <Button 
-                onClick={generateSuggestions} 
-                className="w-full mt-6"
-                disabled={isLoading || isProfileLoading || !amount || !frequency}
-              >
-                {isProfileLoading ? 'Loading your risk profile…' : isLoading ? (
-                  <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Preparing options...
-                  </>
-                ) : (
-                  'Show research options'
-                )}
-              </Button>
-            </CardContent>
-          </Card>
+              <div className="space-y-2">
+                <Label htmlFor="frequency">Investment frequency</Label>
+                <Select value={frequency} onValueChange={setFrequency}>
+                  <SelectTrigger id="frequency">
+                    <SelectValue placeholder="Select frequency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="monthly">Monthly</SelectItem>
+                    <SelectItem value="onetime">One time</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <Button
+              type="button"
+              onClick={generateSuggestions}
+              className={`mt-6 w-full sm:w-auto ${buttonState}`}
+              disabled={isLoading || isProfileLoading || !amount || !frequency}
+            >
+              {isProfileLoading ? 'Loading your risk profile…' : isLoading ? (
+                <>
+                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                  Preparing options…
+                </>
+              ) : (
+                'Show research options'
+              )}
+            </Button>
+          </section>
 
           {suggestions.length > 0 && (
             <>
-              <Card>
-                <CardHeader>
-                  <CardTitle>Options to research</CardTitle>
-                  <CardDescription>
-                    Illustrative category weights for ₹{investmentAmount.toLocaleString()} {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-6">
-                    {suggestions.map((suggestion, index) => (
-                      <div key={index} className="space-y-3">
-                        <div className="flex justify-between items-center">
-                          <h3 className="font-semibold text-foreground">{suggestion.category}</h3>
-                          <span className="text-sm font-medium text-primary">
-                            {suggestion.allocation}% (₹{((investmentAmount * suggestion.allocation) / 100).toLocaleString()})
-                          </span>
-                        </div>
-                        <Progress value={suggestion.allocation} className="h-2" />
-                        
-                        <div className="grid md:grid-cols-2 gap-3 mt-3">
-                          {suggestion.options.map((option, optIndex) => {
-                            const investmentKey = `${suggestion.category}-${option.name}`;
-                            const isSelected = selectedInvestments.has(investmentKey);
-                            
-                            return (
-                              <Card
-                                key={optIndex} 
-                                role="checkbox"
-                                tabIndex={0}
-                                aria-checked={isSelected}
-                                className={`bg-muted/50 cursor-pointer transition-all ${
-                                  isSelected ? 'ring-2 ring-primary' : ''
-                                }`}
-                                onClick={() => toggleInvestmentSelection(investmentKey)}
-                                onKeyDown={(event) => {
-                                  if (event.key === ' ' || event.key === 'Enter') {
-                                    event.preventDefault();
-                                    toggleInvestmentSelection(investmentKey);
-                                  }
-                                }}
-                              >
-                                <CardContent className="p-4">
-                                  <div className="flex items-start justify-between mb-2">
-                                    <h4 className="font-medium text-sm">{option.name}</h4>
-                                    <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded border ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground'}`}>
-                                      {isSelected && <Check className="h-3 w-3" />}
-                                    </span>
-                                  </div>
-                                  <div className="flex justify-between text-xs text-muted-foreground">
-                                    <span>{option.type}</span>
-                                    <span className="text-muted-foreground">Research topic</span>
-                                  </div>
-                                  <p className="mt-2 text-xs text-muted-foreground">{option.description}</p>
-                                  <div className="mt-1 text-xs">
-                                    <span className="font-medium text-foreground">Risk to understand: {option.risk}</span>
-                                  </div>
-                                </CardContent>
-                              </Card>
-                            );
-                          })}
-                        </div>
+              <section aria-labelledby="options-title">
+                <h2 id="options-title" className="text-lg font-semibold text-foreground">Options to research</h2>
+                <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
+                  Illustrative category weights for ₹{investmentAmount.toLocaleString('en-IN')} {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
+                </p>
+                <div className="mt-4 space-y-8">
+                  {suggestions.map((suggestion, index) => (
+                    <div key={index} className="border-t border-border pt-4">
+                      <div className="flex items-baseline justify-between gap-4">
+                        <h3 className="font-semibold text-foreground">{suggestion.category}</h3>
+                        <span className="text-sm font-medium text-foreground tabular-nums">
+                          {suggestion.allocation}% (₹{((investmentAmount * suggestion.allocation) / 100).toLocaleString('en-IN')})
+                        </span>
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                      <div
+                        role="progressbar"
+                        aria-label={`${suggestion.category} illustrative weight`}
+                        aria-valuemin={0}
+                        aria-valuemax={100}
+                        aria-valuenow={suggestion.allocation}
+                        className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+                      >
+                        <div className={`${barClass} bg-primary`} style={{ transform: `scaleX(${suggestion.allocation / 100})` }} />
+                      </div>
 
-              <Card className="bg-primary/5">
-                <CardContent className="p-6">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-semibold text-lg mb-1">
-                        {selectedInvestments.size} Research topic{selectedInvestments.size !== 1 ? 's' : ''} Selected
-                      </h3>
-                      <p className="text-sm text-muted-foreground">
-                        Save selected topics as a plan. This will not create portfolio holdings.
-                      </p>
+                      <div className="mt-4 grid gap-3 md:grid-cols-2">
+                        {suggestion.options.map((option, optIndex) => {
+                          const investmentKey = `${suggestion.category}-${option.name}`;
+                          const isSelected = selectedInvestments.has(investmentKey);
+
+                          return (
+                            <div
+                              key={optIndex}
+                              role="checkbox"
+                              tabIndex={0}
+                              aria-checked={isSelected}
+                              className={`cursor-pointer rounded-xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                                isSelected ? 'border-primary bg-secondary' : 'border-border hover:bg-secondary'
+                              }`}
+                              onClick={() => toggleInvestmentSelection(investmentKey)}
+                              onKeyDown={(event) => {
+                                if (event.key === ' ' || event.key === 'Enter') {
+                                  event.preventDefault();
+                                  toggleInvestmentSelection(investmentKey);
+                                }
+                              }}
+                            >
+                              <div className="mb-2 flex items-start justify-between gap-3">
+                                <h4 className="text-sm font-medium text-foreground">{option.name}</h4>
+                                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground'}`}>
+                                  {isSelected && <Check className="h-3 w-3" />}
+                                </span>
+                              </div>
+                              <div className="flex justify-between gap-3 text-sm text-muted-foreground">
+                                <span>{option.type}</span>
+                                <span>Research topic</span>
+                              </div>
+                              <p className="mt-2 text-sm text-muted-foreground">{option.description}</p>
+                              <p className="mt-2 text-sm font-medium text-foreground">Risk to understand: {option.risk}</p>
+                            </div>
+                          );
+                        })}
+                      </div>
                     </div>
-                    <Button 
-                      onClick={handleProceed} 
-                      size="lg"
-                      disabled={selectedInvestments.size === 0 || isSaving}
-                    >
-                      {isSaving ? (
-                        <>
-                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                          Saving...
-                        </>
-                      ) : (
-                        <>
-                          Save research plan
-                          <ArrowRight className="ml-2 h-4 w-4" />
-                        </>
-                      )}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
+                  ))}
+                </div>
+              </section>
+
+              <section aria-label="Save research plan" className="flex flex-col gap-4 rounded-xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground tabular-nums">
+                    {selectedInvestments.size} research topic{selectedInvestments.size !== 1 ? 's' : ''} selected
+                  </h3>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Save selected topics as a plan. This will not create portfolio holdings.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  onClick={handleProceed}
+                  size="lg"
+                  className={`w-full shrink-0 px-6 sm:w-auto ${buttonState}`}
+                  disabled={selectedInvestments.size === 0 || isSaving}
+                >
+                  {isSaving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                      Saving…
+                    </>
+                  ) : (
+                    <>
+                      Save research plan
+                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    </>
+                  )}
+                </Button>
+              </section>
             </>
           )}
         </div>
-      </div>
-      
+      </main>
+
       <Footer />
     </div>
   );

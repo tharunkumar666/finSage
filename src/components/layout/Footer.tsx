@@ -39,7 +39,7 @@ const Footer = () => {
             <p className="text-muted-foreground text-sm leading-relaxed mb-5 max-w-sm">
               A personal finance workspace to track investments, plan goals, and manage debt.
             </p>
-            <Link to="/contact" className="inline-flex min-h-10 items-center gap-2 text-sm font-medium text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Link to="/contact" className="inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-primary hover:underline hover:underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
               <MessageCircle className="h-4 w-4" aria-hidden="true" /> Contact FinSage
             </Link>
           </div>
@@ -69,7 +69,7 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="border-t border-border pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">© {currentYear} FinSage. Market information is for context, not financial advice.</p>
-          <Link to="/privacy" className="text-xs font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">How we handle your data</Link>
+          <Link to="/privacy" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">How we handle your data</Link>
         </div>
       </div>
     </footer>

@@ -1,15 +1,18 @@
-
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Eye, EyeOff, ArrowLeft, Check, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/contexts/AuthContext';
-import { toast } from '@/hooks/use-toast';
-import { motion } from 'framer-motion';
 import Brand from '@/components/Brand';
+import '@/styles/landing.css';
+import '@/styles/pages.css';
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type Field = 'name' | 'email' | 'password' | 'confirmPassword' | 'terms';
+type Errors = Partial<Record<Field, string>>;
 
 const Register = () => {
   const [name, setName] = useState('');
@@ -20,6 +23,16 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Errors>({});
+  const [formError, setFormError] = useState('');
+  const [shake, setShake] = useState(0);
+  const refs = {
+    name: useRef<HTMLInputElement>(null),
+    email: useRef<HTMLInputElement>(null),
+    password: useRef<HTMLInputElement>(null),
+    confirmPassword: useRef<HTMLInputElement>(null),
+    terms: useRef<HTMLButtonElement>(null),
+  };
   const { signUp, user } = useAuth();
   const navigate = useNavigate();
 
@@ -27,19 +40,39 @@ const Register = () => {
     if (user) navigate('/dashboard');
   }, [user, navigate]);
 
+  const validate = (v = { name, email, password, confirmPassword, acceptTerms }): Errors => ({
+    name: v.name.trim() ? '' : 'Enter your name.',
+    email: !v.email.trim() ? 'Enter your email address.' : EMAIL_PATTERN.test(v.email.trim()) ? '' : 'That email looks incomplete. Write it as name@example.com.',
+    password: v.password ? '' : 'Create a password.',
+    confirmPassword: v.password !== v.confirmPassword ? 'Passwords don’t match. Please check your passwords.' : '',
+    terms: v.acceptTerms ? '' : 'Please accept the terms to continue.',
+  });
+
+  // A field that is showing an error re-checks on every change; clean fields wait for submit.
+  const recheck = (patch: Partial<{ name: string; email: string; password: string; confirmPassword: string; acceptTerms: boolean }>) => {
+    if (!Object.values(errors).some(Boolean)) return;
+    const next = validate({ name, email, password, confirmPassword, acceptTerms, ...patch });
+    setErrors((p) => Object.fromEntries((Object.keys(p) as Field[]).map((k) => [k, p[k] ? next[k] : ''])) as Errors);
+  };
+
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (password !== confirmPassword) {
-      toast({ title: "Passwords don't match", description: "Please check your passwords.", variant: "destructive" });
-      return;
-    }
-    if (!acceptTerms) {
-      toast({ title: "Terms Required", description: "Please accept the terms to continue.", variant: "destructive" });
+    const next = validate();
+    setErrors(next);
+    setFormError('');
+    const first = (Object.keys(refs) as Field[]).find((k) => next[k]);
+    if (first) {
+      setShake((n) => n + 1);
+      refs[first].current?.focus();
       return;
     }
     setLoading(true);
     const { error } = await signUp(email, password, { name });
     if (!error) navigate('/profile-completion');
+    else {
+      setFormError(error.message);
+      setShake((n) => n + 1);
+    }
     setLoading(false);
   };
 
@@ -52,110 +85,121 @@ const Register = () => {
     'Explore financial scenarios with calculators',
   ];
 
+  const help = (id: string, field: Field) => (
+    <p id={id} className="pg-help" data-error={errors[field] ? 'true' : undefined}>{errors[field]}</p>
+  );
+
   return (
-    <div className="min-h-screen bg-background flex">
-      {/* Left Panel */}
-      <div className="hidden lg:flex lg:w-1/2 relative overflow-hidden">
-        <div className="auth-backdrop absolute inset-0" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.12),transparent_50%)]" />
-        <div className="relative flex flex-col justify-between p-12 text-primary-foreground">
-          <Link to="/" className="rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"><Brand inverse /></Link>
-          
-          <div className="max-w-md">
-            <h2 className="text-4xl font-display font-bold mb-6 leading-tight">
-              Build a clearer money picture
-            </h2>
-            <div className="space-y-4">
-              {benefits.map((benefit, i) => (
-                <div key={i} className="flex items-center space-x-3">
-                  <div className="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                    <Check className="h-3.5 w-3.5" />
-                  </div>
-                  <span className="text-primary-foreground/80">{benefit}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p className="text-sm text-primary-foreground/50">
-            © {new Date().getFullYear()} FinSage
-          </p>
+    <div className="pg-auth">
+      <aside className="pg-auth__panel auth-backdrop">
+        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
+        <div>
+          <h2>Build a clearer money picture</h2>
+          <ul className="pg-auth__list">
+            {benefits.map((benefit) => (
+              <li key={benefit}>
+                <Check className="h-4 w-4" aria-hidden="true" />
+                {benefit}
+              </li>
+            ))}
+          </ul>
         </div>
-      </div>
+        <small>© {new Date().getFullYear()} FinSage</small>
+      </aside>
 
-      {/* Right Panel */}
-      <main id="main-content" role="main" className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-md"
-        >
-          <div className="lg:hidden mb-8">
-            <Link to="/" className="flex items-center space-x-2 text-muted-foreground hover:text-foreground transition-colors mb-8">
-              <ArrowLeft className="h-4 w-4" />
-              <span className="text-sm">Back</span>
+      <main id="main-content" role="main" className="pg-auth__main">
+        <div className="pg-auth__form lp-settle">
+          <div className="pg-auth__mobile">
+            <Link to="/" className="pg-back">
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              Back
             </Link>
-            <Link to="/" className="inline-flex mb-2 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
+            <Link to="/" aria-label="FinSage home" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
           </div>
 
-          <div className="space-y-2 mb-8">
-            <h1 className="text-2xl font-display font-bold text-foreground">Create your account</h1>
-            <p className="text-muted-foreground text-sm">Create a private workspace for the money decisions you want to track.</p>
-          </div>
+          <h1>Create your account</h1>
+          <p className="pg-auth__intro">Create a private workspace for the money decisions you want to track.</p>
 
-          <div className="space-y-5">
-            <form onSubmit={handleSignUp} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="text-sm font-medium text-foreground">Full Name</Label>
-                <Input id="name" type="text" placeholder="Your full name" value={name} onChange={(e) => setName(e.target.value)} required aria-required="true" autoComplete="name" className="h-11 rounded-xl bg-background border-border" />
+          <div className="pg-auth__body">
+            <form
+              onSubmit={handleSignUp}
+              noValidate
+              className={`pg-form ${shake ? (shake % 2 ? 'pg-shake-a' : 'pg-shake-b') : ''}`}
+            >
+              <div className="pg-field">
+                <Label htmlFor="name">Full name</Label>
+                <Input ref={refs.name} id="name" type="text" value={name}
+                  onChange={(e) => { setName(e.target.value); recheck({ name: e.target.value }); }}
+                  required aria-required="true" aria-invalid={errors.name ? true : undefined} aria-describedby="name-help"
+                  autoComplete="name" className="pg-input" />
+                {help('name-help', 'name')}
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="reg-email" className="text-sm font-medium text-foreground">Email</Label>
-                <Input id="reg-email" type="email" placeholder="name@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required aria-required="true" autoComplete="email" className="h-11 rounded-xl bg-background border-border" />
+
+              <div className="pg-field">
+                <Label htmlFor="reg-email">Email</Label>
+                <Input ref={refs.email} id="reg-email" type="email" inputMode="email" placeholder="name@example.com" value={email}
+                  onChange={(e) => { setEmail(e.target.value); recheck({ email: e.target.value }); }}
+                  required aria-required="true" aria-invalid={errors.email ? true : undefined} aria-describedby="reg-email-help"
+                  autoComplete="email" className="pg-input" />
+                {help('reg-email-help', 'email')}
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="reg-password" className="text-sm font-medium text-foreground">Password</Label>
-                <div className="relative">
-                  <Input id="reg-password" type={showPassword ? 'text' : 'password'} placeholder="Create a strong password" value={password} onChange={(e) => setPassword(e.target.value)} required aria-required="true" autoComplete="new-password" className="h-11 rounded-xl bg-background border-border pr-10" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+
+              <div className="pg-field">
+                <Label htmlFor="reg-password">Password</Label>
+                <div className="pg-input-wrap">
+                  <Input ref={refs.password} id="reg-password" type={showPassword ? 'text' : 'password'} value={password}
+                    onChange={(e) => { setPassword(e.target.value); recheck({ password: e.target.value }); }}
+                    required aria-required="true" aria-invalid={errors.password ? true : undefined} aria-describedby="reg-password-help"
+                    autoComplete="new-password" className="pg-input" />
+                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="pg-reveal" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
+                {help('reg-password-help', 'password')}
               </div>
-              
-              <div className="space-y-2">
-                <Label htmlFor="confirmPassword" className="text-sm font-medium text-foreground">Confirm Password</Label>
-                <div className="relative">
-                  <Input id="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} placeholder="Confirm your password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required aria-required="true" autoComplete="new-password" className="h-11 rounded-xl bg-background border-border pr-10" />
-                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}>
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+
+              <div className="pg-field">
+                <Label htmlFor="confirmPassword">Confirm password</Label>
+                <div className="pg-input-wrap">
+                  <Input ref={refs.confirmPassword} id="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword}
+                    onChange={(e) => { setConfirmPassword(e.target.value); recheck({ confirmPassword: e.target.value }); }}
+                    required aria-required="true" aria-invalid={errors.confirmPassword ? true : undefined} aria-describedby="confirm-help"
+                    autoComplete="new-password" className="pg-input" />
+                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="pg-reveal" aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}>
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
                   </button>
                 </div>
+                {help('confirm-help', 'confirmPassword')}
               </div>
-              
-              <div className="flex items-start space-x-2">
-                <Checkbox id="terms" checked={acceptTerms} onCheckedChange={(checked) => setAcceptTerms(checked === true)} className="mt-0.5" aria-required="true" />
-                <Label htmlFor="terms" className="text-xs text-muted-foreground leading-relaxed">
-                  I accept the{' '}
-                  <Link to="/terms" className="text-primary hover:underline">Terms of Service</Link>{' '}and{' '}
-                  <Link to="/privacy" className="text-primary hover:underline">Privacy Policy</Link>
-                </Label>
+
+              <div className="pg-field">
+                <div className="pg-check">
+                  <Checkbox ref={refs.terms} id="terms" checked={acceptTerms}
+                    onCheckedChange={(checked) => { setAcceptTerms(checked === true); recheck({ acceptTerms: checked === true }); }}
+                    className="mt-0.5 h-5 w-5 border-[color:var(--color-muted)]" aria-required="true"
+                    aria-invalid={errors.terms ? true : undefined} aria-describedby="terms-help" />
+                  <Label htmlFor="terms">
+                    I accept the{' '}
+                    <Link to="/terms">Terms of Service</Link>{' '}and{' '}
+                    <Link to="/privacy">Privacy Policy</Link>
+                  </Label>
+                </div>
+                {help('terms-help', 'terms')}
               </div>
-              
-              <Button type="submit" className="w-full h-11 gradient-bg text-primary-foreground rounded-xl font-medium shadow-md hover:shadow-lg transition-all" disabled={loading}>
-                {loading ? 'Creating account...' : 'Create Account'}
-              </Button>
+
+              <p className="pg-alert" role="alert">{formError}</p>
+              <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
+                {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                {loading ? 'Creating account…' : 'Create account'}
+              </button>
             </form>
-            
-            <p className="text-center text-sm text-muted-foreground">
+
+            <p className="pg-auth__aside">
               Already have an account?{' '}
-              <Link to="/auth/login" className="text-primary hover:underline font-medium">Sign in</Link>
+              <Link to="/auth/login">Sign in</Link>
             </p>
           </div>
-        </motion.div>
+        </div>
       </main>
     </div>
   );

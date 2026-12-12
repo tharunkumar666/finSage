@@ -51,7 +51,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
       const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'price' });
       setStockInsights(data);
       setNewInvestment(prev => ({ ...prev, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
-      toast({ title: 'Stock Validated', description: `${data.name} - Current Price: ₹${data.currentPrice.toLocaleString()}` });
+      toast({ title: 'Stock Validated', description: `${data.name}: current price ₹${data.currentPrice.toLocaleString('en-IN')}` });
     } catch (error) {
       console.error('Error validating stock:', error);
       toast({ title: 'Stock lookup failed', description: error instanceof Error ? error.message : 'Please check the symbol and try again.', variant: 'destructive' });
@@ -99,43 +99,46 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     }
   };
 
+  const buttonState = 'rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]';
+  const outlineButton = `${buttonState} hover:bg-secondary hover:text-foreground`;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Add New Investment</DialogTitle>
+          <DialogTitle>Add new investment</DialogTitle>
           <DialogDescription>Enter the details of your new investment.</DialogDescription>
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <Label htmlFor="name">Investment Name</Label>
+            <Label htmlFor="name">Investment name</Label>
             <Input id="name" value={newInvestment.name} onChange={(e) => setNewInvestment({ ...newInvestment, name: e.target.value })} placeholder="e.g., Reliance Industries" />
           </div>
           <div>
             <Label htmlFor="symbol">Symbol</Label>
             <div className="flex gap-2">
               <Input id="symbol" value={newInvestment.symbol} onChange={(e) => setNewInvestment({ ...newInvestment, symbol: e.target.value.toUpperCase() })} onBlur={(e) => validateAndFetchStockData(e.target.value)} placeholder="e.g., RELIANCE.NS, TCS.NS" className="flex-1" />
-              <Button type="button" variant="outline" size="icon" onClick={() => validateAndFetchStockData(newInvestment.symbol)} disabled={isValidatingStock || !newInvestment.symbol}>
-                <RefreshCw className={`h-4 w-4 ${isValidatingStock ? 'animate-spin' : ''}`} />
+              <Button type="button" variant="outline" size="icon" aria-label="Look up symbol" onClick={() => validateAndFetchStockData(newInvestment.symbol)} disabled={isValidatingStock || !newInvestment.symbol} className={`${outlineButton} shrink-0`}>
+                <RefreshCw className={`h-4 w-4 ${isValidatingStock ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
               </Button>
             </div>
             <p className="text-xs text-muted-foreground mt-1">Add .NS for NSE or .BO for BSE stocks (e.g., RELIANCE.NS, TCS.BO, INFY.NS)</p>
           </div>
 
           {stockInsights && (
-            <Alert className="bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800">
-              <Sparkles className="h-4 w-4 text-green-600" />
+            <Alert className="rounded-xl border-border bg-secondary text-foreground">
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
               <AlertDescription className="text-sm">
-                <div className="font-semibold text-green-900 dark:text-green-100">{stockInsights.name}</div>
-                <div className="text-green-700 dark:text-green-300 mt-1">
-                  Current: ₹{stockInsights.currentPrice.toLocaleString()}
-                  <span className={stockInsights.priceChange >= 0 ? 'text-green-600' : 'text-red-600'}>
-                    {' '}({stockInsights.priceChange >= 0 ? '+' : ''}{stockInsights.priceChangePercent.toFixed(2)}%)
+                <div className="font-semibold text-foreground">{stockInsights.name}</div>
+                <div className="mt-1 text-foreground tabular-nums">
+                  Current: ₹{stockInsights.currentPrice.toLocaleString('en-IN')}
+                  <span className={stockInsights.priceChange < 0 ? 'text-destructive' : 'text-foreground'}>
+                    {' '}({stockInsights.priceChange < 0 ? '−' : '+'}{Math.abs(stockInsights.priceChangePercent).toFixed(2)}%)
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-green-800/80 dark:text-green-200/80">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
+                <p className="mt-1 text-xs text-muted-foreground">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
                 <a
-                  className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-sm text-xs font-medium text-green-800 underline underline-offset-4 hover:text-green-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:text-green-200 dark:hover:text-white"
+                  className="mt-2 inline-flex min-h-8 items-center gap-1 rounded-sm text-xs font-medium text-primary underline underline-offset-4 transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   href={`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -143,8 +146,8 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                   Verify {stockInsights.symbol} on Google Finance <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
                 {stockInsights.insights && (
-                  <Button type="button" variant="link" size="sm" className="h-auto p-0 mt-2 text-green-700 dark:text-green-300" onClick={() => fetchStockInsights(newInvestment.symbol)} disabled={isFetchingInsights}>
-                    {isFetchingInsights ? 'Loading...' : 'View AI Insights'}
+                  <Button type="button" variant="link" size="sm" className="mt-2 ml-3 h-auto p-0 text-primary focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]" onClick={() => fetchStockInsights(newInvestment.symbol)} disabled={isFetchingInsights}>
+                    {isFetchingInsights ? 'Loading…' : 'View AI Insights'}
                   </Button>
                 )}
               </AlertDescription>
@@ -152,17 +155,17 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
           )}
 
           {stockInsights?.insights && (
-            <Alert className="bg-blue-50 dark:bg-blue-900/20 border-blue-200 dark:border-blue-800">
-              <Sparkles className="h-4 w-4 text-blue-600" />
-              <AlertDescription className="text-sm text-blue-900 dark:text-blue-100 whitespace-pre-wrap">
+            <Alert className="rounded-xl border-border bg-card text-foreground">
+              <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+              <AlertDescription className="text-sm text-foreground whitespace-pre-wrap">
                 <div className="font-semibold mb-2">AI Investment Insights:</div>
                 {stockInsights.insights}
                 {stockInsights.canInvest !== undefined && (
-                  <div className="mt-3 pt-3 border-t border-blue-200 dark:border-blue-800">
+                  <div className="mt-3 pt-3 border-t border-border">
                     {stockInsights.canInvest ? (
-                      <div className="text-green-700 dark:text-green-300">At this quote, your entered budget covers about {stockInsights.affordableShares} shares before fees and taxes.</div>
+                      <div className="text-foreground">At this quote, your entered budget covers about {stockInsights.affordableShares} shares before fees and taxes.</div>
                     ) : (
-                      <div className="text-red-700 dark:text-red-300">Your entered budget is below the current quote for one share.</div>
+                      <div className="text-destructive">Your entered budget is below the current quote for one share.</div>
                     )}
                   </div>
                 )}
@@ -171,23 +174,23 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
           )}
 
           <div>
-            <Label htmlFor="shares">Number of Shares</Label>
+            <Label htmlFor="shares">Number of shares</Label>
             <Input id="shares" type="number" min="0.001" step="0.001" value={newInvestment.shares || ''} onChange={(e) => setNewInvestment({ ...newInvestment, shares: parseFloat(e.target.value) || 0 })} placeholder="e.g., 10" />
           </div>
           <div>
-            <Label htmlFor="price">Current Price (₹)</Label>
+            <Label htmlFor="price">Current price (₹)</Label>
             <Input id="price" type="number" min="0.01" step="0.01" value={newInvestment.currentPrice || ''} onChange={(e) => setNewInvestment({ ...newInvestment, currentPrice: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2845.50" />
           </div>
           <div>
-            <Label htmlFor="purchasePrice">Purchase Price (₹)</Label>
+            <Label htmlFor="purchasePrice">Purchase price (₹)</Label>
             <Input id="purchasePrice" type="number" min="0.01" step="0.01" value={newInvestment.purchasePrice || ''} onChange={(e) => setNewInvestment({ ...newInvestment, purchasePrice: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2600.00" />
           </div>
           <div>
-            <Label htmlFor="purchaseDate">Purchase Date</Label>
+            <Label htmlFor="purchaseDate">Purchase date</Label>
             <Input id="purchaseDate" type="date" value={newInvestment.purchaseDate} onChange={(e) => setNewInvestment({ ...newInvestment, purchaseDate: e.target.value })} />
           </div>
-          <Button onClick={addInvestment} className="w-full" disabled={createMutation.isPending}>
-            {createMutation.isPending ? 'Adding...' : 'Add Investment'}
+          <Button type="button" onClick={addInvestment} className={`w-full ${buttonState}`} disabled={createMutation.isPending}>
+            {createMutation.isPending ? 'Adding…' : 'Add Investment'}
           </Button>
         </div>
       </DialogContent>

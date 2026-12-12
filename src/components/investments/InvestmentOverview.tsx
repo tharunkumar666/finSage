@@ -1,6 +1,4 @@
-import { DollarSign, PieChart, BarChart3 } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Progress } from '@/components/ui/progress';
+import { inr, signedInr, signedPercent, deltaTone } from '@/components/investments/figures';
 import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentOverviewProps {
@@ -13,30 +11,20 @@ const InvestmentOverview = ({ investments }: InvestmentOverviewProps) => {
   const todayChangePercent = totalValue > 0 ? (totalGainLoss / (totalValue - totalGainLoss)) * 100 : 0;
 
   return (
-    <>
-      {/* Portfolio Value Card */}
-      <div className="grid md:grid-cols-1 gap-6 mb-8">
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm text-muted-foreground">Total Portfolio</p>
-                <p className="text-2xl font-bold text-foreground">
-                  ₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-                <p className={`text-sm ${todayChangePercent >= 0 ? 'text-green-600' : 'text-red-500 dark:text-red-400'}`}>
-                  {todayChangePercent >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  ({todayChangePercent >= 0 ? '+' : ''}{todayChangePercent.toFixed(2)}%)
-                </p>
-              </div>
-              <DollarSign className="h-8 w-8 text-green-600" />
-            </div>
-          </CardContent>
-        </Card>
+    <dl aria-label="Portfolio figures" className="mb-8 grid grid-cols-1 border-y border-border sm:grid-cols-[auto_auto_1fr]">
+      <div className="py-4 sm:pr-8">
+        <dt className="text-sm text-muted-foreground">Total portfolio</dt>
+        <dd className="mt-1 font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">
+          {inr(totalValue)}
+        </dd>
       </div>
-
-      {/* Portfolio Analysis Tab Content (exported separately for use in tabs) */}
-    </>
+      <div className="border-t border-border py-4 sm:border-l sm:border-t-0 sm:px-8">
+        <dt className="text-sm text-muted-foreground">Total gain/loss</dt>
+        <dd className={`mt-1 text-lg font-semibold tabular-nums ${deltaTone(totalGainLoss)}`}>
+          {signedInr(totalGainLoss)} <span className="text-base font-medium">({signedPercent(todayChangePercent)})</span>
+        </dd>
+      </div>
+    </dl>
   );
 };
 
@@ -45,80 +33,69 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
   const totalGainLoss = investments.reduce((sum, inv) => sum + inv.gainLoss, 0);
   const todayChangePercent = totalValue > 0 ? (totalGainLoss / (totalValue - totalGainLoss)) * 100 : 0;
 
-  return (
-    <div className="grid lg:grid-cols-2 gap-6">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <PieChart className="h-5 w-5 text-purple-600" />
-            Portfolio Breakdown
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">Your holdings by value</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {investments.length > 0 ? (
-            <div className="space-y-4">
-              {investments.map((inv) => {
-                const pct = totalValue > 0 ? (inv.totalValue / totalValue) * 100 : 0;
-                return (
-                  <div key={inv.id} className="space-y-2">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm font-medium text-muted-foreground">{inv.symbol}</span>
-                      <span className="text-sm text-muted-foreground">
-                        {pct.toFixed(1)}% (₹{inv.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
-                      </span>
-                    </div>
-                    <Progress value={pct} className="h-2" />
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-center text-muted-foreground py-8">Add investments to see your portfolio breakdown</p>
-          )}
-        </CardContent>
-      </Card>
+  const stats = [
+    { label: 'Total gain/loss', value: signedInr(totalGainLoss), tone: deltaTone(totalGainLoss) },
+    { label: 'Return %', value: signedPercent(todayChangePercent), tone: deltaTone(todayChangePercent) },
+    { label: 'Holdings', value: String(investments.length), tone: 'text-foreground' },
+    { label: 'Portfolio value', value: inr(totalValue), tone: 'text-foreground' },
+  ];
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-foreground">
-            <BarChart3 className="h-5 w-5 text-green-600" />
-            Performance Summary
-          </CardTitle>
-          <CardDescription className="text-muted-foreground">Based on your actual holdings</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-green-50 dark:bg-green-900/30 p-3 rounded-lg">
-                <p className="text-sm text-green-600 dark:text-green-300">Total Gain/Loss</p>
-                <p className={`text-xl font-bold ${totalGainLoss >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
-                  {totalGainLoss >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                </p>
-              </div>
-              <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-lg">
-                <p className="text-sm text-blue-600 dark:text-blue-300">Return %</p>
-                <p className={`text-xl font-bold ${todayChangePercent >= 0 ? 'text-blue-700 dark:text-blue-300' : 'text-red-700 dark:text-red-300'}`}>
-                  {todayChangePercent >= 0 ? '+' : ''}{todayChangePercent.toFixed(2)}%
-                </p>
-              </div>
+  return (
+    <div className="grid gap-10 lg:grid-cols-2 lg:gap-16">
+      <section aria-labelledby="breakdown-title">
+        <h2 id="breakdown-title" className="text-lg font-semibold text-foreground">Portfolio breakdown</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Your holdings by value</p>
+        {investments.length > 0 ? (
+          <ul className="mt-4 border-t border-border">
+            {investments.map((inv) => {
+              const pct = totalValue > 0 ? (inv.totalValue / totalValue) * 100 : 0;
+              return (
+                <li key={inv.id} className="border-b border-border py-3">
+                  <div className="flex items-baseline justify-between gap-4 text-sm">
+                    <span className="font-medium text-foreground">{inv.symbol}</span>
+                    <span className="text-muted-foreground tabular-nums">
+                      {pct.toFixed(1)}% ({inr(inv.totalValue)})
+                    </span>
+                  </div>
+                  <div
+                    role="progressbar"
+                    aria-label={`${inv.symbol} share of portfolio`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={Math.round(pct)}
+                    className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+                  >
+                    <div
+                      className="h-full w-full origin-left rounded-full bg-primary motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
+                      style={{ transform: `scaleX(${Math.min(pct, 100) / 100})` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <p className="mt-4 rounded-xl bg-secondary px-6 py-8 text-center text-sm text-muted-foreground">Add investments to see your portfolio breakdown</p>
+        )}
+      </section>
+
+      <section aria-labelledby="performance-title">
+        <h2 id="performance-title" className="text-lg font-semibold text-foreground">Performance summary</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Based on your actual holdings</p>
+        <dl className="mt-4 grid grid-cols-2 border-t border-border">
+          {stats.map((stat, index) => (
+            <div
+              key={stat.label}
+              className={`border-b border-border py-4 ${index % 2 === 1 ? 'border-l pl-4' : 'pr-4'}`}
+            >
+              <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+              <dd className={`mt-1 text-xl font-semibold tabular-nums ${stat.tone}`}>{stat.value}</dd>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-purple-50 dark:bg-purple-900/30 p-3 rounded-lg">
-                <p className="text-sm text-purple-600 dark:text-purple-300">Holdings</p>
-                <p className="text-xl font-bold text-purple-700 dark:text-purple-300">{investments.length}</p>
-              </div>
-              <div className="bg-orange-50 dark:bg-orange-900/30 p-3 rounded-lg">
-                <p className="text-sm text-orange-600 dark:text-orange-300">Portfolio Value</p>
-                <p className="text-xl font-bold text-orange-700 dark:text-orange-300">₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+          ))}
+        </dl>
+      </section>
     </div>
   );
 };
 
 export default InvestmentOverview;
-

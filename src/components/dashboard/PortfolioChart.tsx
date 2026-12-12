@@ -1,7 +1,6 @@
+import { Link } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import type { TooltipProps } from 'recharts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { BarChart3 } from 'lucide-react';
 import type { Investment } from '@/types';
 
 interface PortfolioChartProps {
@@ -18,11 +17,13 @@ const formatCurrency = new Intl.NumberFormat('en-IN', {
 const formatAxisValue = (value: number) =>
   `₹${new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}`;
 
+const axisTick = { fontSize: 12, fill: 'var(--color-muted)' };
+
 const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
   if (!active || !payload?.length) return null;
   const holding = payload[0].payload as { name: string; value: number };
   return (
-    <div className="rounded-lg border border-border bg-background px-3 py-2 shadow-md">
+    <div className="rounded-lg border border-border bg-background px-3 py-2">
       <p className="text-sm font-medium text-foreground">{holding.name}</p>
       <p className="mt-0.5 text-sm text-muted-foreground">Value: <span className="font-semibold tabular-nums text-foreground">{formatCurrency.format(holding.value)}</span></p>
     </div>
@@ -30,7 +31,23 @@ const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
 };
 
 const PortfolioChart = ({ investments }: PortfolioChartProps) => {
-  if (investments.length === 0) return null;
+  if (investments.length === 0) {
+    return (
+      <section aria-labelledby="holdings-heading">
+        <h2 id="holdings-heading" className="text-lg font-semibold text-foreground">Holdings by value</h2>
+        <div className="mt-4 rounded-xl bg-secondary px-5 py-6">
+          <p className="text-base font-medium text-foreground">No investments yet</p>
+          <p className="mt-1 max-w-prose text-sm text-muted-foreground">Start building your portfolio by adding your first investment.</p>
+          <Link
+            to="/investments"
+            className="mt-4 inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] duration-[var(--dur-micro)] hover:bg-primary/90 active:translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+          >
+            Add investment
+          </Link>
+        </div>
+      </section>
+    );
+  }
 
   const chartData = investments
     .map((investment) => ({
@@ -43,53 +60,47 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
   const chartHeight = Math.max(190, Math.min(chartData.length * 38 + 32, 320));
 
   return (
-    <Card className="rounded-xl border-border shadow-none">
-      <CardHeader className="flex flex-row items-start justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
+    <section aria-labelledby="holdings-heading">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
-          <CardTitle className="flex items-center gap-2 text-base text-foreground">
-            <BarChart3 className="h-4 w-4 text-primary" aria-hidden="true" />
-            Holdings by value
-          </CardTitle>
-          <CardDescription className="mt-1 text-xs">{chartData.length === 1 ? 'Current portfolio holding' : `Top ${chartData.length} holdings`}</CardDescription>
+          <h2 id="holdings-heading" className="text-lg font-semibold text-foreground">Holdings by value</h2>
+          <p className="mt-0.5 text-sm text-muted-foreground">{chartData.length === 1 ? 'Current portfolio holding' : `Top ${chartData.length} holdings`}</p>
         </div>
-        <p className="shrink-0 text-sm font-semibold tabular-nums text-foreground">{formatCurrency.format(portfolioValue)}</p>
-      </CardHeader>
-      <CardContent className="px-2 pb-3 sm:px-4 sm:pb-4">
-        <div aria-hidden="true" style={{ height: chartHeight }}>
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData} layout="vertical" margin={{ top: 6, right: 14, left: 0, bottom: 4 }}>
-              <CartesianGrid horizontal={false} strokeDasharray="3 3" className="stroke-border" />
-              <XAxis
-                type="number"
-                domain={[0, 'dataMax']}
-                tick={{ fontSize: 11 }}
-                tickFormatter={formatAxisValue}
-                className="fill-muted-foreground"
-                axisLine={false}
-                tickLine={false}
-              />
-              <YAxis
-                type="category"
-                dataKey="name"
-                width={88}
-                tick={{ fontSize: 11 }}
-                className="fill-muted-foreground"
-                axisLine={false}
-                tickLine={false}
-              />
-              <Tooltip content={<CustomTooltip />} cursor={false} />
-              <Bar dataKey="value" fill="hsl(var(--primary))" radius={[0, 5, 5, 0]} maxBarSize={22} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-        <ul className="sr-only" aria-label="Holdings chart values">
-          {chartData.map((holding) => <li key={holding.name}>{holding.name}: {formatCurrency.format(holding.value)}</li>)}
-        </ul>
-        {investments.length > chartData.length && <p className="px-2 text-xs text-muted-foreground">Showing the 8 largest holdings by current value.</p>}
-      </CardContent>
-    </Card>
+        <p className="shrink-0 text-base font-semibold tabular-nums text-foreground">{formatCurrency.format(portfolioValue)}</p>
+      </div>
+      <div className="mt-4" aria-hidden="true" style={{ height: chartHeight }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart data={chartData} layout="vertical" margin={{ top: 6, right: 14, left: 0, bottom: 4 }}>
+            <CartesianGrid horizontal={false} stroke="var(--color-rule)" />
+            <XAxis
+              type="number"
+              domain={[0, 'dataMax']}
+              tick={axisTick}
+              className="tabular-nums"
+              tickFormatter={formatAxisValue}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              type="category"
+              dataKey="name"
+              width={88}
+              tick={axisTick}
+              className="tabular-nums"
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip content={<CustomTooltip />} cursor={false} isAnimationActive={false} />
+            <Bar dataKey="value" fill="var(--color-seal)" radius={[0, 2, 2, 0]} maxBarSize={22} isAnimationActive={false} />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="sr-only" aria-label="Holdings chart values">
+        {chartData.map((holding) => <li key={holding.name}>{holding.name}: {formatCurrency.format(holding.value)}</li>)}
+      </ul>
+      {investments.length > chartData.length && <p className="mt-2 text-xs text-muted-foreground">Showing the 8 largest holdings by current value.</p>}
+    </section>
   );
 };
 
 export default PortfolioChart;
-

@@ -1,5 +1,6 @@
-import { AlertCircle, RefreshCw } from 'lucide-react';
-import { Card, CardContent } from '@/components/ui/card';
+import { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Loader2, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -13,76 +14,93 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useQueryClient } from '@tanstack/react-query';
 
+const container = 'mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-16';
+
 const Dashboard = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useDashboardData();
+  const reduceMotion = useReducedMotion();
+  const [isRetrying, setIsRetrying] = useState(false);
 
   const investments = data?.investments ?? [];
   const debts = data?.debts ?? [];
   const goals = data?.goals ?? [];
   const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'Investor';
 
-  if (isLoading) {
-    return (
-      <div className="min-h-dvh bg-background">
-        <Header />
-        <DashboardSkeleton />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-dvh bg-background">
-        <Header />
-        <div className="flex items-center justify-center py-32">
-          <Card className="rounded-2xl border-border max-w-md w-full">
-            <CardContent className="p-8 text-center">
-              <AlertCircle className="h-10 w-10 text-destructive mx-auto mb-4" />
-              <h2 className="text-lg font-display font-semibold text-foreground mb-2">Failed to load dashboard data</h2>
-              <p className="mb-6 text-sm text-muted-foreground">Dashboard data could not be loaded. Check your connection and try again.</p>
-              <Button
-                onClick={() => queryClient.invalidateQueries()}
-                className="gradient-bg text-primary-foreground rounded-xl"
-              >
-                <RefreshCw className="h-4 w-4 mr-2" />
-                Retry
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
-  }
+  const retry = async () => {
+    setIsRetrying(true);
+    try {
+      await queryClient.invalidateQueries();
+    } finally {
+      setIsRetrying(false);
+    }
+  };
 
   return (
-    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="relative min-h-dvh bg-background pb-20 md:pb-0">
       <Header />
-      <PageTransition>
-        <main id="main-content" role="main" className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-          <div className="mb-5 sm:mb-6">
-            <h1 className="text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-              Welcome back, {userName}
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">Your money picture, at a glance.</p>
-          </div>
+      <AnimatePresence mode="popLayout" initial={false}>
+        {isLoading ? (
+          <motion.div
+            key="loading"
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.12, ease: [0.7, 0, 0.84, 0] }}
+          >
+            <DashboardSkeleton />
+          </motion.div>
+        ) : error ? (
+          <PageTransition key="error">
+            <main id="main-content" role="main" className={`${container} py-16 sm:py-24`}>
+              <div role="alert" className="max-w-md">
+                <h1 className="font-display text-2xl font-semibold text-foreground">Failed to load dashboard data</h1>
+                <p className="mt-2 text-base text-muted-foreground">Dashboard data could not be loaded. Check your connection and try again.</p>
+                <Button
+                  type="button"
+                  onClick={() => void retry()}
+                  disabled={isRetrying}
+                  aria-busy={isRetrying}
+                  className="mt-6 h-10 rounded-lg px-4 transition-[background-color,transform] duration-[var(--dur-micro)] active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-[0.55]"
+                >
+                  {isRetrying ? (
+                    <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  Retry
+                </Button>
+              </div>
+            </main>
+          </PageTransition>
+        ) : (
+          <PageTransition key="content">
+            <main id="main-content" role="main" className={`${container} py-6 sm:py-8`}>
+              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h1 className="text-balance font-display text-2xl font-semibold text-foreground sm:text-3xl">
+                  Your money picture
+                </h1>
+                <p className="text-sm text-muted-foreground">Welcome back, {userName}</p>
+              </div>
 
-          <DashboardMetrics investments={investments} debts={debts} />
+              <DashboardMetrics investments={investments} debts={debts} />
 
-          <section aria-label="Portfolio, goals, and market briefing" className="grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(19rem,.9fr)]">
-            <div className="grid content-start gap-4 sm:gap-5">
-              <PortfolioChart investments={investments} />
-              <DashboardGoals goals={goals} />
-            </div>
-            <MarketNewsPanel />
-          </section>
-        </main>
-      </PageTransition>
-      <Footer />
+              <section
+                aria-label="Portfolio, goals, and market briefing"
+                className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-12"
+              >
+                <div className="grid min-w-0 content-start gap-10">
+                  <PortfolioChart investments={investments} />
+                  <DashboardGoals goals={goals} />
+                </div>
+                <MarketNewsPanel />
+              </section>
+            </main>
+            <Footer />
+          </PageTransition>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
 
 export default Dashboard;
-
