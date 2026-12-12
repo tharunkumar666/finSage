@@ -133,14 +133,15 @@ const ProfileCompletion = () => {
     setLoading(true);
 
     try {
-      await supabase
+      const { error } = await supabase
         .from('profiles')
         .upsert({
           user_id: user.id,
           name: profileData.name,
           country: profileData.country,
           currency: profileData.currency
-        });
+        }, { onConflict: 'user_id' });
+      if (error) throw error;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,

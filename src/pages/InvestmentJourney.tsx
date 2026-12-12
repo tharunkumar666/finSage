@@ -354,7 +354,7 @@ const InvestmentJourney = () => {
             {savedPlans.map((plan) => (
               <div key={plan.id} className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div><p className="font-medium text-foreground">{plan.risk_profile} profile · {plan.frequency === 'monthly' ? 'Monthly' : 'One time'}</p><p className="mt-1 text-sm text-muted-foreground">₹{Number(plan.amount).toLocaleString('en-IN')} · {getSavedOptions(plan.selected_options).length} research topics · {new Date(plan.created_at).toLocaleDateString()}</p></div>
-                <Button type="button" variant="outline" onClick={() => reopenSavedPlan(plan)}>Reopen plan</Button>
+                <Button type="button" variant="outline" disabled={isProfileLoading} onClick={() => reopenSavedPlan(plan)}>Reopen plan</Button>
               </div>
             ))}
           </CardContent>

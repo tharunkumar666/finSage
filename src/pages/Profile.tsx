@@ -95,7 +95,7 @@ const Profile = () => {
   }, [loadProfile]);
 
   const updateProfile = async () => {
-    if (!user) return;
+    if (!user || profileLoading || loadError) return;
 
     setLoading(true);
     try {
@@ -217,7 +217,7 @@ const Profile = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="name" className="inline-flex items-center gap-2"><User className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Full name</Label>
-                      <Input id="name" autoComplete="name" value={profileData.name} onChange={(event) => handleInputChange('name', event.target.value)} />
+                      <Input id="name" autoComplete="name" disabled={loading} value={profileData.name} onChange={(event) => handleInputChange('name', event.target.value)} />
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="email" className="inline-flex items-center gap-2"><Mail className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Email</Label>
@@ -229,7 +229,7 @@ const Profile = () => {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-1.5">
                       <Label htmlFor="country" className="inline-flex items-center gap-2"><MapPin className="h-3.5 w-3.5 text-muted-foreground" aria-hidden="true" />Country <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <Select value={profileData.country || undefined} onValueChange={(value) => handleInputChange('country', value)}>
+                      <Select disabled={loading} value={profileData.country || undefined} onValueChange={(value) => handleInputChange('country', value)}>
                         <SelectTrigger id="country"><SelectValue placeholder="Choose a country" /></SelectTrigger>
                         <SelectContent>
                           {['India', 'United States', 'Canada', 'United Kingdom', 'Australia', 'Germany', 'France', 'Japan', 'Other'].map((country) => <SelectItem key={country} value={country}>{country}</SelectItem>)}
@@ -238,7 +238,7 @@ const Profile = () => {
                     </div>
                     <div className="space-y-1.5">
                       <Label htmlFor="currency">Preferred currency</Label>
-                      <Select value={profileData.currency} onValueChange={(value) => handleInputChange('currency', value)}>
+                      <Select disabled={loading} value={profileData.currency} onValueChange={(value) => handleInputChange('currency', value)}>
                         <SelectTrigger id="currency"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="INR">INR (₹)</SelectItem><SelectItem value="USD">USD ($)</SelectItem><SelectItem value="EUR">EUR (€)</SelectItem><SelectItem value="GBP">GBP (£)</SelectItem><SelectItem value="CAD">CAD (C$)</SelectItem><SelectItem value="AUD">AUD (A$)</SelectItem><SelectItem value="JPY">JPY (¥)</SelectItem>
@@ -249,7 +249,7 @@ const Profile = () => {
 
                   <div className="space-y-1.5">
                     <Label htmlFor="risk_profile">Risk profile</Label>
-                    <Select value={profileData.risk_profile} onValueChange={(value) => handleInputChange('risk_profile', value)}>
+                    <Select disabled={loading} value={profileData.risk_profile} onValueChange={(value) => handleInputChange('risk_profile', value)}>
                       <SelectTrigger id="risk_profile"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="Conservative">Conservative</SelectItem><SelectItem value="Moderate">Moderate</SelectItem><SelectItem value="Aggressive">Aggressive</SelectItem><SelectItem value="Not Assessed">Not assessed</SelectItem>
@@ -258,7 +258,7 @@ const Profile = () => {
                     <p className="text-xs leading-5 text-muted-foreground">Take the <a href="/quiz" className="font-medium text-primary underline-offset-4 hover:underline">risk quiz</a> to review your comfort with risk.</p>
                   </div>
 
-                  <Button type="submit" disabled={loading || profileLoading} className="w-full sm:w-auto">
+                  <Button type="submit" disabled={loading || profileLoading || Boolean(loadError)} className="w-full sm:w-auto">
                     {loading ? 'Saving…' : 'Save profile'}
                   </Button>
                 </form>
