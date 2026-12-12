@@ -176,8 +176,8 @@ const Profile = () => {
           <p className="text-sm text-muted-foreground">Account details, preferences, and recent activity.</p>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] sm:gap-5">
-          <Card className="h-fit border-border shadow-none">
+        <div className="grid min-w-0 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] sm:gap-5">
+          <Card className="h-fit min-w-0 border-border shadow-none">
             <CardContent className="flex items-center gap-4 p-4 sm:flex-col sm:items-start sm:p-5">
               <Avatar className="h-14 w-14 border border-primary/20 sm:h-16 sm:w-16">
                 <AvatarImage src={profileData.avatar_url} alt="" />
@@ -196,7 +196,7 @@ const Profile = () => {
             </CardContent>
           </Card>
 
-          <Card className="border-border shadow-none">
+          <Card className="min-w-0 border-border shadow-none">
             <CardHeader className="px-4 pb-3 pt-4 sm:px-5 sm:pt-5">
               <CardTitle className="text-base">Personal details</CardTitle>
               <CardDescription>Keep your account preferences up to date.</CardDescription>

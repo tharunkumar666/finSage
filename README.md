@@ -37,7 +37,7 @@ AI requests use OpenRouter's `openrouter/free` router from server-side Edge Func
 
 - The dashboard focuses on portfolio value, net position, debt, holdings, goals, and the market briefing. Recent activity is shown on the Profile page.
 - Profile reads support users without an existing profile row and show a retryable error when the database request fails. Saving uses an upsert keyed by `user_id`.
-- Apply `supabase/migrations/20261212120000_restore_profiles_table.sql` before deploying the profile repair. It creates/repairs the profile table, enforces one row per user, and applies own-row RLS policies. Review the target Supabase project before applying it.
+- `supabase/migrations/20261212120000_restore_profiles_table.sql` creates/repairs the profile table, enforces one row per user, and applies own-row RLS policies. It has been applied to production project `Finsagev1`; apply it to other environments before deploying the profile repair there.
 - Portfolio learning notes are cached in that user’s browser for up to 24 hours or until manually refreshed. The market digest uses the same 24-hour browser cache and can also be refreshed manually. Browser storage may be unavailable in private/restricted contexts, in which case caching lasts only in the current app session/query cache.
 - AI summaries render headings, emphasis, lists, and Markdown tables as readable responsive content. Tables use semantic table markup on wider screens and labeled row cards on phones. AI output is treated as text; raw HTML is not injected.
 - The holdings chart uses the theme’s primary color, readable value labels, and exact currency values in its tooltip.
