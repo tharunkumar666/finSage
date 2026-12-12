@@ -2,50 +2,52 @@
 
 ## 1. THE GOAL
 
-- **Original task:** Address the active CodeRabbit findings on the current FinSage pull request, improve the investment research flow and debt/calculator behavior, verify mobile layouts and AI/data flows, then deploy only after tests pass and review approval is present.
-- **Success criteria:** Reviewed code is on the PR branch; TypeScript, regression tests, lint, build, and Playwright pass; an external reviewer approves; the production deployment and required database changes are verified.
-- **Constraints:** Keep the app in TypeScript/React; preserve user-scoped financial data and RLS; never expose secrets; investment topics are educational research areas, not personalized buy/sell advice. Claude Code UltraReview was unavailable because the CLI was not authenticated; use the existing CodeRabbit review plus local checks instead.
+- **Original task:** Address CodeRabbit findings on the active FinSage PR, improve the investment research flow, debt/calculator behavior, AI summary readability and mobile layouts, then deploy only after tests pass and a reviewer approves.
+- **Success criteria:** Validated source is on the active PR; TypeScript, regression tests, lint, build, and Playwright pass; an external reviewer approves; required database changes and the production deployment are verified.
+- **Constraints:** Keep React/TypeScript; preserve user-scoped financial data and RLS; do not expose secrets. Investment topics are educational, not buy/sell recommendations. Claude Code UltraReview was unavailable because `claude auth status` reported `loggedIn: false`; use existing CodeRabbit feedback and local audits.
 
 ## 2. CURRENT STATE
 
-- **Production baseline:** PR #10 commit `1927603adc2f6d63dd91a51facef1d02d7c3de4a` was previously merged and Vercel reported success. Production URL is `https://fin-sage-olive.vercel.app/`.
-- **Current PR:** PR [#3](https://github.com/tharunkumar666/finSage/pull/3) is open. Its head is `codex/finsage-copy` at `fea7d89`; CodeRabbit's review is on that older commit and is `COMMENTED`, not an approval.
-- **Local branch:** `codex/finsage-production` is at `56a7461`, one commit ahead of its remote tracking branch. The source changes described below are uncommitted and local; PR #3 has not been updated and no deployment was started.
-- **Review gate:** No human/team reviewer was added because no GitHub username or team slug was provided. Do not represent CodeRabbit or this local review as a human team with 10+ years of experience. Do not deploy until a current PR review approval is recorded.
-- **Verified locally:** TypeScript check passed; `npm run test:regression` passed 6/6; lint passed with 0 errors and 10 existing warnings; `npm run build` succeeded with chunk-size and dependency-comment warnings. Playwright passed 8 authenticated routes at 320px, 390px, and 1280px with mocked Supabase responses, no horizontal overflow, no missing headings, and no page errors.
-- **Unverified:** Live authenticated Supabase behavior, newly added migrations in `Finsagev1`, new Vercel deployment, AI provider success (AI was mocked/unavailable in browser verification), and fresh CodeRabbit review on the updated code.
+- **Production baseline:** PR #10 commit `1927603adc2f6d63dd91a51facef1d02d7c3de4a` was previously merged and Vercel reported success. Production URL: `https://fin-sage-olive.vercel.app/`.
+- **Active PR:** [PR #3](https://github.com/tharunkumar666/finSage/pull/3) is open on `codex/finsage-copy`. The validated source snapshot was committed as `2d8dfb75511ac40ec527457e269c25be8bc5a432`, then synced with `main` in `b895d054b7e9289617f87ab3a4ac69cafa492b1f`. Vercel status for the sync commit is success. This is a PR/preview status, not a production deployment.
+- **Reviewer:** CodeRabbit's current recorded review remains on the previous head and has state `COMMENTED`; no current `APPROVED` review exists. A GitHub review request for `coderabbitai` returned HTTP 422 because that account is not a repository collaborator. The user has not supplied a human reviewer username or team slug. Do not deploy until a real approval is recorded.
+- **Local checkout:** `codex/finsage-production` remains at `56a7461`, one commit ahead of its remote; implementation edits remain in its working tree. The same 44 code/doc files were published to the PR through the GitHub API. Do not force-push or assume the checkout branch matches the updated PR head.
+- **Verified locally:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 warnings; `npm run build` succeeded. Playwright passed 8 authenticated routes at 320px, 390px, and 1280px with no overflow, missing headings, or page errors.
+- **Unverified:** Live authenticated Supabase behavior, pending migrations in `Finsagev1`, live OpenRouter/AI responses, current CodeRabbit findings, and production deployment. Playwright used mocked Supabase and AI endpoints.
 
 ## 3. FILES INVOLVED
 
-- `src/contexts/AuthContext.tsx`, `src/hooks/useActivities.ts` — clear React Query data on sign-out and scope activity cache to the current user.
-- `src/hooks/useDebts.ts`, `src/hooks/useGoals.ts`, `src/hooks/useInvestments.ts`, `src/hooks/useDashboardData.ts` — per-user query keys and account-scoped cache invalidation.
-- `src/pages/InvestmentJourney.tsx` — wait for risk profile, persist/reopen research plans, and keep the plans separate from holdings.
-- `src/pages/Calculators.tsx`, `src/pages/DebtAdvisor.tsx`, `src/lib/payoffPlan.ts`, `tests/payoffPlan.test.ts` — projection states, chart series, input handling, and regression coverage.
-- `supabase/migrations/20261212150000_keep_auth_signup_independent_of_client_rpc.sql` — signup trigger activity write no longer calls the caller-bound RPC.
-- `supabase/migrations/20261212151000_reject_nonfinite_debt_amounts.sql` — reject non-finite values on future debt writes while leaving old rows correctable.
-- `README.md` — document Node 22.6+ requirement for the regression command.
-- `handoff.md` — persistent project state and next steps.
+- `src/contexts/AuthContext.tsx`, `src/hooks/useActivities.ts` — clear query cache on sign-out and scope activity cache to the current user.
+- `src/hooks/useDebts.ts`, `src/hooks/useGoals.ts`, `src/hooks/useInvestments.ts`, `src/hooks/useDashboardData.ts` — user-scoped query keys and cache invalidation.
+- `src/pages/InvestmentJourney.tsx` — wait for the risk profile; list, reopen, and save research plans separately from holdings.
+- `src/pages/Calculators.tsx`, `src/pages/DebtAdvisor.tsx`, `src/lib/payoffPlan.ts`, `tests/payoffPlan.test.ts` — debt projection states, chart series, validation, and regression cases.
+- `src/components/AIResponseContent.tsx`, `src/components/investments/InvestmentRecommendations.tsx`, `src/services/ai.ts` — readable AI output and cached/refreshable educational summaries.
+- `supabase/migrations/20261212150000_keep_auth_signup_independent_of_client_rpc.sql` — trusted signup-trigger activity write path.
+- `supabase/migrations/20261212151000_reject_nonfinite_debt_amounts.sql` — reject non-finite values on new debt writes while keeping existing rows correctable.
+- `README.md` — Node 22.6+ requirement for `test:regression`.
+- `handoff.md` — persistent project context and release gate.
 
 ## 4. WHAT CHANGED
 
-- **Implemented locally:** Carried `Retry-After` from provider errors into the HTTP response; fixed per-user query keys and fire-and-forget invalidation; cleared query cache on auth sign-out; added safer signup trigger write path; made saved research plans retrievable and risk-profile-consistent; distinguished interest accrued from interest paid and projection-limit outcomes; fixed calculator result isolation, zero-rate calculation, and composed chart series; kept invalid/zero-balance debts editable; validated and protected async debt saves.
-- **Verified:** `npx tsc --noEmit -p tsconfig.app.json` passed. `npm run test:regression` passed all 6 cases. `npm run lint` passed with 10 warnings and 0 errors. `npm run build` succeeded. Playwright covered 8 authenticated routes at 320px, 390px, and 1280px using mocked Supabase responses.
-- **Review:** CodeRabbit's existing PR #3 findings were checked against local source; corresponding fixes are present locally. The PR has not received these commits yet, so CodeRabbit has not reviewed this current implementation.
-- **Deployment:** No deployment occurred. User requires approval before deployment; PR #3 is not approved.
+- **Implemented and published to PR #3:** Fixed user-scoped caches and sign-out clearing; separated signup trigger writes from caller-bound activity RPC; made saved research plans retrievable and profile-consistent; corrected debt payoff labels, validation, projection limits, and composed chart data; improved calculator result isolation and zero-rate SIP behavior; carried provider `Retry-After` headers; updated mobile/product UI and AI summary formatting; added stock-universe sync and migrations.
+- **Verified:** TypeScript passed; payoff regression tests 6/6; lint passed with 10 warnings and no errors; Vite production build passed; Playwright covered 8 authenticated pages at 320px, 390px, and 1280px using mocked services.
+- **PR state:** Commit `2d8dfb7` updates the PR code; merge commit `b895d05` includes current `main`. Vercel status for `b895d05` is success. No production deployment occurred.
+- **Review:** Existing CodeRabbit findings were checked against source and addressed in the published snapshot. A fresh review and a human approval are still outstanding.
 
 ## 5. WHAT FAILED + WHY
 
-- Initial TypeScript check found `projectionLimitReached` missing from the calculator's initial debt result. Added the field; subsequent type checks passed.
-- First Playwright sweep reported a missing Dashboard heading because it checked 220 ms after navigation. A rerun waited for the heading and passed all 24 route/viewport combinations. Treat the first failure as a test timing issue, not an app defect.
-- Claude Code auth status previously returned `loggedIn: false`; Claude UltraReview was not run. This was replaced by local TypeScript/lint/build/regression/Playwright checks and review of the existing CodeRabbit findings.
-- GitHub PR branch `codex/finsage-copy` and local `codex/finsage-production` diverge. The working changes remain uncommitted, so do not claim PR #3 contains them. Earlier direct `git push` failed because Git Credential Manager could not launch (`NtCreateDirectoryObject(...): 0xC0000022`). No push was retried because that failure condition has not changed.
-- Production build completes but warns about a 769 KB main chunk and Rollup removing misplaced pure annotations in Zod. These are warnings, not build failures.
-- Live database and provider requests were not exercised by Playwright; its API responses were mocked.
+- The first TypeScript run found `projectionLimitReached` missing from the calculator's initial result object. Added it; subsequent type checks passed.
+- The first Playwright run checked the Dashboard after only 220 ms and reported a missing heading. A rerun waited for the heading and passed all route/viewport checks; this was test timing, not an app defect.
+- `claude auth status` returned `loggedIn: false`; Claude audit was not run.
+- Requesting `coderabbitai` as a GitHub reviewer failed with HTTP 422: “Reviews may only be requested from collaborators.” No human reviewer/team could be added without a valid repository collaborator username or team slug.
+- Earlier direct `git push` failed because Git Credential Manager could not launch (`NtCreateDirectoryObject(...): 0xC0000022`). This session updated PR #3 through the connected GitHub API without force-pushing.
+- Vite build succeeds with a 769 KB main chunk warning and dependency comment warnings from Zod. These do not fail the build.
+- Browser verification mocked Supabase and AI. It does not prove live DB or provider behavior.
 
 ## 6. NEXT STEP
 
-1. Inspect the local diff and decide how to transfer the validated working tree onto PR #3's `codex/finsage-copy` branch without losing its history. The current production branch and PR branch diverged; avoid force-pushing.
-2. Publish the fixes to PR #3, update its description with verified checks, and request a fresh CodeRabbit review. A human/team reviewer still needs a real GitHub username or team slug; do not invent one.
-3. Review new CodeRabbit findings, rerun TypeScript, regression, lint, production build, and the authenticated Playwright sweep after any edits.
-4. Apply and verify pending database migrations in `Finsagev1` only after confirming the SQL against that project. Confirm the Vercel preview is Ready.
-5. Deploy only after the current PR has an actual reviewer approval and the required checks pass. Then verify the deployed site and update this handoff with the commit, deployment URL/status, migration result, and any remaining risk.
+1. Check PR #3 for a fresh CodeRabbit review and Vercel preview result on `b895d054b7e9289617f87ab3a4ac69cafa492b1f`.
+2. Resolve any new findings and rerun TypeScript, regression, lint, build, and Playwright.
+3. Obtain a real human reviewer approval. Ask the user for the reviewer's GitHub username or team slug if it is not already available; do not claim the bot is a 10+ year human reviewer.
+4. Verify and apply the pending database migrations in `Finsagev1` only after checking their effects against the live schema.
+5. Deploy only after current PR approval and checks pass. Then verify the deployed site and update this file with the production commit, URL/status, migration result, and any remaining risks.
