@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { ExternalLink, Newspaper, RefreshCw } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
@@ -27,6 +27,7 @@ function readCachedDigest(): MarketDigest | undefined {
 }
 
 const MarketNewsPanel = () => {
+  const queryClient = useQueryClient();
   const cachedDigest = useMemo(readCachedDigest, []);
   const newsQuery = useQuery({
     queryKey: ['market-news'],
@@ -73,6 +74,31 @@ const MarketNewsPanel = () => {
       // Keep the React Query cache usable for this session if storage is unavailable.
     }
   }, [digestQuery.data]);
+
+  useEffect(() => {
+    const digest = digestQuery.data;
+    if (!digest?.summary || digest.cachedAt <= 0) return;
+
+    const expireAt = digest.cachedAt + digestCacheLifetime;
+    const expire = () => {
+      queryClient.setQueryData<MarketDigest | null>(['market-news-digest'], (current) =>
+        current?.cachedAt === digest.cachedAt ? null : current,
+      );
+      try {
+        const stored = JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null;
+        if (stored?.cachedAt === digest.cachedAt) localStorage.removeItem(digestCacheKey);
+      } catch {
+        // The in-memory cache has already expired even if storage is unavailable.
+      }
+    };
+    const remaining = expireAt - Date.now();
+    if (remaining <= 0) {
+      expire();
+      return;
+    }
+    const timeout = window.setTimeout(expire, remaining);
+    return () => window.clearTimeout(timeout);
+  }, [digestQuery.data, queryClient]);
 
   const refresh = async () => {
     await Promise.all([newsQuery.refetch(), digestQuery.refetch()]);

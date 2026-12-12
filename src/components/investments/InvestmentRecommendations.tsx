@@ -52,6 +52,8 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const requestInFlight = useRef(false);
+  const currentCacheKey = useRef(cacheKey);
+  currentCacheKey.current = cacheKey;
   const activeAdvice = cachedAdvice?.key === cacheKey ? cachedAdvice : null;
   const recommendations = activeAdvice?.advice ?? null;
 
@@ -66,7 +68,8 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
     const timeout = window.setTimeout(() => {
       setCachedAdvice((current) => current?.key === activeAdvice.key ? null : current);
       try {
-        localStorage.removeItem(activeAdvice.key);
+        const stored = JSON.parse(localStorage.getItem(activeAdvice.key) ?? 'null') as StoredAdvice | null;
+        if (stored?.savedAt === activeAdvice.savedAt) localStorage.removeItem(activeAdvice.key);
       } catch {
         // Expire the visible notes even when storage cannot be cleared.
       }
@@ -76,6 +79,7 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
 
   const fetchRecommendations = async () => {
     if (requestInFlight.current) return;
+    const requestKey = cacheKey;
     requestInFlight.current = true;
     setErrorMessage(null);
     setIsLoading(true);
@@ -94,11 +98,12 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
       });
       const advice = data?.advice?.trim();
       if (!advice) throw new Error('The AI service returned an empty summary. Please try again.');
+      if (currentCacheKey.current !== requestKey) return;
       const saved = { advice, savedAt: Date.now() };
-      setCachedAdvice({ ...saved, key: cacheKey ?? '' });
-      if (cacheKey) {
+      setCachedAdvice({ ...saved, key: requestKey ?? '' });
+      if (requestKey) {
         try {
-          localStorage.setItem(cacheKey, JSON.stringify(saved));
+          localStorage.setItem(requestKey, JSON.stringify(saved));
         } catch {
           // Keep the summary visible for this session if browser storage is unavailable.
         }

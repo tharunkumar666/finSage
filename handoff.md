@@ -9,12 +9,12 @@
 
 ## 2. CURRENT STATE
 
-- **Deployment:** Not yet deployed. A normal merge of PR branch head `9d2ea78cd2bc4f55df2b472604c5f17d0a443e01` with latest `origin/main` `94c79096c38ad1e80eb501a7bd4926ec150dbe09` is in progress in worktree `C:\Users\Tharu\.codex\worktrees\finsage-release\finSage`. Stage conflict resolutions/follow-up fixes, commit, push to PR branch `codex/finsage-copy`, wait for Vercel, then merge PR #3 to deploy production.
-- **Merge status:** all conflicts reviewed and resolved file-by-file; `MERGE_HEAD` points to `94c79096...`. Keep `main` versions for the updated dashboard/profile/AI rendering and stock migrations; retain PR versions for AI recommendation cache/retry, payoff simulation fixes, config, and payoff regression tests. Follow-up fix changes debt summary to `interestAccrued` and Tailwind plugin import to ESM-compatible syntax.
-- **Checks confirmed on merged tree:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run build` passed. Build warnings include a large JS chunk (~763 KB) and Zod annotation warnings.
+- **Deployment:** Not yet deployed. Merge commit `410918e0180dc15303c7ffe48197e9b709a65cf4` combines PR branch with latest `origin/main` `94c79096c38ad1e80eb501a7bd4926ec150dbe09` in this release worktree. It is pushed to PR #3 branch `codex/finsage-copy`; Vercel preview status was pending at last check. Six fresh CodeRabbit comments were identified and fixes are being prepared before the next push.
+- **Merge status:** conflict files reviewed and resolved file-by-file. Keep `main` versions for dashboard/profile/AI rendering and stock migrations; retain PR versions for AI recommendation cache/retry, payoff simulation fixes, config, and payoff regression tests. Included fixes for debt summary `interestAccrued` and Tailwind plugin ESM import.
+- **Checks confirmed:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run build` passed. Build warnings include a large JS chunk (~763 KB) and Zod annotation warnings. Build needs elevated worktree write access because Vite creates a temporary config file.
 - **Playwright:** local mocked route sweep passed 39 checks at widths 320, 390, and 1280 with no horizontal overflow or JS errors. Login redirect was expected in seeded-auth state. Authenticated `/dashboard` did not load mocked data (zero REST requests, remained on loading state); this appears a harness/auth-seeding gap, so dashboard data behavior is not verified by that sweep. Investigate or report this caveat honestly; do not claim authenticated DB integration was tested.
 - **Supabase:** Live `Finsagev1` (`ersufspjnyabtdswqusb`) has preference migration already applied and RLS verified. `ai-advisor` was redeployed from source commit `9d2ea78...`; no live function invocation verified. Do not replay all migrations blindly. The merged branch also includes stock universe/profile migrations; check whether their live state is already applied before applying any SQL.
-- **Review:** User approved proceeding. CodeRabbit review is stale on an older commit and is not an approval for this merged tree. No independent human review recorded.
+- **Review:** User authorized proceeding with release. CodeRabbit posted six findings on merged head: digest expiry timing, stale AI cache overwrite/deletion, debt form edits during save, publishable-key fallback, and preference upsert conflict/error handling. Fixes are now implemented locally but need validation and a fresh reviewer run after push. The review is COMMENTED, not an approval; no independent human reviewer recorded.
 - **Vercel:** Existing PR head preview was green, but it predates this merge. Recheck preview after pushing merge commit, then production after merging PR. Production alias: `https://fin-sage-olive.vercel.app/`.
 
 ## 3. FILES INVOLVED
@@ -31,8 +31,8 @@
 
 ## 4. WHAT CHANGED
 
-- **Implemented in merge candidate:** reconcile current main homepage/dashboard/profile/report/stock-universe work with PR fixes for AI recommendation caching/retry, validated payoff simulation, test coverage, and Supabase config. Fix type mismatch in DebtAdvisor (`interestPaid` → `interestAccrued`) and remove Tailwind `require()` usage.
-- **Verified:** typecheck, lint (warnings only), production build, payoff regression tests 6/6, local mocked Playwright route sweep at mobile/desktop breakpoints (39 route/viewport checks; zero overflow/JS errors).
+- **Implemented in merge candidate:** reconcile current main homepage/dashboard/profile/report/stock-universe work with PR fixes for AI recommendation caching/retry, validated payoff simulation, test coverage, and Supabase config. Fix type mismatch in DebtAdvisor (`interestPaid` → `interestAccrued`) and remove Tailwind `require()` usage. Follow-up CodeRabbit fixes expire market digests on a timer, protect refreshed notes from stale expiry/results, disable debt edits while saving, fall back from named Supabase keys to singular/anon keys, and upsert theme by `user_id` with error notification.
+- **Verified before latest six comment fixes:** typecheck, lint (warnings only), production build, payoff regression tests 6/6, local mocked Playwright route sweep at mobile/desktop breakpoints (39 route/viewport checks; zero overflow/JS errors). After those fixes, typecheck passed, lint passed with 0 errors and 10 warnings, regression passed 6/6, and production build passed.
 - **Database/function already done:** preferences migration applied and RLS checked; `ai-advisor` function redeployed. No new database operation performed in this merge session.
 - **Not verified:** dashboard data query with authenticated live Supabase; AI edge function invocation; latest merged Vercel preview/production. Deployment remains pending.
 
@@ -48,8 +48,9 @@
 
 ## 6. NEXT STEP
 
-1. Run final check of staged/unstaged state and stage `src/pages/DebtAdvisor.tsx`, `tailwind.config.ts`, and this handoff update. Confirm no unresolved conflicts (`git diff --name-only --diff-filter=U`).
-2. Commit the merge in the release worktree. Push it as a fast-forward to `origin/codex/finsage-copy`; confirm PR #3 head equals the new SHA.
-3. Wait for Vercel preview status and inspect diagnostics if it fails. If green, merge PR #3 (user has authorized deployment) and verify the new `main` SHA has a successful Vercel production deployment; smoke-check the public URL.
-4. Update this file with actual merge/deploy SHAs and statuses, then include that update in production if possible. Report the authenticated-dashboard Playwright limitation clearly.
+1. Commit current six CodeRabbit fixes and handoff changes; push to `codex/finsage-copy` and confirm PR #3 head SHA.
+2. Wait for Vercel preview, inspect diagnostics if it fails, and obtain/inspect a fresh CodeRabbit review for the updated head. Resolve newly reported material findings and rerun typecheck, lint, regression, build, and Playwright.
+3. Verify/apply only the pending stock-universe migration in `Finsagev1` after confirming current schema state; do not replay migrations already applied. Redeploy changed Supabase functions (stock universe sync and `ai-advisor`) from the final source and confirm deployment status.
+4. Merge PR #3 when checks and deployment prerequisites are clear; verify Vercel production success and smoke-check `https://fin-sage-olive.vercel.app/`.
+5. Update this handoff with final SHAs, live migration/function status, Vercel URL/status, and remaining test limitation. The seeded Playwright test did not authenticate dashboard data queries (zero REST calls), so report that precisely.
 
