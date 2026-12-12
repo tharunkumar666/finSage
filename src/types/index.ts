@@ -144,6 +144,5 @@ export interface DashboardData {
   investments: Investment[];
   debts: Debt[];
   goals: FinancialGoal[];
-  activities: ActivityLog[];
 }
 
