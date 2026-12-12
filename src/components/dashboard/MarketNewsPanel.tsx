@@ -175,7 +175,7 @@ const MarketNewsPanel = () => {
           <ul className="divide-y divide-border">
             {newsQuery.data.map((item) => (
               <li key={item.id} className="py-3 first:pt-0 last:pb-0">
-                <a href={item.article_url} target="_blank" rel="noopener noreferrer" className="group flex items-start gap-2 rounded-sm text-sm font-medium leading-5 text-foreground underline-offset-4 transition-colors duration-[var(--dur-micro)] hover:text-primary hover:underline active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <a href={item.article_url} target="_blank" rel="noopener noreferrer" className="group flex items-start gap-2 rounded-sm py-1.5 text-sm font-medium leading-5 text-foreground underline-offset-4 transition-colors duration-[var(--dur-micro)] hover:text-primary hover:underline active:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="min-w-0 break-words">{item.title}</span>
                   <ExternalLink className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
                 </a>

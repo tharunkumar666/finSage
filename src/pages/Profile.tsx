@@ -1,4 +1,5 @@
 
+import { Link } from 'react-router-dom';
 import { useState, useEffect, useCallback } from 'react';
 import { User, Mail, MapPin, Shield, RefreshCw } from 'lucide-react';
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'framer-motion';
@@ -315,7 +316,7 @@ const Profile = () => {
                           <SelectItem value="Conservative">Conservative</SelectItem><SelectItem value="Moderate">Moderate</SelectItem><SelectItem value="Aggressive">Aggressive</SelectItem><SelectItem value="Not Assessed">Not assessed</SelectItem>
                         </SelectContent>
                       </Select>
-                      <p className="min-h-5 text-xs leading-5 text-muted-foreground">Take the <a href="/quiz" className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">risk quiz</a> to review your comfort with risk.</p>
+                      <p className="min-h-5 text-xs leading-5 text-muted-foreground">Take the <Link to="/quiz" className="rounded-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">risk quiz</Link> to review your comfort with risk.</p>
                     </div>
 
                     <div className="border-t border-border pt-5">

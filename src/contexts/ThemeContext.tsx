@@ -25,15 +25,16 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const { user } = useAuth();
   const { toast } = useToast();
 
+  const userId = user?.id;
   useEffect(() => {
     // Load theme from user preferences or localStorage
     const loadTheme = async () => {
-      if (user) {
+      if (userId) {
         try {
           const { data } = await supabase
             .from('user_preferences')
             .select('theme')
-            .eq('user_id', user.id)
+            .eq('user_id', userId)
             .single();
           
           if (data?.theme) {
@@ -55,7 +56,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     loadTheme();
-  }, [user]);
+  }, [userId]);
 
   const setTheme = async (newTheme: 'light' | 'dark') => {
     setThemeState(newTheme);

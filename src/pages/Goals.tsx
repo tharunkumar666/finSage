@@ -9,9 +9,11 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
+import { useCreateGoal, useDeleteGoal, useGoals, useUpdateGoal } from '@/hooks/useGoals';
+import { toast } from '@/hooks/use-toast';
 
 interface Goal {
-  id: number;
+  id: string;
   name: string;
   target: number;
   current: number;
@@ -25,35 +27,24 @@ const fieldClass = 'h-10 tabular-nums focus-visible:ring-2 focus-visible:ring-ri
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const Goals = () => {
-  const [goals, setGoals] = useState<Goal[]>([
-    {
-      id: 1,
-      name: 'Emergency Fund',
-      target: 10000,
-      current: 3500,
-      deadline: '2024-12-31',
-      category: 'Safety',
-      progress: 35
-    },
-    {
-      id: 2,
-      name: 'House Down Payment',
-      target: 50000,
-      current: 12000,
-      deadline: '2026-06-30',
-      category: 'Investment',
-      progress: 24
-    },
-    {
-      id: 3,
-      name: 'Retirement Fund',
-      target: 100000,
-      current: 15420,
-      deadline: '2035-12-31',
-      category: 'Retirement',
-      progress: 15
-    }
-  ]);
+  const { data: goalRows = [], isLoading, isError, refetch, isFetching } = useGoals();
+  const createGoalMutation = useCreateGoal();
+  const updateGoalMutation = useUpdateGoal();
+  const deleteGoalMutation = useDeleteGoal();
+  const goals: Goal[] = goalRows.map((row) => {
+    const target = Number(row.target_amount) || 0;
+    const current = Number(row.current_amount ?? 0);
+    return {
+      id: row.id,
+      name: row.name,
+      target,
+      current,
+      deadline: row.target_date ?? '',
+      category: row.category ?? 'Investment',
+      progress: target > 0 ? Math.round((current / target) * 100) : 0,
+    };
+  });
+  const saveFailed = (error: Error) => toast({ title: 'Goal not saved', description: error.message, variant: 'destructive' });
 
   const [newGoal, setNewGoal] = useState({
     name: '',
@@ -71,15 +62,16 @@ const Goals = () => {
 
   const addGoal = () => {
     if (newGoal.name && newGoal.target > 0) {
-      const progress = newGoal.current > 0 ? (newGoal.current / newGoal.target) * 100 : 0;
-      const goal: Goal = {
-        ...newGoal,
-        id: Date.now(),
-        progress: Math.round(progress)
-      };
-      setGoals([...goals, goal]);
-      setNewGoal({ name: '', target: 0, current: 0, deadline: '', category: 'Investment' });
-      setIsDialogOpen(false);
+      createGoalMutation.mutate(
+        { name: newGoal.name, target_amount: newGoal.target, current_amount: newGoal.current, target_date: newGoal.deadline || undefined, category: newGoal.category },
+        {
+          onSuccess: () => {
+            setNewGoal({ name: '', target: 0, current: 0, deadline: '', category: 'Investment' });
+            setIsDialogOpen(false);
+          },
+          onError: saveFailed,
+        },
+      );
     }
   };
 
@@ -99,19 +91,18 @@ const Goals = () => {
     addGoal();
   };
 
-  const updateGoal = (id: number, updates: Partial<Goal>) => {
-    setGoals(goals.map(goal => {
-      if (goal.id === id) {
-        const updated = { ...goal, ...updates };
-        updated.progress = Math.round((updated.current / updated.target) * 100);
-        return updated;
-      }
-      return goal;
-    }));
+  const updateGoal = (id: string, updates: Partial<Goal>) => {
+    const goal = goals.find((item) => item.id === id);
+    if (!goal) return;
+    const next = { ...goal, ...updates };
+    updateGoalMutation.mutate(
+      { id, name: next.name, target_amount: next.target, current_amount: next.current, target_date: next.deadline || undefined, category: next.category },
+      { onError: saveFailed },
+    );
   };
 
-  const deleteGoal = (id: number) => {
-    setGoals(goals.filter(goal => goal.id !== id));
+  const deleteGoal = (id: string) => {
+    deleteGoalMutation.mutate(id, { onError: (error) => toast({ title: 'Goal not deleted', description: error.message, variant: 'destructive' }) });
   };
 
   const totalGoalsAmount = goals.reduce((sum, goal) => sum + goal.target, 0);
@@ -132,7 +123,6 @@ const Goals = () => {
           <div>
             <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">Financial goals</h1>
             <p className="mt-2 text-sm text-muted-foreground">Track and achieve your financial milestones</p>
-            <p className="mt-1 text-xs text-muted-foreground">Sample goals. Changes stay on this page and are not saved to your account.</p>
           </div>
 
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setNewGoalErrors({}); }}>
@@ -228,7 +218,17 @@ const Goals = () => {
         </div>
 
         <AnimatePresence mode="wait" initial={false}>
-          {goals.length === 0 ? (
+          {isLoading ? (
+            <motion.div key="loading" {...arrive} className="space-y-3" role="status" aria-label="Loading your goals">
+              {[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-xl bg-muted motion-reduce:animate-none" />)}
+            </motion.div>
+          ) : isError ? (
+            <motion.section key="error" {...arrive} role="alert" className="rounded-xl border-l-2 border-destructive bg-secondary px-6 py-8">
+              <h2 className="text-lg font-semibold text-foreground">Your goals could not load</h2>
+              <p className="mt-2 text-sm text-muted-foreground">Check your connection, then try again. Nothing was changed.</p>
+              <Button type="button" variant="outline" className="mt-5" disabled={isFetching} onClick={() => void refetch()}>{isFetching ? 'Retrying…' : 'Try again'}</Button>
+            </motion.section>
+          ) : goals.length === 0 ? (
             <motion.section key="empty" {...arrive} aria-labelledby="goals-empty-title" className="rounded-xl bg-secondary px-6 py-10 sm:px-8">
               <h2 id="goals-empty-title" className="text-lg font-semibold text-foreground">No goals yet</h2>
               <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">A goal with a target and a date shows how far you have come and what is left to save.</p>

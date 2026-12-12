@@ -6,7 +6,7 @@ interface DashboardMetricsProps {
 }
 
 // Signed rupee figure with a true minus sign, so a negative never reads as a hyphen.
-const formatRupees = (value: number) => `${value < 0 ? '−' : ''}₹${Math.abs(value).toLocaleString('en-IN')}`;
+const formatRupees = (value: number) => `${value < 0 ? '−' : ''}₹${Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const formatPercent = (value: number, digits: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toFixed(digits)}%`;
 
 const DashboardMetrics = ({ investments, debts }: DashboardMetricsProps) => {

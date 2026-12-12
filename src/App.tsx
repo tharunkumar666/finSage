@@ -4,7 +4,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Loader2 } from "lucide-react";
@@ -16,6 +16,23 @@ import Register from "./pages/auth/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BottomNav from "./components/layout/BottomNav";
 import CommandPalette from "./components/CommandPalette";
+
+const ROUTE_TITLES: Record<string, string> = {
+  "/auth/login": "Sign in", "/auth/register": "Create account", "/auth/forgot-password": "Reset password", "/auth/reset-password": "Set a new password",
+  "/profile-completion": "Complete your profile", "/quiz": "Risk assessment", "/investment-journey": "Investment journey", "/dashboard": "Your money picture",
+  "/investments": "Investments", "/debt": "Debt payoff", "/calculators": "Calculators", "/history": "Activity history", "/profile": "Profile",
+  "/settings": "Settings", "/premium": "Premium", "/reports": "Reports", "/goals": "Goals", "/about": "About", "/contact": "Contact",
+  "/features": "Features", "/privacy": "Privacy policy", "/terms": "Terms of service", "/help": "Help",
+};
+
+function RouteTitle() {
+  const { pathname } = useLocation();
+  React.useEffect(() => {
+    const page = ROUTE_TITLES[pathname];
+    document.title = page ? `${page} | FinSage` : "FinSage | See the whole picture";
+  }, [pathname]);
+  return null;
+}
 
 // Lazy-loaded pages
 const Index = React.lazy(() => import("./pages/Index"));
@@ -46,7 +63,7 @@ const queryClient = new QueryClient();
 
 const SuspenseFallback = () => (
   <div className="flex min-h-dvh items-center justify-center bg-background">
-    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    <Loader2 className="h-8 w-8 motion-safe:animate-spin text-primary" aria-label="Loading" />
   </div>
 );
 
@@ -59,6 +76,7 @@ const App = () => (
             <Toaster />
             <Sonner />
             <BrowserRouter>
+              <RouteTitle />
               <Suspense fallback={<SuspenseFallback />}>
                 <Routes>
                 <Route path="/" element={<Index />} />

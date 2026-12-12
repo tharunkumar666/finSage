@@ -202,7 +202,7 @@ const ProfileCompletion = () => {
         return;
       }
 
-      await supabase
+      const { error: insertError } = await supabase
         .from('emergency_contacts')
         .insert({
           user_id: user.id,
@@ -212,6 +212,7 @@ const ProfileCompletion = () => {
           email: validationResult.data.email || null,
           is_primary: true
         });
+      if (insertError) throw insertError;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,
@@ -260,7 +261,7 @@ const ProfileCompletion = () => {
         return;
       }
 
-      await supabase
+      const { error: insertError } = await supabase
         .from('bank_accounts')
         .insert({
           user_id: user.id,
@@ -269,6 +270,7 @@ const ProfileCompletion = () => {
           account_number_last_four: validationResult.data.accountNumberLastFour,
           is_primary: true
         });
+      if (insertError) throw insertError;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,

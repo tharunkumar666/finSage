@@ -69,7 +69,7 @@ const Footer = () => {
         {/* Bottom bar */}
         <div className="border-t border-border pt-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-xs text-muted-foreground">© {currentYear} FinSage. Market information is for context, not financial advice.</p>
-          <Link to="/privacy" className="text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">How we handle your data</Link>
+          <Link to="/privacy" className="inline-flex min-h-10 items-center text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">How we handle your data</Link>
         </div>
       </div>
     </footer>
