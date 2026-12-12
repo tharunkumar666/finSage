@@ -7,8 +7,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { supabase } from '@/integrations/supabase/client';
 import { useCreateInvestment } from '@/hooks/useInvestments';
+import { getStockInsights } from '@/services/ai';
 import type { StockInsightsResponse } from '@/types';
 
 const investmentSchema = z.object({
@@ -48,32 +48,13 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     }
     setIsValidatingStock(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast({ title: 'Authentication required', description: 'Please log in to validate stocks', variant: 'destructive' });
-        return;
-      }
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-insights`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ symbol: symbol.toUpperCase(), action: 'price' }),
-        }
-      );
-      if (!response.ok) {
-        const errorData = await response.json();
-        toast({ title: 'Invalid Stock', description: errorData.error || 'Stock symbol not found', variant: 'destructive' });
-        setStockInsights(null);
-        return;
-      }
-      const data = await response.json();
+      const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'price' });
       setStockInsights(data);
       setNewInvestment(prev => ({ ...prev, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
       toast({ title: 'Stock Validated', description: `${data.name} - Current Price: ₹${data.currentPrice.toLocaleString()}` });
     } catch (error) {
       console.error('Error validating stock:', error);
-      toast({ title: 'Error', description: 'Failed to validate stock', variant: 'destructive' });
+      toast({ title: 'Stock lookup failed', description: error instanceof Error ? error.message : 'Please check the symbol and try again.', variant: 'destructive' });
       setStockInsights(null);
     } finally {
       setIsValidatingStock(false);
@@ -83,22 +64,11 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
   const fetchStockInsights = async (symbol: string) => {
     setIsFetchingInsights(true);
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) return;
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/stock-insights`,
-        {
-          method: 'POST',
-          headers: { 'Authorization': `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ symbol: symbol.toUpperCase(), action: 'all', userBudget: newInvestment.shares * newInvestment.currentPrice }),
-        }
-      );
-      if (!response.ok) throw new Error('Failed to fetch insights');
-      const data = await response.json();
+      const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'all', userBudget: newInvestment.shares * newInvestment.currentPrice });
       setStockInsights(data);
     } catch (error) {
       console.error('Error fetching insights:', error);
-      toast({ title: 'Error', description: 'Failed to fetch AI insights', variant: 'destructive' });
+      toast({ title: 'Insights unavailable', description: error instanceof Error ? error.message : 'Please try again later.', variant: 'destructive' });
     } finally {
       setIsFetchingInsights(false);
     }

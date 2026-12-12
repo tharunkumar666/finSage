@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import type { ActivityLog } from '@/types';
 
 async function fetchActivities(limit: number): Promise<ActivityLog[]> {
@@ -14,9 +15,11 @@ async function fetchActivities(limit: number): Promise<ActivityLog[]> {
 }
 
 export function useActivities(limit = 5) {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ['activities', limit],
+    queryKey: ['activities', user?.id, limit],
     queryFn: () => fetchActivities(limit),
     staleTime: 5 * 60 * 1000,
+    enabled: !!user,
   });
 }

@@ -22,10 +22,10 @@ const InvestmentOverview = ({ investments }: InvestmentOverviewProps) => {
               <div>
                 <p className="text-sm text-muted-foreground">Total Portfolio</p>
                 <p className="text-2xl font-bold text-foreground">
-                  ₹{totalValue.toLocaleString()}
+                  ₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
                 <p className={`text-sm ${todayChangePercent >= 0 ? 'text-green-600' : 'text-red-500 dark:text-red-400'}`}>
-                  {todayChangePercent >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString()}
+                  {todayChangePercent >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   ({todayChangePercent >= 0 ? '+' : ''}{todayChangePercent.toFixed(2)}%)
                 </p>
               </div>
@@ -65,7 +65,7 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
                     <div className="flex justify-between items-center">
                       <span className="text-sm font-medium text-muted-foreground">{inv.symbol}</span>
                       <span className="text-sm text-muted-foreground">
-                        {pct.toFixed(1)}% (₹{inv.totalValue.toLocaleString()})
+                        {pct.toFixed(1)}% (₹{inv.totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})
                       </span>
                     </div>
                     <Progress value={pct} className="h-2" />
@@ -93,7 +93,7 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
               <div className="bg-green-50 dark:bg-green-900/30 p-3 rounded-lg">
                 <p className="text-sm text-green-600 dark:text-green-300">Total Gain/Loss</p>
                 <p className={`text-xl font-bold ${totalGainLoss >= 0 ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
-                  {totalGainLoss >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString()}
+                  {totalGainLoss >= 0 ? '+' : ''}₹{totalGainLoss.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </p>
               </div>
               <div className="bg-blue-50 dark:bg-blue-900/30 p-3 rounded-lg">
@@ -110,7 +110,7 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
               </div>
               <div className="bg-orange-50 dark:bg-orange-900/30 p-3 rounded-lg">
                 <p className="text-sm text-orange-600 dark:text-orange-300">Portfolio Value</p>
-                <p className="text-xl font-bold text-orange-700 dark:text-orange-300">₹{totalValue.toLocaleString()}</p>
+                <p className="text-xl font-bold text-orange-700 dark:text-orange-300">₹{totalValue.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
               </div>
             </div>
           </div>

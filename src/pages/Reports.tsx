@@ -50,7 +50,7 @@ const Reports = () => {
       
       <PageTransition>
       <main id="main-content" role="main" className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex justify-between items-center mb-8">
+        <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-3xl font-display font-bold text-foreground mb-2 flex items-center gap-2">
               <BarChart3 className="h-8 w-8 text-purple-600" />
@@ -59,7 +59,7 @@ const Reports = () => {
             <p className="text-muted-foreground">Comprehensive analysis of your financial performance</p>
           </div>
           
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-3 sm:gap-4">
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
               <SelectTrigger className="w-32">
                 <SelectValue />

@@ -95,7 +95,7 @@ export interface UpdateGoalDTO extends Partial<CreateGoalDTO> {
 export interface AIAdvisorRequest {
   query: string;
   context?: {
-    investments?: Investment[];
+    investments?: Array<{ name: string; symbol: string; value: number }>;
     debts?: Debt[];
     goals?: FinancialGoal[];
     riskProfile?: string;
@@ -144,5 +144,4 @@ export interface DashboardData {
   investments: Investment[];
   debts: Debt[];
   goals: FinancialGoal[];
-  activities: ActivityLog[];
 }

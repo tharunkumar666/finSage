@@ -4,10 +4,12 @@ import { useAuth } from '@/contexts/AuthContext';
 import type { CreateDebtDTO, UpdateDebtDTO } from '@/types';
 
 export function useDebts() {
+  const { user } = useAuth();
   return useQuery({
-    queryKey: ['debts'],
+    queryKey: ['debts', user?.id],
     queryFn: fetchDebts,
     staleTime: 5 * 60 * 1000,
+    enabled: Boolean(user),
   });
 }
 
@@ -16,22 +18,24 @@ export function useCreateDebt() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: (dto: CreateDebtDTO) => createDebt(dto, user!.id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['debts'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['debts', user?.id] }); },
   });
 }
 
 export function useUpdateDebt() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
     mutationFn: (dto: UpdateDebtDTO) => updateDebt(dto),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['debts'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['debts', user?.id] }); },
   });
 }
 
 export function useDeleteDebt() {
   const queryClient = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
     mutationFn: (id: string) => deleteDebt(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['debts'] }),
+    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['debts', user?.id] }); },
   });
 }

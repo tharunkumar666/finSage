@@ -12,12 +12,12 @@ export interface PayoffPoint {
   month: number;
   remainingBalance: number;
   totalPaid: number;
-  interestPaid: number;
+  interestAccrued: number;
 }
 
 export interface PayoffDebtResult extends PayoffDebtInput {
   payoffMonth: number | null;
-  interestPaid: number;
+  interestAccrued: number;
 }
 
 export interface PayoffResult {
@@ -28,6 +28,7 @@ export interface PayoffResult {
   totalInterest: number;
   totalMonths: number;
   paidOff: boolean;
+  projectionLimitReached: boolean;
 }
 
 export function calculatePayoffPlan(
@@ -61,7 +62,7 @@ export function calculatePayoffPlan(
   const payoffMonthByDebt = new Map<string, number>();
   const monthlyBudget = activeDebts.reduce((sum, debt) => sum + debt.minimumPayment, 0) + extraPayment;
   const totalDebt = activeDebts.reduce((sum, debt) => sum + debt.balance, 0);
-  const schedule: PayoffPoint[] = [{ month: 0, remainingBalance: totalDebt, totalPaid: 0, interestPaid: 0 }];
+  const schedule: PayoffPoint[] = [{ month: 0, remainingBalance: totalDebt, totalPaid: 0, interestAccrued: 0 }];
   let totalPaid = 0;
   let totalInterest = 0;
   let month = 0;
@@ -110,7 +111,7 @@ export function calculatePayoffPlan(
       month,
       remainingBalance: [...balances.values()].reduce((sum, balance) => sum + balance, 0),
       totalPaid,
-      interestPaid: totalInterest,
+      interestAccrued: totalInterest,
     });
 
     if (monthlyPaid === 0) break;
@@ -120,7 +121,7 @@ export function calculatePayoffPlan(
     debts: priority.map((debt) => ({
       ...debt,
       payoffMonth: payoffMonthByDebt.get(debt.id) ?? null,
-      interestPaid: interestByDebt.get(debt.id) ?? 0,
+      interestAccrued: interestByDebt.get(debt.id) ?? 0,
     })),
     schedule,
     totalDebt,
@@ -128,5 +129,6 @@ export function calculatePayoffPlan(
     totalInterest,
     totalMonths: month,
     paidOff: [...balances.values()].every((balance) => balance <= 0.005),
+    projectionLimitReached: month >= maxMonths && [...balances.values()].some((balance) => balance > 0.005),
   };
 }

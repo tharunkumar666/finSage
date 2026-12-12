@@ -10,10 +10,12 @@ export async function completeWithOpenRouter(
 
   const response = await fetch('https://openrouter.ai/api/v1/chat/completions', {
     method: 'POST',
-    signal: AbortSignal.timeout(30_000),
+    signal: AbortSignal.timeout(45_000),
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://fin-sage-olive.vercel.app',
+      'X-Title': 'FinSage',
     },
     body: JSON.stringify({
       model: 'openrouter/free',
@@ -24,12 +26,17 @@ export async function completeWithOpenRouter(
   });
 
   if (!response.ok) {
-    console.error('OpenRouter request failed:', response.status);
+    const requestId = response.headers.get('x-request-id');
+    console.error('OpenRouter request failed:', response.status, requestId ?? 'no request id');
+    const retryAfter = response.headers.get('retry-after');
     throw {
-      status: response.status === 429 ? 429 : 502,
+      status: response.status === 429 ? 429 : response.status === 401 || response.status === 403 ? 500 : 502,
+      ...(retryAfter ? { retryAfter } : {}),
       message: response.status === 429
-        ? 'AI service rate limit reached. Try again later.'
-        : 'AI service is temporarily unavailable.',
+        ? 'AI service rate limit reached. Try again shortly.'
+        : response.status === 401 || response.status === 403
+          ? 'AI provider rejected its server key. Check the Supabase OPENROUTER_API_KEY secret.'
+          : `AI provider is temporarily unavailable (HTTP ${response.status}). Try again shortly.`,
     };
   }
 

@@ -33,13 +33,22 @@ AI requests use OpenRouter's `openrouter/free` router from server-side Edge Func
 - Stock price history through Yahoo Finance
 - Request validation, authentication, and database-backed rate limits that fail closed
 
+## Profile, dashboard, and AI summary behavior
+
+- The dashboard focuses on portfolio value, net position, debt, holdings, goals, and the market briefing. Recent activity is shown on the Profile page.
+- Profile reads support users without an existing profile row and show a retryable error when the database request fails. Saving uses an upsert keyed by `user_id`.
+- `supabase/migrations/20261212120000_restore_profiles_table.sql` creates/repairs the profile table, enforces one row per user, and applies own-row RLS policies. It has been applied to production project `Finsagev1`; apply it to other environments before deploying the profile repair there.
+- Portfolio learning notes are cached in that user’s browser for up to 24 hours or until manually refreshed. The market digest uses the same 24-hour browser cache and can also be refreshed manually. Browser storage may be unavailable in private/restricted contexts, in which case caching lasts only in the current app session/query cache.
+- AI summaries render headings, emphasis, lists, and Markdown tables as readable responsive content. Tables use semantic table markup on wider screens and labeled row cards on phones. AI output is treated as text; raw HTML is not injected.
+- The holdings chart uses the theme’s primary color, readable value labels, and exact currency values in its tooltip.
+
 ## Not yet implemented
 
 - Premium subscriptions and payment processing: the premium page says Stripe integration is coming soon; there is no Stripe integration in the current source.
 
 ## Run locally
 
-Requirements: Node.js and npm.
+Requirements: Node.js 22.6 or later and npm. The regression command uses Node's `--experimental-strip-types` flag.
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

@@ -5,14 +5,9 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import DashboardSkeleton from '@/components/skeletons/DashboardSkeleton';
 import PageTransition from '@/components/PageTransition';
-import NetWorthCard from '@/components/dashboard/NetWorthCard';
 import PortfolioChart from '@/components/dashboard/PortfolioChart';
 import DashboardMetrics from '@/components/dashboard/DashboardMetrics';
-import DashboardPortfolio from '@/components/dashboard/DashboardPortfolio';
 import DashboardGoals from '@/components/dashboard/DashboardGoals';
-import DashboardQuickActions from '@/components/dashboard/DashboardQuickActions';
-import DashboardActivity from '@/components/dashboard/DashboardActivity';
-import DashboardDebtOverview from '@/components/dashboard/DashboardDebtOverview';
 import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
@@ -26,7 +21,6 @@ const Dashboard = () => {
   const investments = data?.investments ?? [];
   const debts = data?.debts ?? [];
   const goals = data?.goals ?? [];
-  const activities = data?.activities ?? [];
   const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'Investor';
 
   if (isLoading) {
@@ -67,37 +61,22 @@ const Dashboard = () => {
       <Header />
       <PageTransition>
         <main id="main-content" role="main" className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-9 lg:px-8">
-          <div className="mb-7 sm:mb-9">
-            <p className="mb-2 text-sm font-semibold text-primary">Your financial overview</p>
+          <div className="mb-5 sm:mb-6">
             <h1 className="text-balance font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
               Welcome back, {userName}
             </h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-              Review your investments, goals, and repayments to decide what needs your attention next.
-            </p>
+            <p className="mt-1 text-sm text-muted-foreground">Your money picture, at a glance.</p>
           </div>
 
-          <section aria-label="Your balance and next steps" className="mb-6 grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,.85fr)] lg:items-stretch sm:gap-5">
-            <NetWorthCard investments={investments} debts={debts} />
-            <DashboardQuickActions />
-          </section>
+          <DashboardMetrics investments={investments} debts={debts} />
 
-          <DashboardMetrics investments={investments} debts={debts} goals={goals} />
-
-          <div className="grid lg:grid-cols-2 gap-6 mb-8">
-            <DashboardPortfolio investments={investments} />
-            <DashboardGoals goals={goals} />
-          </div>
-
-          <section aria-label="Portfolio and market updates" className="mb-6 grid gap-5 lg:grid-cols-2 sm:gap-6">
-            <PortfolioChart investments={investments} />
+          <section aria-label="Portfolio, goals, and market briefing" className="grid gap-4 sm:gap-5 xl:grid-cols-[minmax(0,1.1fr)_minmax(19rem,.9fr)]">
+            <div className="grid content-start gap-4 sm:gap-5">
+              <PortfolioChart investments={investments} />
+              <DashboardGoals goals={goals} />
+            </div>
             <MarketNewsPanel />
           </section>
-
-          <div className="grid gap-5 lg:grid-cols-2 sm:gap-6">
-            <DashboardActivity activities={activities} />
-            <DashboardDebtOverview debts={debts} />
-          </div>
         </main>
       </PageTransition>
       <Footer />
