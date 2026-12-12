@@ -31,3 +31,4 @@ dist-ssr
 .hallmark/*.log
 .hallmark/*.html
 supabase/.temp/
+graphify-out/
