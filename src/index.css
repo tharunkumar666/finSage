@@ -1,6 +1,10 @@
+/* Hallmark · shape: Conversational FAQ (/), app screen (signed-in) · genre: editorial · theme: brand · redesign: full · draw: 1832f4
+ * paper: oklch(97.6% 0.006 236) · accent: oklch(90.4% 0.165 122) · display: Sora · body: Manrope · hero: Settled · nav: masthead · footer: colophon block · signature: the money map, three parts of one plan meeting in one next step
+ * axes: light/geometric-sans/chromatic-citron · posture: full palette (field navy, signal citron, seal blue, ink) · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H3 E3 S4 R3 V3 · weakest: R, the FAQ answers carry only facts the site already states, so the page stays short rather than padded */
+@import "./tokens.css";
+@import "./base.css" layer(base);
 
-/* hallmark: FinSage homepage redesign · brand: existing mineral, ink, and citron tokens */
-/* critique: replace the oversized dark mockup with a compact connected view and real workspace routes. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -50,10 +54,6 @@
     --gradient-end: 197 57% 43%;
     --gradient-accent: 76 82% 68%;
 
-    --glass-bg: 0 0% 100% / 0.94;
-    --glass-border: 210 17% 86% / 0.8;
-    --glass-shadow: 0 8px 24px 0 hsl(215 38% 17% / 0.06);
-
     --sidebar-background: 204 20% 95%;
     --sidebar-foreground: 215 38% 17%;
     --sidebar-primary: 211 52% 33%;
@@ -101,10 +101,6 @@
     --gradient-end: 211 52% 55%;
     --gradient-accent: 76 82% 68%;
 
-    --glass-bg: 213 35% 13% / 0.96;
-    --glass-border: 212 23% 25% / 0.9;
-    --glass-shadow: 0 12px 28px 0 hsl(215 50% 3% / 0.22);
-
     --sidebar-background: 213 35% 11%;
     --sidebar-foreground: 210 28% 93%;
     --sidebar-primary: 199 70% 68%;
@@ -132,7 +128,7 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Sora', sans-serif;
+    font-family: var(--font-display);
     @apply tracking-tight;
   }
 
@@ -144,16 +140,8 @@
 
 @layer components {
   .auth-backdrop {
-    background-color: #12243a;
-    background-image: radial-gradient(ellipse at 16% 12%, rgb(89 151 193 / 0.3), transparent 44%);
-  }
-
-  .glass-card {
-    background: hsl(var(--glass-bg));
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    border: 1px solid hsl(var(--glass-border));
-    box-shadow: var(--glass-shadow);
+    background-color: var(--color-field);
+    color: var(--color-field-ink);
   }
 
   .gradient-text {
@@ -164,70 +152,16 @@
     background-color: hsl(var(--primary));
   }
 
-  .gradient-border {
-    position: relative;
-    background: hsl(var(--card));
-    border: none;
-  }
-  .gradient-border::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: hsl(var(--primary));
-    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
-  }
-
-  .hover-lift {
-    @apply transition-[transform,box-shadow] duration-200;
-  }
-  .hover-lift:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 20px -12px hsl(var(--foreground) / 0.24);
-  }
-
-  .metric-card {
-    @apply relative overflow-hidden rounded-xl p-6;
-    background: hsl(var(--card));
-    border: 1px solid hsl(var(--border));
-  }
-  .metric-card::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 80px;
-    height: 80px;
-    border-radius: 0 0.75rem 0 80px;
-    opacity: 0.08;
-  }
-
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-
   .animate-pulse-slow {
     animation: pulse-slow 3s ease-in-out infinite;
   }
 
-  .glow {
-    box-shadow: 0 0 20px hsl(var(--primary) / 0.3), 0 0 60px hsl(var(--primary) / 0.1);
-  }
 }
 
 @layer utilities {
   .text-balance {
     text-wrap: balance;
   }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-10px); }
 }
 
 @keyframes pulse-slow {

@@ -24,3 +24,10 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+.hallmark/before/
+.hallmark/shots/
+.hallmark/*.json
+.hallmark/*.txt
+.hallmark/*.log
+.hallmark/*.html
+supabase/.temp/

@@ -1,26 +1,26 @@
 
 import { Link } from 'react-router-dom';
-import { ArrowUpRight, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import Brand from '@/components/Brand';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
 
   const footerLinks = {
-    product: [
+    Product: [
       { name: 'Risk Assessment', href: '/quiz' },
       { name: 'Investments', href: '/investments' },
       { name: 'Calculators', href: '/calculators' },
       { name: 'Debt payoff', href: '/debt' },
       { name: 'Goals', href: '/goals' },
     ],
-    company: [
+    Company: [
       { name: 'About', href: '/about' },
       { name: 'Features', href: '/features' },
       { name: 'Contact', href: '/contact' },
       { name: 'Premium', href: '/premium' },
     ],
-    support: [
+    Support: [
       { name: 'Privacy Policy', href: '/privacy' },
       { name: 'Terms of Service', href: '/terms' },
       { name: 'Help Center', href: '/help' },
@@ -28,11 +28,8 @@ const Footer = () => {
   };
 
   return (
-    <footer role="contentinfo" className="relative overflow-hidden border-t border-border">
-      {/* Subtle gradient overlay */}
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent to-primary/[0.02] pointer-events-none" />
-      
-      <div className="relative max-w-7xl mx-auto px-6 pt-16 pb-8">
+    <footer role="contentinfo" className="border-t border-border bg-secondary/60">
+      <div className="mx-auto max-w-[1440px] px-4 pb-8 pt-16 sm:px-6 lg:px-16">
         <div className="grid md:grid-cols-2 lg:grid-cols-5 gap-12 mb-12">
           {/* Brand */}
           <div className="lg:col-span-2">
@@ -50,18 +47,17 @@ const Footer = () => {
           {/* Links */}
           {Object.entries(footerLinks).map(([title, links]) => (
             <div key={title}>
-              <h3 className="text-sm font-display font-semibold text-foreground mb-4">
+              <h3 className="mb-4 text-sm font-semibold text-foreground">
                 {title}
               </h3>
-              <ul className="space-y-2.5">
+              <ul className="space-y-1">
                 {links.map((link) => (
                   <li key={link.name}>
                     <Link
                       to={link.href}
-                      className="text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 flex items-center group"
+                      className="inline-flex min-h-9 items-center text-sm text-muted-foreground underline-offset-4 transition-colors duration-150 hover:text-foreground hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {link.name}
-                      <ArrowUpRight className="h-3 w-3 ml-1 opacity-0 -translate-y-0.5 translate-x-0.5 group-hover:opacity-100 group-hover:translate-y-0 group-hover:translate-x-0 transition-all duration-200" />
                     </Link>
                   </li>
                 ))}

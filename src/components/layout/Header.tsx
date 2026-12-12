@@ -51,8 +51,8 @@ const Header = () => {
   return (
     <header
       role="banner"
-      className={`sticky top-0 z-50 border-b border-border/70 bg-background/95 backdrop-blur transition-shadow duration-200 ${
-        scrolled ? 'shadow-sm' : 'shadow-none'
+      className={`sticky top-0 z-50 border-b bg-background transition-colors duration-200 ${
+        scrolled ? 'border-border' : 'border-transparent'
       }`}
     >
       <a
@@ -62,7 +62,7 @@ const Header = () => {
         Skip to content
       </a>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-16">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
           <Link to="/" className="group rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label="FinSage home">
@@ -75,18 +75,19 @@ const Header = () => {
               <Link
                 key={item.name}
                 to={item.href}
-                className={`relative px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-200 ${
+                className={`relative inline-flex min-h-10 items-center px-3 text-sm font-medium rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                   isActive(item.href)
-                    ? 'text-primary bg-primary/10'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                    ? 'text-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
                 }`}
                 aria-current={isActive(item.href) ? 'page' : undefined}
               >
                 {item.name}
                 {isActive(item.href) && (
-                  <motion.div
+                  <motion.span
                     layoutId="nav-indicator"
-                    className="absolute bottom-0 left-3 right-3 h-0.5 gradient-bg rounded-full"
+                    className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-primary"
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                   />
                 )}
               </Link>
@@ -165,7 +166,7 @@ const Header = () => {
                     Sign In
                     </Link>
                   </Button>
-                <Button asChild size="sm" className="rounded-xl shadow-md transition-shadow hover:shadow-lg">
+                <Button asChild size="sm" className="rounded-xl">
                   <Link to="/auth/register">
                     Get Started
                   </Link>
@@ -193,10 +194,11 @@ const Header = () => {
         <AnimatePresence>
           {isMobileMenuOpen && (
             <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="md:hidden border-t border-border/50 overflow-hidden"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+              className="md:hidden border-t border-border/50"
             >
               <nav className="flex flex-col space-y-1 py-4" role="navigation" aria-label="Mobile navigation">
                 {(user ? authenticatedItems : navigationItems).map((item) => (
