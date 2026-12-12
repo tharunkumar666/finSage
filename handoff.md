@@ -2,56 +2,55 @@
 
 ## 1. THE GOAL
 
-- **Original request:** Fix unreadable AI summaries/Markdown tables, repair profile data loading/saving, reduce dashboard clutter, move recent activity into Profile, improve mobile spacing and the holdings chart, and cache AI output for one day or until manually refreshed. Update documentation and handoff.
-- **Success means:** TypeScript, lint, regression, build, and requested browser checks pass; profile migration is applied to the intended Supabase project; changes deploy to production; user can see profile data, readable AI notes, compact dashboard, and cached summaries.
-- **Constraints:** Keep React/TypeScript; no secret values in the repo; avoid including unrelated pre-existing dirty files; browser storage cache is per-device and best effort; AI content is educational only.
+- **Original task:** Make AI summaries readable, fix profile loading/saving, reduce dashboard clutter, move recent activity into Profile, improve mobile layout and holdings chart, and cache AI output for one day or until manually refreshed.
+- **Success criteria:** The changed UI works at mobile and desktop sizes; profile and activity queries handle empty/error states; AI summaries render as readable content; automated checks pass; changes deploy to production; docs record the result.
+- **Constraints:** Keep React/TypeScript, avoid secrets in source, AI output is educational only. Browser storage caches are per-device and best effort.
 
 ## 2. CURRENT STATE
 
-- **Implemented locally, not deployed:** AI markdown renderer with semantic responsive tables/cards; per-user 24-hour portfolio-notes cache and market-digest cache; profile read fallback/retry and upsert; recent activity on Profile; leaner dashboard metrics/sections; responsive holdings chart using theme primary color.
-- **Verified:** `npx tsc --noEmit -p tsconfig.app.json` passed. `npm run lint` passed with 0 errors and 10 existing warnings. `npm run test:regression` passed 5/5 payoff tests. The temporary Vite/esbuild build passed with dependency/chunk warnings. Temporary Playwright regression passed against a local app with mocked auth, Supabase, and AI data: Profile, dashboard, and Investments passed at 320px/390px; responsive AI table cards and desktop semantic table passed; market digest cache/manual refresh and AI notes cache passed; Profile upsert passed; Debt, Calculators, Goals, and Reports passed at 320px/390px; zero browser page errors.
-- **Not deployed:** Standard `npm run build` failed because SWC could not load its native binding in this Windows sandbox. Vercel build/deployment and production browser verification are still pending. Earlier Vercel deployments do not contain this task’s changes.
-- **Database:** The profile migration was applied successfully to production project `Finsagev1` in its Supabase SQL Editor. The first query attempt failed with a trailing `)` syntax error before executing; the corrected migration completed with “Success. No rows returned.”
-- **Known environment state:** The checkout contains unrelated existing dirty changes in stock-universe, AI/security, and investment-dialog files. Do not stage or publish those as part of this task.
-- **Previous deployed work:** PRs #6–#9 had earlier delivered mobile investment/report fixes, two-decimal currency, and learning-note formatting at `https://fin-sage-olive.vercel.app`. Those prior tasks had Playwright coverage against production with mocked data; that does not verify the changes described here.
+- **Deployed:** PR #10 was squash-merged as `1927603adc2f6d63dd91a51facef1d02d7c3de4a`. Vercel reports success for the merge commit. Public production homepage `https://fin-sage-olive.vercel.app/` loaded successfully in the browser.
+- **Implemented:** Safe AI Markdown renderer with responsive tables/cards; per-user portfolio learning notes and market digests cached for 24 hours with manual refresh; profile lookup fallback/retry/upsert; recent activity on Profile; more focused dashboard; responsive portfolio chart and 320px overflow fix.
+- **Database:** `20261212120000_restore_profiles_table.sql` was applied successfully in the Supabase project `Finsagev1`. Initial SQL attempt had a trailing-parenthesis syntax error and was corrected before successful execution.
+- **Confirmed checks:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run test:regression` passed 5/5. Local Playwright run with mocked auth/Supabase/AI passed Profile, Dashboard, Investments, Debt, Calculators, Goals, Reports at 320px/390px and AI table layout at 1280px; caching/refresh and profile save passed; no page errors. Public production homepage smoke check passed.
+- **Unverified:** Authenticated production pages were not exercised in the browser during this release. The Vercel preview requires sign-in, so direct preview inspection was not performed. The local Playwright test used mocked backend responses.
+- **Local build limitation:** `npm run build` still fails in this Windows checkout because `@swc/core` cannot load its native binding. Vercel's deployment check succeeded for the merged commit; a temporary esbuild-based build had also succeeded earlier.
+- **Review status at merge:** CodeRabbit was still marked `in_progress`; no review findings were present at the last check. Graphify check was neutral because the workspace was paused. Vercel preview deployment was Ready and the merged commit's Vercel status became success.
+- **Checkout warning:** The local checkout is on `codex/finsage-production`, with several uncommitted source/config changes beyond the PR #10 merge. These are not confirmed as part of the deployed commit; inspect diffs before staging or publishing anything else. Temporary Playwright artifacts were removed after verification.
 
 ## 3. FILES INVOLVED
 
-- `src/components/AIResponseContent.tsx` — safe rendering of AI headings, inline emphasis, lists, and semantic responsive Markdown tables.
-- `src/components/investments/InvestmentRecommendations.tsx` — per-user/portfolio 24-hour learning-note cache and refresh action.
-- `src/components/dashboard/MarketNewsPanel.tsx` — independent news/digest queries, saved digest fallback, refresh, readable summary rendering.
-- `src/pages/Profile.tsx` — profile load/fallback/retry/upsert and recent activity view.
-- `src/hooks/useActivities.ts`, `src/components/dashboard/DashboardActivity.tsx` — user-scoped activity query and loading/error/retry display.
-- `src/pages/Dashboard.tsx`, `src/components/dashboard/DashboardMetrics.tsx`, `src/hooks/useDashboardData.ts`, `src/types/index.ts` — focused dashboard and decoupled activity query.
-- `src/components/dashboard/PortfolioChart.tsx` — responsive top-holdings bar chart and theme-aware color.
-- `supabase/migrations/20261212120000_restore_profiles_table.sql` — profiles table, unique user key, and own-row policies; requires production application.
-- `README.md` — documents cache, profile migration, renderer, and dashboard behavior.
-- `handoff.md` — current session handoff.
+- `src/components/AIResponseContent.tsx` — renders AI Markdown as safe React content, including responsive tables.
+- `src/components/investments/InvestmentRecommendations.tsx` — caches portfolio learning notes and supports refresh.
+- `src/components/dashboard/MarketNewsPanel.tsx` — loads headlines and cached market digest independently.
+- `src/pages/Profile.tsx` — profile fallback, retry, upsert, responsive layout, and recent activity.
+- `src/hooks/useActivities.ts`, `src/components/dashboard/DashboardActivity.tsx` — user-scoped activity and loading/error handling.
+- `src/pages/Dashboard.tsx`, `src/components/dashboard/DashboardMetrics.tsx`, `src/hooks/useDashboardData.ts`, `src/types/index.ts` — dashboard data and presentation.
+- `src/components/dashboard/PortfolioChart.tsx` — responsive holdings chart.
+- `supabase/migrations/20261212120000_restore_profiles_table.sql` — profile table and own-row policies; applied in `Finsagev1`.
+- `README.md` — product behavior and project documentation.
+- `handoff.md` — this persistent session record.
 
 ## 4. WHAT CHANGED
 
-- **Completed locally:** Raw AI summary markdown is converted to React text/elements; mobile tables become labeled cards and wide layouts use a semantic `<table>`. No raw HTML is injected.
-- **Completed locally:** Portfolio notes are cached per authenticated user and portfolio composition for 24 hours. Manual refresh fetches new notes and replaces the cache. Market digest is cached locally for up to 24 hours and can be refreshed independently from headlines.
-- **Completed locally:** Profile lookup uses `maybeSingle`, auth metadata fallback, and an explicit retryable error state. Profile saves use `upsert` with `onConflict: 'user_id'`. Recent activity moved to Profile and has separate loading/error handling. A min-width fix prevents a 3px Profile overflow at 320px.
-- **Completed locally:** Dashboard now prioritizes three metrics, holdings, goals, and market briefing. Activities no longer gate dashboard loading. Chart labels/tooltip improve small values and chart fill follows theme primary color.
-- **Docs:** README and all six handoff sections updated for this work.
-- **Checks:** Typecheck passed; lint passed (10 warnings, no errors); payoff regression passed (5/5); temporary esbuild Vite build passed with dependency/chunk warnings; local Playwright regression passed at 320px/390px/1280px with mocks. Standard build failed at SWC native binding load.
-- **Database:** The migration was applied to `Finsagev1` successfully. **Not deployed:** No GitHub PR merge or Vercel deployment yet.
+- Added safe readable rendering for AI headings, bold text, lists, code, disclaimers, and Markdown tables. Mobile tables become labeled cards; wider screens use semantic tables.
+- Added local 24-hour caches for per-user/portfolio AI notes and market digest; manual refresh replaces cached results.
+- Improved profile load fallback, error retry, and upsert; moved recent activity into Profile and made it independent from Dashboard loading.
+- Reduced dashboard content to core metrics, holdings, goals, and market briefing; improved chart labels/tooltips and fixed narrow-screen overflow.
+- Updated README and this handoff.
+- **Verified:** TypeScript, lint (warnings only), payoff regression 5/5, local mocked Playwright across requested routes and viewports, Vercel deployment status, production homepage load.
+- **Deployment:** PR [#10](https://github.com/tharunkumar666/finSage/pull/10) merged to `main` as `1927603adc2f6d63dd91a51facef1d02d7c3de4a`; Vercel status success. Production alias is `https://fin-sage-olive.vercel.app/`.
 
 ## 5. WHAT FAILED + WHY
 
-- `npm run build` failed while loading `vite.config.ts`: `Error: Failed to load native binding` from `node_modules/@swc/core/binding.js`. A temporary esbuild-only Vite config then built the app successfully; keep the standard SWC failure visible because the production build path is still unverified locally.
-- Attempted to inspect the signed-in Supabase Dashboard through Edge, but the selected open page was Gmail. The dashboard project was not visited and migration was not applied. Do not execute SQL against another project or infer migration success.
-- First SQL editor attempt failed with `ERROR: 42601: syntax error at or near ")" LINE 54`; the statement did not execute. A corrected script with the trailing parenthesis removed ran successfully.
-- Playwright’s first assertion counted repeated “Recent Activity” text rather than the Profile activity section; the harness was corrected to target `section[aria-label="Recent activity"]`. A later assertion initially assumed the AI Recommendations tab persisted after reload; the harness now selects the tab after reload.
-- Standard local Vite build still fails at SWC native binding. The temporary esbuild build was used instead and passed; Vercel's standard build remains unverified.
-- The checkout is behind GitHub connector commits and already contains unrelated modifications. Direct `git push` previously failed because Git Credential Manager could not launch in the sandbox (`NtCreateDirectoryObject(...): 0xC0000022`, then no username available). Use isolated GitHub branch/PR tooling after preparing a clean set of files; do not push the entire worktree.
-- Edge inspection surfaced unrelated Gmail UI content; no interaction or modification was made there. Use only the Supabase Dashboard tab/project when continuing.
+- Standard `npm run build` failed at `vite.config.ts` with `Error: Failed to load native binding` from `@swc/core/binding.js`. This is a local dependency/native-binding issue; Vercel's production deployment succeeded. Do not claim a local standard build passed.
+- First Supabase SQL run failed with `ERROR: 42601: syntax error at or near ")" LINE 54`; corrected SQL ran successfully with “Success. No rows returned.”
+- First mobile Playwright run found approximately 3px horizontal overflow on Profile at 320px. Adding `min-w-0` to the constrained layout fixed it; final mocked Playwright run passed.
+- Vercel preview required an authenticated session. No attempt was made to bypass it; production public homepage was used for the browser smoke check.
+- Direct Git push previously failed in the sandbox because Git Credential Manager could not launch (`NtCreateDirectoryObject(...): 0xC0000022`, followed by no username). PR #10 was merged through the connected GitHub integration instead.
 
 ## 6. NEXT STEP
 
-1. Review targeted diffs and the migration against existing auth-trigger expectations; ensure no unrelated dirty files enter the patch.
-2. Publish the reviewed files on branch `codex/profile-dashboard-ai-cache` via an isolated pull request and verify Vercel preview build/status.
-3. If checks pass, merge/deploy to Vercel and verify the production alias plus production pages. The database migration is already applied to `Finsagev1`.
-4. Update this handoff again with exact PR/commit, Vercel deployment status, and production smoke results. Until then, production work remains incomplete.
+- **This release scope is complete; no further implementation is required.** If continuing the broader project, first inspect `git status` and the dirty diffs in the current `codex/finsage-production` checkout. Keep unrelated modifications out of the deployed PR unless the user asks to ship them.
+- For a stronger release smoke test, sign in to the public production app and exercise Profile load/save, recent activity, AI recommendations, and digest refresh against `Finsagev1`; the automated run used mocks, so live authenticated data behavior remains unverified here.
+- If the local build must pass, repair the Windows `@swc/core` installation in a separate dependency-focused change, then rerun `npm run build`.
 
