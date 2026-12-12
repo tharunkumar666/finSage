@@ -2,55 +2,55 @@
 
 ## 1. THE GOAL
 
-- **Original task:** Make AI summaries readable, fix profile loading/saving, reduce dashboard clutter, move recent activity into Profile, improve mobile layout and holdings chart, and cache AI output for one day or until manually refreshed.
-- **Success criteria:** The changed UI works at mobile and desktop sizes; profile and activity queries handle empty/error states; AI summaries render as readable content; automated checks pass; changes deploy to production; docs record the result.
-- **Constraints:** Keep React/TypeScript, avoid secrets in source, AI output is educational only. Browser storage caches are per-device and best effort.
+- **Current release:** Incorporate the latest PR #3 work with current `main`, preserve the improvements from both branches, verify, and deploy the user-approved changes.
+- **Product context:** Improve readable AI summaries and their cache/retry flow, profile persistence/activity, dashboard focus, mobile layouts/charts, stock universe and AI function behavior, debt payoff validation, and docs.
+- **Success:** merged code passes typecheck, lint, build, regression, and browser checks; Supabase migrations/function are in the right state; Vercel production runs the merged code.
+- **Constraints:** React/TypeScript; do not expose credentials; AI output is educational only. User explicitly authorized proceeding with deployment after checks.
 
 ## 2. CURRENT STATE
 
-- **Deployed:** PR #10 was squash-merged as `1927603adc2f6d63dd91a51facef1d02d7c3de4a`. Vercel reports success for the merge commit. Public production homepage `https://fin-sage-olive.vercel.app/` loaded successfully in the browser.
-- **Implemented:** Safe AI Markdown renderer with responsive tables/cards; per-user portfolio learning notes and market digests cached for 24 hours with manual refresh; profile lookup fallback/retry/upsert; recent activity on Profile; more focused dashboard; responsive portfolio chart and 320px overflow fix.
-- **Database:** `20261212120000_restore_profiles_table.sql` was applied successfully in the Supabase project `Finsagev1`. Initial SQL attempt had a trailing-parenthesis syntax error and was corrected before successful execution.
-- **Confirmed checks:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run test:regression` passed 5/5. Local Playwright run with mocked auth/Supabase/AI passed Profile, Dashboard, Investments, Debt, Calculators, Goals, Reports at 320px/390px and AI table layout at 1280px; caching/refresh and profile save passed; no page errors. Public production homepage smoke check passed.
-- **Unverified:** Authenticated production pages were not exercised in the browser during this release. The Vercel preview requires sign-in, so direct preview inspection was not performed. The local Playwright test used mocked backend responses.
-- **Local build limitation:** `npm run build` still fails in this Windows checkout because `@swc/core` cannot load its native binding. Vercel's deployment check succeeded for the merged commit; a temporary esbuild-based build had also succeeded earlier.
-- **Review status at merge:** CodeRabbit was still marked `in_progress`; no review findings were present at the last check. Graphify check was neutral because the workspace was paused. Vercel preview deployment was Ready and the merged commit's Vercel status became success.
-- **Checkout warning:** The local checkout is on `codex/finsage-production`, with several uncommitted source/config changes beyond the PR #10 merge. These are not confirmed as part of the deployed commit; inspect diffs before staging or publishing anything else. Temporary Playwright artifacts were removed after verification.
+- **Deployment:** Not yet deployed. Merge commit `410918e0180dc15303c7ffe48197e9b709a65cf4` combines PR branch with latest `origin/main` `94c79096c38ad1e80eb501a7bd4926ec150dbe09`. Six fresh CodeRabbit findings were fixed in `eb3745f747b076c90b8bae6651b530f5cfa5c34b`; Vercel preview for that commit succeeded. Further profile/signup/stock-universe fixes are now implemented locally and pass checks; commit/push them and wait for the refreshed preview before promotion.
+- **Merge status:** conflict files reviewed and resolved file-by-file. Keep `main` versions for dashboard/profile/AI rendering and stock migrations; retain PR versions for AI recommendation cache/retry, payoff simulation fixes, config, and payoff regression tests. Included fixes for debt summary `interestAccrued` and Tailwind plugin ESM import.
+- **Checks confirmed on `eb3745f` and current local edits:** `npx tsc --noEmit -p tsconfig.app.json` passed; `npm run test:regression` passed 6/6; `npm run lint` passed with 0 errors and 10 existing warnings; `npm run build` passed. Vercel preview succeeded for `eb3745f`; no preview yet for the newest local edits. Build warnings include a large JS chunk (~763 KB) and Zod annotation warnings. Build needs elevated worktree write access because Vite creates a temporary config file.
+- **Playwright:** local mocked route sweep passed 39 checks at widths 320, 390, and 1280 with no horizontal overflow or JS errors. Login redirect was expected in seeded-auth state. Authenticated `/dashboard` did not load mocked data (zero REST requests, remained on loading state); this appears a harness/auth-seeding gap, so dashboard data behavior is not verified by that sweep. Investigate or report this caveat honestly; do not claim authenticated DB integration was tested.
+- **Supabase:** Live `Finsagev1` (`ersufspjnyabtdswqusb`) has preference migration already applied and RLS verified. `ai-advisor` was redeployed from source commit `9d2ea78...`; no live function invocation verified. Do not replay all migrations blindly. The merged branch also includes stock universe/profile migrations; check whether their live state is already applied before applying any SQL.
+- **Review:** User authorized proceeding with release. CodeRabbit's six findings on merged head were fixed and pushed: digest expiry timing, stale AI cache overwrite/deletion, debt form edits during save, publishable-key fallback, and preference upsert conflict/error handling. Older still-valid findings are also fixed locally: stock sync `service_role` grants and listing reconciliation, signup trigger no longer calls the JWT-bound activity RPC, profile-completion upsert conflict/error handling, profile edits guarded during save/read failure, and saved-plan reopening waits for profile loading. The existing review is COMMENTED, not an approval; no independent human reviewer recorded. Request/inspect a new review after next push.
+- **Vercel:** Existing PR head preview was green, but it predates this merge. Recheck preview after pushing merge commit, then production after merging PR. Production alias: `https://fin-sage-olive.vercel.app/`.
 
 ## 3. FILES INVOLVED
 
-- `src/components/AIResponseContent.tsx` — renders AI Markdown as safe React content, including responsive tables.
-- `src/components/investments/InvestmentRecommendations.tsx` — caches portfolio learning notes and supports refresh.
-- `src/components/dashboard/MarketNewsPanel.tsx` — loads headlines and cached market digest independently.
-- `src/pages/Profile.tsx` — profile fallback, retry, upsert, responsive layout, and recent activity.
-- `src/hooks/useActivities.ts`, `src/components/dashboard/DashboardActivity.tsx` — user-scoped activity and loading/error handling.
-- `src/pages/Dashboard.tsx`, `src/components/dashboard/DashboardMetrics.tsx`, `src/hooks/useDashboardData.ts`, `src/types/index.ts` — dashboard data and presentation.
-- `src/components/dashboard/PortfolioChart.tsx` — responsive holdings chart.
-- `supabase/migrations/20261212120000_restore_profiles_table.sql` — profile table and own-row policies; applied in `Finsagev1`.
-- `README.md` — product behavior and project documentation.
-- `handoff.md` — this persistent session record.
+- `src/components/AIResponseContent.tsx` — safe readable AI Markdown and table rendering.
+- `src/components/investments/InvestmentRecommendations.tsx` — PR version has 24-hour cache, retry/error state, dedupe, and allocation context.
+- `src/components/dashboard/{DashboardActivity,DashboardMetrics,MarketNewsPanel,PortfolioChart}.tsx` and `src/pages/Dashboard.tsx` — dashboard activity, market panel, metrics, chart, focused dashboard.
+- `src/pages/{Profile,Investments,DebtAdvisor,Index}.tsx`, `src/components/investments/{AddInvestmentDialog,InvestmentHoldings,InvestmentOverview}.tsx` — profile, stock/portfolio, landing page, and payoff flow.
+- `src/hooks/{useActivities,useDashboardData}.ts`, `src/services/ai.ts`, `src/types/index.ts` — data access and AI contracts.
+- `src/lib/payoffPlan.ts` and regression tests — validated debt projection behavior; PR fixes should remain.
+- `tailwind.config.ts` — ESM plugin import needed for lint/build.
+- `supabase/functions/{_shared/cors.ts,ai-advisor/index.ts,stock-universe-sync/index.ts}`, `supabase/migrations/*`, `supabase/cron/stock-universe.sql` — function and database changes.
+- `README.md`, `handoff.md` — product/deployment docs and session transfer record.
 
 ## 4. WHAT CHANGED
 
-- Added safe readable rendering for AI headings, bold text, lists, code, disclaimers, and Markdown tables. Mobile tables become labeled cards; wider screens use semantic tables.
-- Added local 24-hour caches for per-user/portfolio AI notes and market digest; manual refresh replaces cached results.
-- Improved profile load fallback, error retry, and upsert; moved recent activity into Profile and made it independent from Dashboard loading.
-- Reduced dashboard content to core metrics, holdings, goals, and market briefing; improved chart labels/tooltips and fixed narrow-screen overflow.
-- Updated README and this handoff.
-- **Verified:** TypeScript, lint (warnings only), payoff regression 5/5, local mocked Playwright across requested routes and viewports, Vercel deployment status, production homepage load.
-- **Deployment:** PR [#10](https://github.com/tharunkumar666/finSage/pull/10) merged to `main` as `1927603adc2f6d63dd91a51facef1d02d7c3de4a`; Vercel status success. Production alias is `https://fin-sage-olive.vercel.app/`.
+- **Implemented in merge candidate:** reconcile current main homepage/dashboard/profile/report/stock-universe work with PR fixes for AI recommendation caching/retry, validated payoff simulation, test coverage, and Supabase config. Fix type mismatch in DebtAdvisor (`interestPaid` → `interestAccrued`) and remove Tailwind `require()` usage. Follow-up review fixes expire market digests on a timer, protect refreshed notes from stale expiry/results, disable debt edits while saving, fall back from named Supabase keys to singular/anon keys, and upsert theme by `user_id` with error notification. Latest uncommitted fixes include scoped stock sync worker grants plus stale-listing deactivation RPC/migration, safer signup trigger, profile-completion conflict handling, profile save guards, and plan reopen gating.
+- **Verified:** Mocked Playwright route sweep passed 39 route/viewport checks across 320, 390, and 1280 widths (zero overflow/JS errors); authenticated Dashboard data remained unverified as noted below. Current local edits pass typecheck, lint with 0 errors/10 warnings, regression 6/6, and production build. Latest Playwright sweep was not rerun after cache/form changes.
+- **Database/function already done:** preferences migration applied and RLS checked; `ai-advisor` function redeployed. No new database operation performed in this merge session.
+- **Not verified:** dashboard data query with authenticated live Supabase; AI edge function invocation; latest merged Vercel preview/production. Deployment remains pending.
 
 ## 5. WHAT FAILED + WHY
 
-- Standard `npm run build` failed at `vite.config.ts` with `Error: Failed to load native binding` from `@swc/core/binding.js`. This is a local dependency/native-binding issue; Vercel's production deployment succeeded. Do not claim a local standard build passed.
-- First Supabase SQL run failed with `ERROR: 42601: syntax error at or near ")" LINE 54`; corrected SQL ran successfully with “Success. No rows returned.”
-- First mobile Playwright run found approximately 3px horizontal overflow on Profile at 320px. Adding `min-w-0` to the constrained layout fixed it; final mocked Playwright run passed.
-- Vercel preview required an authenticated session. No attempt was made to bypass it; production public homepage was used for the browser smoke check.
-- Direct Git push previously failed in the sandbox because Git Credential Manager could not launch (`NtCreateDirectoryObject(...): 0xC0000022`, followed by no username). PR #10 was merged through the connected GitHub integration instead.
+- GitHub API rejected a direct merge attempt with HTTP 405 due to conflicts. A regular local merge is in progress and was resolved file-by-file; do not retry API merge until pushing the conflict-resolved commit.
+- Blanket `git merge -X ours` was rejected by auto-review; do not retry. It was unnecessary; manual conflict resolution retained reviewed content from both sides.
+- Initial merged `DebtAdvisor.tsx` referenced absent `interestPaid`; corrected to `interestAccrued`, which is the payoff calculation field.
+- Merged `tailwind.config.ts` used CommonJS `require()` and failed lint. Replaced with an ESM import, then lint passed.
+- Playwright browser route sweep's seeded session did not activate dashboard queries; zero REST calls and loading UI remained. This is a test harness limitation or unresolved auth setup, not confirmed product root cause. Authenticated DB path remains unverified.
+- `npm ci --prefer-offline` warned Node `v22.12.0` is below one dependency's `^22.13.0` engine requirement and reported 6 audit findings (4 moderate, 2 high). Do not run automatic audit fixes as part of deployment.
+- Previous direct push attempt in another checkout failed because Git Credential Manager could not create a Windows object (`NtCreateDirectoryObject(...): 0xC0000022`). For this release, use connected GitHub APIs if configured or retry carefully in authorized environment; do not claim push succeeded until remote head confirms it.
 
 ## 6. NEXT STEP
 
-- **This release scope is complete; no further implementation is required.** If continuing the broader project, first inspect `git status` and the dirty diffs in the current `codex/finsage-production` checkout. Keep unrelated modifications out of the deployed PR unless the user asks to ship them.
-- For a stronger release smoke test, sign in to the public production app and exercise Profile load/save, recent activity, AI recommendations, and digest refresh against `Finsagev1`; the automated run used mocks, so live authenticated data behavior remains unverified here.
-- If the local build must pass, repair the Windows `@swc/core` installation in a separate dependency-focused change, then rerun `npm run build`.
+1. Commit latest local review fixes and handoff update, push to `codex/finsage-copy`, and confirm PR #3 head SHA.
+2. Wait for Vercel preview and fresh CodeRabbit results. Resolve any material findings; run TypeScript, lint, regression, production build, and mobile/desktop Playwright again.
+3. Use signed-in Supabase Dashboard to inspect the live schema. Apply only unapplied migrations to `Finsagev1`; in particular ensure stock-universe grants/reconciliation migration is applied. Deploy `stock-universe-sync` and `ai-advisor` from the final source and verify status.
+4. Merge PR #3 after checks and migration/function deployment are clear; confirm Vercel production success and smoke-check `https://fin-sage-olive.vercel.app/`.
+5. Update this handoff with merge/deploy SHAs, actual database/function status, Vercel result, and test limits. Seeded Playwright did not authenticate dashboard data queries (zero REST calls), so do not claim live authenticated DB verification.
 

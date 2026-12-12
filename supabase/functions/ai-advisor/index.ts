@@ -68,7 +68,7 @@ ${contextString}`;
     const advice = await completeWithOpenRouter([
           { role: 'system', content: systemPrompt },
           { role: 'user', content: query },
-        ], 700, 0.4);
+        ], 420, 0.3);
 
     return new Response(
       JSON.stringify({ advice }),
@@ -80,4 +80,3 @@ ${contextString}`;
     return handleEdgeFunctionError(error, corsHeaders);
   }
 });
-

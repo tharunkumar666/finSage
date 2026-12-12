@@ -8,9 +8,12 @@ export async function authenticateRequest(req: Request) {
 
   const url = Deno.env.get('SUPABASE_URL');
   const publishableKeys = Deno.env.get('SUPABASE_PUBLISHABLE_KEYS');
-  const publishableKey = publishableKeys
+  const defaultPublishableKey = publishableKeys
     ? JSON.parse(publishableKeys).default
-    : Deno.env.get('SUPABASE_PUBLISHABLE_KEY') || Deno.env.get('SUPABASE_ANON_KEY');
+    : undefined;
+  const publishableKey = defaultPublishableKey
+    || Deno.env.get('SUPABASE_PUBLISHABLE_KEY')
+    || Deno.env.get('SUPABASE_ANON_KEY');
 
   if (!url || !publishableKey) {
     throw { status: 500, message: 'Supabase function environment is missing its publishable key' };

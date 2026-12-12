@@ -19,6 +19,12 @@ export function handleEdgeFunctionError(
   const message = typeof error === 'object' && error !== null && 'message' in error
     ? (error as { message: string }).message
     : 'An unexpected error occurred';
+  const retryAfter = typeof error === 'object' && error !== null && 'retryAfter' in error
+    ? (error as { retryAfter?: string | number }).retryAfter
+    : undefined;
 
-  return errorResponse(status, message, corsHeaders);
+  return errorResponse(status, message, {
+    ...corsHeaders,
+    ...(retryAfter ? { 'Retry-After': String(retryAfter) } : {}),
+  });
 }

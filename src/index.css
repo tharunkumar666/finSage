@@ -1,4 +1,6 @@
 
+/* hallmark: FinSage homepage redesign · brand: existing mineral, ink, and citron tokens */
+/* critique: replace the oversized dark mockup with a compact connected view and real workspace routes. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -117,6 +119,11 @@
 @layer base {
   * {
     @apply border-border;
+  }
+
+  html,
+  body {
+    overflow-x: clip;
   }
 
   body {

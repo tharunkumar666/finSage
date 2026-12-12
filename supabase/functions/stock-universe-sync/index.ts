@@ -115,6 +115,14 @@ serve(async (req) => {
         return response(500, { error: `Unable to save ${exchange} stock listings` });
       }
     }
+    const { error: reconcileError } = await supabase.rpc('deactivate_missing_market_stocks', {
+      p_exchange: exchange,
+      p_symbols: rows.map((stock) => stock.symbol),
+    });
+    if (reconcileError) {
+      console.error(`${exchange} stock listing reconciliation failed`, reconcileError.message);
+      return response(500, { error: `Unable to reconcile ${exchange} stock listings` });
+    }
     const { error: runError } = await supabase.from('market_stock_sync_runs').insert({ source: exchange, records_upserted: rows.length });
     if (runError) console.error(`${exchange} sync audit write failed`, runError.message);
     counts[exchange] = rows.length;

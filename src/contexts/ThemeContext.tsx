@@ -2,6 +2,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { useAuth } from './AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
 
 interface ThemeContextType {
   theme: 'light' | 'dark';
@@ -22,6 +23,7 @@ export const useTheme = () => {
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [theme, setThemeState] = useState<'light' | 'dark'>('light');
   const { user } = useAuth();
+  const { toast } = useToast();
 
   useEffect(() => {
     // Load theme from user preferences or localStorage
@@ -61,16 +63,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     
     if (user) {
       try {
-        await supabase
+        const { error } = await supabase
           .from('user_preferences')
           .upsert({
             user_id: user.id,
             theme: newTheme
-          });
+          }, { onConflict: 'user_id' });
+        if (error) throw error;
       } catch (error) {
         if (import.meta.env.DEV) {
           console.error('Error saving theme:', error);
         }
+        toast({ title: 'Theme could not be saved', description: 'Your current view is updated, but this preference may not persist after reloading.', variant: 'destructive' });
       }
     } else {
       localStorage.setItem('theme', newTheme);

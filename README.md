@@ -48,7 +48,7 @@ AI requests use OpenRouter's `openrouter/free` router from server-side Edge Func
 
 ## Run locally
 
-Requirements: Node.js and npm.
+Requirements: Node.js 22.6 or later and npm. The regression command uses Node's `--experimental-strip-types` flag.
 
 1. Install dependencies with `npm install`.
 2. Copy `.env.example` to `.env` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.

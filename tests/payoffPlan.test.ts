@@ -36,8 +36,19 @@ test('reports an unpayable schedule instead of claiming debt was cleared', () =>
     { id: 'unpaid', name: 'Unpaid', balance: 1000, interestRate: 12, minimumPayment: 0 },
   ], 0, 'snowball');
   assert.equal(result.paidOff, false);
+  assert.equal(result.projectionLimitReached, false);
   assert.equal(result.totalMonths, 1);
   assert.equal(result.schedule.at(-1)?.remainingBalance, 1010);
+  assert.equal(result.totalInterest, result.schedule.at(-1)?.interestAccrued);
+});
+
+test('marks a schedule that stops at its projection limit as partial', () => {
+  const result = calculatePayoffPlan([
+    { id: 'partial', name: 'Partial', balance: 1000, interestRate: 12, minimumPayment: 10 },
+  ], 0, 'avalanche', 1);
+  assert.equal(result.paidOff, false);
+  assert.equal(result.projectionLimitReached, true);
+  assert.equal(result.totalMonths, 1);
 });
 
 test('rejects invalid financial inputs', () => {

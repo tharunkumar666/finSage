@@ -14,4 +14,3 @@ verify_jwt = false
 
 [functions.stock-universe-sync]
 verify_jwt = false
-
