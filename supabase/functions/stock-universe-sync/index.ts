@@ -13,6 +13,9 @@ type StockRow = {
   updated_at: string;
 };
 
+// Deactivating omitted symbols is only safe when an exchange returned a complete list.
+const MIN_ROWS_FOR_RECONCILE: Record<'NSE' | 'BSE', number> = { NSE: 1000, BSE: 1000 };
+
 const response = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
 
@@ -114,6 +117,12 @@ serve(async (req) => {
         console.error(`${exchange} stock listing upsert failed`, error.message);
         return response(500, { error: `Unable to save ${exchange} stock listings` });
       }
+    }
+    if (rows.length < MIN_ROWS_FOR_RECONCILE[exchange]) {
+      console.error(`${exchange} returned ${rows.length} rows; skipping reconciliation to keep existing listings active`);
+      sourceFailures.push(exchange);
+      counts[exchange] = rows.length;
+      continue;
     }
     const { error: reconcileError } = await supabase.rpc('deactivate_missing_market_stocks', {
       p_exchange: exchange,

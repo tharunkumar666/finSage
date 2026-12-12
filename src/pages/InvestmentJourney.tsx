@@ -58,7 +58,7 @@ const InvestmentJourney = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [generatedRiskProfile, setGeneratedRiskProfile] = useState<string | null>(null);
 
-  const { data: savedPlans = [] } = useQuery({
+  const { data: savedPlans = [], isError: savedPlansFailed, refetch: refetchSavedPlans, isFetching: savedPlansFetching } = useQuery({
     queryKey: ['investment-plans', user?.id],
     enabled: Boolean(user),
     queryFn: async () => {
@@ -348,8 +348,15 @@ const InvestmentJourney = () => {
           </p>
         </div>
 
+        {savedPlansFailed && savedPlans.length === 0 && <Card className="mb-6">
+          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">Saved research plans could not be loaded.</p>
+            <Button type="button" variant="outline" disabled={savedPlansFetching} onClick={() => refetchSavedPlans()}>Retry</Button>
+          </CardContent>
+        </Card>}
+
         {savedPlans.length > 0 && <Card className="mb-6">
-          <CardHeader><CardTitle className="flex items-center gap-2"><FolderOpen className="h-5 w-5 text-primary" />Saved research plans</CardTitle><CardDescription>Reopen a plan to review or update its saved topics.</CardDescription></CardHeader>
+          <CardHeader><CardTitle className="flex items-center gap-2"><FolderOpen className="h-5 w-5 text-primary" />Saved research plans</CardTitle><CardDescription>Reopen a plan to review its topics. Saving again creates a new plan.</CardDescription></CardHeader>
           <CardContent className="space-y-3">
             {savedPlans.map((plan) => (
               <div key={plan.id} className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">

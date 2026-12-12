@@ -181,12 +181,13 @@ const Settings = () => {
     setLoading(true);
 
     try {
-      await supabase
+      const { error: upsertError } = await supabase
         .from('profiles')
         .upsert({
           user_id: user.id,
           ...profile
-        });
+        }, { onConflict: 'user_id' });
+      if (upsertError) throw upsertError;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,
@@ -216,12 +217,13 @@ const Settings = () => {
     setLoading(true);
 
     try {
-      await supabase
+      const { error: upsertError } = await supabase
         .from('user_preferences')
         .upsert({
           user_id: user.id,
           ...preferences
-        });
+        }, { onConflict: 'user_id' });
+      if (upsertError) throw upsertError;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,
@@ -251,12 +253,13 @@ const Settings = () => {
     setLoading(true);
 
     try {
-      await supabase
+      const { error: upsertError } = await supabase
         .from('notification_preferences')
         .upsert({
           user_id: user.id,
           ...notifications
-        });
+        }, { onConflict: 'user_id' });
+      if (upsertError) throw upsertError;
 
       await supabase.rpc('log_activity', {
         p_user_id: user.id,

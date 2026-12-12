@@ -33,6 +33,7 @@ const ProfileCompletion = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [profileReadState, setProfileReadState] = useState<'loading' | 'ready' | 'failed'>('loading');
   const [currentStep, setCurrentStep] = useState(1);
   
   const [profileData, setProfileData] = useState({
@@ -73,11 +74,17 @@ const ProfileCompletion = () => {
 
     try {
       // Load profile data
-      const { data: profile } = await supabase
+      setProfileReadState('loading');
+      const { data: profile, error: profileError } = await supabase
         .from('profiles')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
+      if (profileError) {
+        setProfileReadState('failed');
+        throw profileError;
+      }
+      setProfileReadState('ready');
 
       if (profile) {
         setProfileData({
@@ -129,7 +136,7 @@ const ProfileCompletion = () => {
   };
 
   const saveBasicInfo = async () => {
-    if (!user) return;
+    if (!user || profileReadState !== 'ready' || !profileData.currency) return;
     setLoading(true);
 
     try {
@@ -444,7 +451,7 @@ const ProfileCompletion = () => {
                 
                 <Button 
                   onClick={saveBasicInfo} 
-                  disabled={loading || !profileData.name || !profileData.country}
+                  disabled={loading || profileReadState !== 'ready' || !profileData.name || !profileData.country || !profileData.currency}
                   className="bg-green-600 hover:bg-green-700"
                 >
                   {loading ? "Saving..." : "Save & Continue"}

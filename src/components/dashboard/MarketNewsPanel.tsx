@@ -65,7 +65,8 @@ const MarketNewsPanel = () => {
     const digest = digestQuery.data;
     try {
       if (!digest?.summary) {
-        localStorage.removeItem(digestCacheKey);
+        const stored = JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null;
+        if (!stored?.cachedAt || stored.cachedAt + digestCacheLifetime <= Date.now()) localStorage.removeItem(digestCacheKey);
         return;
       }
       if (digest.cachedAt <= 0) return;
