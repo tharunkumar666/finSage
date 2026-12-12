@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { BookOpenCheck, CircleHelp, RefreshCw, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BookOpenCheck, RefreshCw, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/contexts/AuthContext';
+import AIResponseContent from '@/components/AIResponseContent';
 import { getAIAdvice } from '@/services/ai';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -11,45 +13,86 @@ interface InvestmentRecommendationsProps {
   riskProfile?: string;
 }
 
+interface CachedAdvice {
+  advice: string;
+  savedAt: number;
+  key: string;
+}
+
+interface StoredAdvice {
+  advice: string;
+  savedAt: number;
+}
+
+const cacheLifetime = 24 * 60 * 60 * 1000;
+
+function makeCacheKey(userId: string, investments: InvestmentWithMetrics[], riskProfile: string) {
+  const portfolio = JSON.stringify({ riskProfile, investments: investments.map(({ id, name, symbol, shares }) => [id, name, symbol, shares]) });
+  let hash = 2166136261;
+  for (let index = 0; index < portfolio.length; index += 1) hash = Math.imul(hash ^ portfolio.charCodeAt(index), 16777619);
+  return `finsage:portfolio-learning:${userId}:${(hash >>> 0).toString(36)}`;
+}
+
+function readCachedAdvice(key: string): StoredAdvice | null {
+  try {
+    const cached = JSON.parse(localStorage.getItem(key) ?? 'null') as StoredAdvice | null;
+    if (cached && typeof cached.advice === 'string' && cached.savedAt <= Date.now() && Date.now() - cached.savedAt < cacheLifetime) return cached;
+    localStorage.removeItem(key);
+  } catch {
+    // Browser storage can be disabled; generation still works for this view.
+  }
+  return null;
+}
+
 const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: InvestmentRecommendationsProps) => {
   const { toast } = useToast();
-  const [recommendations, setRecommendations] = useState<string | null>(null);
+  const { user } = useAuth();
+  const cacheKey = user ? makeCacheKey(user.id, investments, riskProfile) : null;
+  const [cachedAdvice, setCachedAdvice] = useState<CachedAdvice | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const noteLines = recommendations?.split(/\r?\n/).map((line) => line.trim()).filter(Boolean) ?? [];
+  const activeAdvice = cachedAdvice?.key === cacheKey ? cachedAdvice : null;
+  const recommendations = activeAdvice?.advice ?? null;
 
-  const renderNoteLine = (line: string, index: number) => {
-    const heading = line.match(/^#{1,3}\s+(.+)$/) ?? line.match(/^([A-Z][A-Z\s:&-]{2,48})$/);
-    const bullet = line.match(/^(?:[-*•]|\d+[.)])\s+(.+)$/);
+  useEffect(() => {
+    const stored = cacheKey ? readCachedAdvice(cacheKey) : null;
+    setCachedAdvice(stored && cacheKey ? { ...stored, key: cacheKey } : null);
+  }, [cacheKey]);
 
-    if (heading) {
-      return <h3 key={index} className="border-b border-border pb-2 pt-3 text-base font-semibold tracking-tight text-foreground first:pt-0 sm:text-lg">{heading[1]}</h3>;
-    }
-
-    if (bullet) {
-      return (
-        <div key={index} className="flex gap-3 rounded-lg border border-border/70 bg-background/70 p-3 sm:p-4">
-          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <CircleHelp className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <p className="min-w-0 text-sm leading-6 text-foreground/90 sm:text-[15px]">{bullet[1]}</p>
-        </div>
-      );
-    }
-
-    return <p key={index} className="text-sm leading-7 text-muted-foreground sm:text-[15px]">{line.replace(/^\*\*(.+)\*\*$/, '$1')}</p>;
-  };
+  useEffect(() => {
+    if (!activeAdvice) return;
+    const remaining = Math.max(0, cacheLifetime - (Date.now() - activeAdvice.savedAt));
+    const timeout = window.setTimeout(() => {
+      setCachedAdvice((current) => current?.key === activeAdvice.key ? null : current);
+      try {
+        localStorage.removeItem(activeAdvice.key);
+      } catch {
+        // Expire the visible notes even when storage cannot be cleared.
+      }
+    }, remaining);
+    return () => window.clearTimeout(timeout);
+  }, [activeAdvice]);
 
   const fetchRecommendations = async () => {
     setIsLoading(true);
     try {
       const data = await getAIAdvice({
-            query: 'Explain general factors a learner could compare when reviewing this portfolio, such as concentration, diversification, time horizon, and risk. Do not recommend specific securities or funds, predict returns, or tell the user to buy or sell. Clearly state uncertainty and that the response is educational, not financial advice.',
-            context: {
-              investments: investments.map(inv => ({ name: inv.name, symbol: inv.symbol, value: inv.totalValue })),
-              riskProfile,
-            },
-          });
-      setRecommendations(data.advice);
+        query: 'Write concise educational portfolio review notes with Markdown headings (##) and short bullet points. Do not use tables or HTML. Explain concentration, diversification, time horizon, and risk in plain language. Do not recommend specific securities or funds, predict returns, or tell the user to buy or sell. Clearly state uncertainty and that this is not personal financial advice.',
+        context: {
+          investments: investments.map((inv) => ({ name: inv.name, symbol: inv.symbol, value: inv.totalValue })),
+          riskProfile,
+        },
+      });
+      const advice = data?.advice?.trim();
+      if (!advice) throw new Error('The AI service returned an empty summary. Please try again.');
+      const saved = { advice, savedAt: Date.now() };
+      setCachedAdvice({ ...saved, key: cacheKey ?? '' });
+      if (cacheKey) {
+        try {
+          localStorage.setItem(cacheKey, JSON.stringify(saved));
+        } catch {
+          // Keep the summary visible for this session if browser storage is unavailable.
+        }
+      }
     } catch (error) {
       console.error('Error fetching recommendations:', error);
       toast({ title: 'AI notes unavailable', description: error instanceof Error ? error.message : 'Please try again later.', variant: 'destructive' });
@@ -102,11 +145,11 @@ const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: In
                 <span className="w-fit rounded-full border border-border bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground">Educational · AI generated</span>
               </div>
               <div className="space-y-3 px-4 py-5 sm:px-6 sm:py-6">
-                {noteLines.map(renderNoteLine)}
+                <AIResponseContent content={recommendations} />
               </div>
             </section>
             <div className="flex flex-col gap-3 border-l-2 border-amber-400/70 pl-3 text-sm text-muted-foreground sm:flex-row sm:items-start sm:justify-between sm:gap-6">
-              <p className="leading-6">AI notes can be incomplete or inaccurate. Use them for learning, not as investment advice.</p>
+              <p className="leading-6">Saved for 24 hours on this device{activeAdvice ? ` · Last updated ${new Date(activeAdvice.savedAt).toLocaleString()}` : ''}. AI notes can be incomplete or inaccurate and are not investment advice.</p>
               <Button variant="outline" onClick={fetchRecommendations} className="w-full shrink-0 sm:w-auto">
                 <RefreshCw className="mr-2 h-4 w-4" />
                 Refresh notes
