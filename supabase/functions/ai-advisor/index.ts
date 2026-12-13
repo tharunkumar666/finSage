@@ -5,7 +5,7 @@ import { authenticateRequest } from '../_shared/auth.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 import { aiAdvisorSchema } from '../_shared/validators.ts';
-import { completeWithOpenRouter } from '../_shared/openRouter.ts';
+import { completeGeminiFirst } from '../_shared/llm.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 serve(async (req) => {
@@ -65,7 +65,7 @@ This response is educational information, not personal financial advice.
 
 ${contextString}`;
 
-    const advice = await completeWithOpenRouter([
+    const advice = await completeGeminiFirst([
           { role: 'system', content: systemPrompt },
           { role: 'user', content: query },
         ], 420, 0.3);
