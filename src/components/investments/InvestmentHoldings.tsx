@@ -1,3 +1,4 @@
+import IndiaStockLinks from './IndiaStockLinks';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -87,6 +88,7 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                   <th scope="row" className={`${cellClass} text-left font-normal`}>
                     <span className="block font-medium text-foreground">{investment.name}</span>
                     <span className="block text-sm text-muted-foreground">{investment.symbol}</span>
+                    <IndiaStockLinks symbol={investment.symbol} />
                     <span className="mt-0.5 block text-sm text-muted-foreground tabular-nums sm:hidden">
                       {investment.shares} shares at {inr(investment.current_price)}
                     </span>
