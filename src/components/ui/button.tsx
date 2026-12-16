@@ -4,26 +4,27 @@ import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
 
+// Dose moulded plastic. default = green plastic (the one primary per region), secondary = clear plastic,
+// outline and ghost stay neutral, destructive is clear plastic in --error. Sizes keep a 44px target:
+// sm is 40px tall with a 44px hit area from ::after.
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-semibold ring-offset-background transition-[color,background-color,border-color,transform] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-[0.55] [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-control text-sm font-medium transition-[transform,background-color,color] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[3px] focus-visible:outline-ring disabled:cursor-not-allowed disabled:opacity-[0.55] aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.55] aria-busy:cursor-progress [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        destructive:
-          "bg-destructive text-destructive-foreground hover:bg-destructive/90",
+        default: "dose-btn dose-btn--primary",
+        secondary: "dose-btn",
+        destructive: "dose-btn dose-btn--danger",
         outline:
-          "border border-input bg-background hover:bg-secondary hover:text-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        ghost: "hover:bg-secondary hover:text-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+          "border border-border bg-card text-foreground hover:bg-accent active:translate-y-px disabled:active:translate-y-0",
+        ghost: "text-foreground hover:bg-accent active:translate-y-px disabled:active:translate-y-0",
+        link: "px-1 text-foreground underline decoration-border decoration-1 underline-offset-4 hover:decoration-signal hover:decoration-2",
       },
       size: {
-        default: "h-10 px-4 py-2",
-        sm: "h-9 rounded-md px-3",
-        lg: "h-11 rounded-md px-8",
-        icon: "h-10 w-10",
+        default: "h-11 px-4",
+        sm: "h-10 px-3 after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']",
+        lg: "h-[52px] px-6 text-base",
+        icon: "h-11 w-11",
       },
     },
     defaultVariants: {
@@ -37,17 +38,30 @@ export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement>,
     VariantProps<typeof buttonVariants> {
   asChild?: boolean
+  /** Busy while a request runs: disables the button, sets aria-busy and shows an inline spinner after 150ms. Not available with asChild. */
+  loading?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, ...props }, ref) => {
-    const Comp = asChild ? Slot : "button"
+  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
+    if (asChild) {
+      return (
+        <Slot className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}>
+          {children}
+        </Slot>
+      )
+    }
     return (
-      <Comp
+      <button
         className={cn(buttonVariants({ variant, size, className }))}
         ref={ref}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
         {...props}
-      />
+      >
+        {loading && <span className="dose-spinner" aria-hidden="true" />}
+        {children}
+      </button>
     )
   }
 )

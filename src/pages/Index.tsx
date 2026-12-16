@@ -4,12 +4,13 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Check, CircleDolla
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import '@/styles/landing.css';
 
 const planRows = [
-  { icon: BarChart3, title: 'Know what you own', description: 'Keep your holdings together and understand how your portfolio is changing.', href: '/investments' },
-  { icon: CircleDollarSign, title: 'Give your goals a route', description: 'Set a target, track your progress, and adjust the path as life changes.', href: '/goals' },
-  { icon: ArrowDownRight, title: 'Choose how to pay down debt', description: 'Compare snowball and avalanche methods to see which approach fits you.', href: '/debt' },
+  { icon: BarChart3, title: 'Know what you own', description: 'Keep your holdings together and understand how your portfolio is changing.', href: '/investments', part: 'investments' },
+  { icon: CircleDollarSign, title: 'Give your goals a route', description: 'Set a target, track your progress, and adjust the path as life changes.', href: '/goals', part: 'goals' },
+  { icon: ArrowDownRight, title: 'Choose how to pay down debt', description: 'Compare snowball and avalanche methods to see which approach fits you.', href: '/debt', part: 'debt' },
 ];
 
 const steps = [
@@ -18,10 +19,25 @@ const steps = [
   { title: 'Check in as life changes', description: 'Return to your overview, track what moved, and adjust your plan.' },
 ];
 
+type NavigatorHints = Navigator & { connection?: { saveData?: boolean }; deviceMemory?: number };
+
+// The rich first screen (grain, window light, tilted compartments) only when the device can afford it.
+// Reduced motion, reduced data, Save-Data or 4 GB of memory or less get the flat, still version.
+function canAffordRichHero() {
+  if (typeof window === 'undefined') return false;
+  const media = (query: string) => typeof window.matchMedia === 'function' && window.matchMedia(query).matches;
+  if (media('(prefers-reduced-motion: reduce)') || media('(prefers-reduced-data: reduce)')) return false;
+  const nav = navigator as NavigatorHints;
+  if (nav.connection?.saveData) return false;
+  if (typeof nav.deviceMemory === 'number' && nav.deviceMemory <= 4) return false;
+  return true;
+}
+
 const Index = () => {
   const { user } = useAuth();
   const primaryHref = user ? '/dashboard' : '/auth/register';
   const [step, setStep] = useState(1);
+  const [rich] = useState(canAffordRichHero);
   const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
@@ -41,7 +57,10 @@ const Index = () => {
     <div className="lp min-h-dvh">
       <Header />
       <main id="main-content">
-        <section className="lp-hero" aria-labelledby="hero-heading">
+        <section className="lp-hero" data-rich={rich ? 'true' : undefined} aria-labelledby="hero-heading">
+          {rich && (
+            <div className="lp-hero__light" aria-hidden="true"><i /><i /><i /><i /></div>
+          )}
           <div className="lp-container lp-hero__grid">
             <div className="lp-settle">
               <h1 id="hero-heading">See the whole picture.</h1>
@@ -51,7 +70,7 @@ const Index = () => {
                   {user ? 'Go to your overview' : 'Start your money map'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link to="/features" className="lp-link">Explore the workspace</Link>
+                <Link to="/features" className="lp-btn">Explore the workspace</Link>
               </div>
               <p className="lp-hero__note">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -59,7 +78,7 @@ const Index = () => {
               </p>
             </div>
             <div className="lp-settle lp-settle--late">
-              <MoneyMap />
+              <MoneyMap tilted={rich} />
             </div>
           </div>
         </section>
@@ -73,13 +92,14 @@ const Index = () => {
                 {user ? 'Open your overview' : 'Bring your plan together'}
               </Link>
             </div>
-            <ul className="lp-rows">
-              {planRows.map(({ icon: Icon, title, description, href }) => (
+            <ul className="lp-rows lp-rows--parts">
+              {planRows.map(({ icon: Icon, title, description, href, part }) => (
                 <li key={title} className="lp-row">
                   <Link to={user ? href : '/auth/register'} aria-label={`${user ? 'Explore' : 'Get started with'} ${title}`}>
+                    <span className={`lp-row__chip dose-plastic dose-plastic--${part}`} aria-hidden="true"><Icon className="h-5 w-5" /></span>
                     <h3>{title}</h3>
                     <p>{description}</p>
-                    <span className="lp-row__go" aria-hidden="true"><Icon className="h-4 w-4" /></span>
+                    <span className="lp-row__go" aria-hidden="true"><ArrowRight className="h-4 w-4" /></span>
                   </Link>
                 </li>
               ))}
@@ -120,6 +140,7 @@ const Index = () => {
             <div className="lp-head">
               <h2 id="signals-heading">Where does market context come from?</h2>
               <p>A concise briefing for India and US markets, refreshed every 30 minutes.</p>
+              <AIDisclosure className="lp-band__ai" />
               <p className="lp-band__note">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 Headlines help you explore what is happening. They are not recommendations to buy or sell.
@@ -196,31 +217,39 @@ const Index = () => {
   );
 };
 
-function MoneyMap({ step }: { step?: number }) {
+// The signature: three plastic compartments (investments, goals, debt) joined by dashed lines to one pharmacy label naming the next step.
+// tilted turns the tray three-quarter on the paper (first screen, capable devices only); every other use stays flat.
+function MoneyMap({ step, tilted = false }: { step?: number; tilted?: boolean }) {
   return (
-    <div className="lp-map" data-step={step}>
-      <div className="lp-map__caption lp-map__caption--top">
-        <span><strong>Your money map</strong>Three parts of one plan</span>
-        <span>Workspace preview</span>
+    <figure className="lp-map" data-step={step} data-tilted={tilted ? 'true' : undefined}>
+      <div className="lp-label dose-label">
+        <div className="lp-label__head">
+          <span><strong>Your money map</strong>Three parts of one plan</span>
+          <span>Workspace preview</span>
+        </div>
+        <div className="lp-label__next">
+          <small>One next step</small>
+          <p>Grounded in your bigger picture.</p>
+        </div>
+        <div className="lp-label__stub dose-label__stub">
+          <em><Check className="h-4 w-4" aria-hidden="true" /> Your plan, your pace</em>
+        </div>
       </div>
-      <ul className="lp-map__nodes">
-        <li className="lp-node"><Wallet className="h-5 w-5" aria-hidden="true" /><span><strong>Investments</strong><span>What you own</span></span></li>
-        <li className="lp-node"><CircleDollarSign className="h-5 w-5" aria-hidden="true" /><span><strong>Goals</strong><span>Where you’re headed</span></span></li>
-        <li className="lp-node"><ArrowDownRight className="h-5 w-5" aria-hidden="true" /><span><strong>Debt</strong><span>What you’re paying down</span></span></li>
-      </ul>
-      <svg className="lp-map__wire" viewBox="0 0 72 240" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M0 40 C36 40 30 120 72 120 M0 120 H72 M0 200 C36 200 30 120 72 120" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 5" />
+      <svg className="lp-map__lines" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M300 0 C300 34 100 30 100 64" />
+        <path d="M300 0 V64" />
+        <path d="M300 0 C300 34 500 30 500 64" />
       </svg>
-      <div className="lp-next">
-        <small>One next step</small>
-        <p>Grounded in your bigger picture.</p>
-        <em><Check className="h-4 w-4" aria-hidden="true" /> Your plan, your pace</em>
-      </div>
-      <div className="lp-map__caption lp-map__caption--bottom">
+      <ul className="lp-map__tray">
+        <li className="lp-cell dose-plastic dose-plastic--investments"><Wallet className="h-5 w-5" aria-hidden="true" /><span><strong>Investments</strong><span>What you own</span></span></li>
+        <li className="lp-cell dose-plastic dose-plastic--goals"><CircleDollarSign className="h-5 w-5" aria-hidden="true" /><span><strong>Goals</strong><span>Where you’re headed</span></span></li>
+        <li className="lp-cell dose-plastic dose-plastic--debt"><ArrowDownRight className="h-5 w-5" aria-hidden="true" /><span><strong>Debt</strong><span>What you’re paying down</span></span></li>
+      </ul>
+      <figcaption className="lp-map__caption">
         <span>Built for real-life decisions</span>
         <span>India + US market context</span>
-      </div>
-    </div>
+      </figcaption>
+    </figure>
   );
 }
 

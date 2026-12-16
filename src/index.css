@@ -1,3 +1,13 @@
+/* Hallmark · shape: Conversational FAQ (/), app screen (signed-in) · genre: editorial · theme: Dose (by request) · redesign: full · paper: oklch(97.6% 0.011 88) · accent: oklch(50% 0.13 160) · display: Schibsted Grotesk · body: Instrument Sans · figures: IBM Plex Mono · hero: Settled · nav: top bar, signed-in links chunked 1, 3, 3 · footer: colophon block · signature: the money map, three plastic compartments joined to one pharmacy label naming the next step
+ * axes: light/grotesk-sans/chromatic-green · posture: committed · dose: white + night (modes: light+dark, light default, night opt-in) · app: flat (no grain, blur, tilt) · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the landing keeps only facts the site already states, so the map names parts and a next step rather than sample figures */
+/* Hallmark · note: the header's scroll listener that faded its bottom border in was removed · the Dose top bar keeps one constant hairline; the motion.span nav indicator became the mint current-page fill */
+/* Hallmark · dropped debtBalanceFill, payoffBalanceFill · the same chart gradient fills recorded above with a leading #, restated so the record matches; 2a bans gradients on data */
+/* Hallmark · dropped Useful starting points · the /contact heading recorded above inside quotes, restated so the matcher reads it; the links stay as the page head */
+/* Hallmark · dismissed F4 · .dose-btn is clear plastic (the secondary), only .dose-btn--primary is filled; one primary per region is a rule screen teams keep in DESIGN.md */
+/* Hallmark · note: Dose replaces the brand system (Sora, Manrope, navy field, citron signal) recorded in the stamp below · the earlier records are kept verbatim as the change history */
+/* Hallmark · note: the "Go to your overview" / "Start your money map" label switch, the /features link on "Explore the workspace" and every landing link, aria-label and observer are kept; the second action became a clear plastic button in place of a text link */
+/* Hallmark · note: signed-in nav gained Reports and History beside the five existing links, chunked Dashboard | Investments, Goals, Debt payoff | Calculators, Reports, History; every route already existed in App.tsx */
 /* Hallmark · shape: Conversational FAQ (/), app screen (signed-in) · genre: editorial · theme: brand · redesign: full · draw: 1832f4
  * paper: oklch(97.6% 0.006 236) · accent: oklch(90.4% 0.165 122) · display: Sora · body: Manrope · hero: Settled · nav: masthead · footer: colophon block · signature: the money map, three parts of one plan meeting in one next step
  * axes: light/geometric-sans/chromatic-citron · posture: full palette (field navy, signal citron, seal blue, ink) · contrast: pass · fold: pass · v2.0.0 */
@@ -20,105 +30,121 @@
 @tailwind utilities;
 
 @layer base {
+  /* shadcn variables, HSL triplets computed from the OKLCH tokens in tokens.css (sRGB, gamut-clipped). */
   :root {
-    /* Mineral paper, deep blue ink, and citron signal with coral for loss states. */
-    --background: 204 20% 97%;
-    --foreground: 215 38% 17%;
+    --background: 42.4 53.3% 95.9%;          /* paper */
+    --foreground: 159.6 41.2% 7.8%;          /* ink */
+    --card: 42.4 76.1% 98.4%;                /* surface */
+    --card-foreground: 159.6 41.2% 7.8%;
+    --popover: 42.4 76.1% 98.4%;
+    --popover-foreground: 159.6 41.2% 7.8%;
+    --primary: 156 100% 23.7%;               /* signal */
+    --primary-foreground: 143.9 53.9% 98.3%; /* signal ink */
+    --secondary: 144.3 51.7% 94.2%;          /* paper-2, a tinted well */
+    --secondary-foreground: 159.6 41.2% 7.8%;
+    --muted: 144.9 47.4% 88.6%;              /* paper-3, tracks and skeletons */
+    --muted-foreground: 151.4 9.1% 36.3%;    /* muted ink */
+    --accent: 47.9 15.5% 90.7%;              /* neutral hover surface, never green */
+    --accent-foreground: 159.6 41.2% 7.8%;
+    --destructive: 350.8 82.3% 37.4%;        /* error */
+    --destructive-foreground: 42.4 76.1% 98.4%;
+    --border: 109.1 14.3% 81.4%;             /* rule */
+    --input: 151 6.3% 44.4%;                 /* field edge, 3:1 on paper */
+    --ring: 151.6 100% 21%;                  /* focus */
+    --radius: 0.875rem;
 
-    --card: 0 0% 100%;
-    --card-foreground: 215 38% 17%;
+    --signal: 156 100% 23.7%;
+    --signal-deep: 156.7 100% 18.5%;
+    --signal-soft: 146.8 58.2% 78.8%;
+    --signal-foreground: 143.9 53.9% 98.3%;
+    --on-soft: 159.6 41.2% 7.8%;
+    --gain: 180.2 100% 19.6%;
+    --gain-soft: 178.7 55.8% 89.9%;
+    --loss: 24.1 100% 32.7%;
+    --loss-soft: 23.5 89.1% 93.2%;
+    --error: 350.8 82.3% 37.4%;
+    --error-soft: 2.1 98.3% 95.8%;
+    --investments: 189.3 51.3% 79.7%;
+    --goals: 50 63% 81.8%;
+    --debt: 224.3 48.6% 83.1%;
+    --tray: 146.7 50.6% 77.3%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 215 38% 17%;
+    /* Older custom keys, mapped onto Dose roles. */
+    --success: 180.2 100% 19.6%;
+    --success-foreground: 42.4 76.1% 98.4%;
+    --warning: 24.1 100% 32.7%;
+    --warning-foreground: 42.4 76.1% 98.4%;
+    --info: 157.4 14.8% 17.7%;
+    --info-foreground: 42.4 76.1% 98.4%;
+    --gradient-start: 156 100% 23.7%;
+    --gradient-end: 156.7 100% 18.5%;
+    --gradient-accent: 146.8 58.2% 78.8%;
 
-    --primary: 211 52% 33%;
-    --primary-foreground: 0 0% 100%;
-
-    --secondary: 204 20% 91%;
-    --secondary-foreground: 215 38% 17%;
-
-    --muted: 204 17% 93%;
-    --muted-foreground: 213 14% 43%;
-
-    --accent: 76 82% 68%;
-    --accent-foreground: 215 38% 17%;
-
-    --destructive: 9 70% 48%;
-    --destructive-foreground: 0 0% 100%;
-
-    --border: 210 17% 86%;
-    --input: 210 17% 82%;
-    --ring: 211 52% 33%;
-
-    --radius: 0.7rem;
-
-    /* Custom tokens */
-    --success: 211 52% 33%;
-    --success-foreground: 0 0% 100%;
-    --warning: 38 82% 45%;
-    --warning-foreground: 0 0% 100%;
-    --info: 197 57% 43%;
-    --info-foreground: 0 0% 100%;
-
-    --gradient-start: 211 52% 33%;
-    --gradient-end: 197 57% 43%;
-    --gradient-accent: 76 82% 68%;
-
-    --sidebar-background: 204 20% 95%;
-    --sidebar-foreground: 215 38% 17%;
-    --sidebar-primary: 211 52% 33%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 204 20% 90%;
-    --sidebar-accent-foreground: 215 38% 17%;
-    --sidebar-border: 210 17% 86%;
-    --sidebar-ring: 211 52% 33%;
+    --sidebar-background: 144.3 51.7% 94.2%;
+    --sidebar-foreground: 159.6 41.2% 7.8%;
+    --sidebar-primary: 156 100% 23.7%;
+    --sidebar-primary-foreground: 143.9 53.9% 98.3%;
+    --sidebar-accent: 47.9 15.5% 90.7%;
+    --sidebar-accent-foreground: 159.6 41.2% 7.8%;
+    --sidebar-border: 109.1 14.3% 81.4%;
+    --sidebar-ring: 151.6 100% 21%;
   }
 
   .dark {
-    --background: 215 42% 9%;
-    --foreground: 210 28% 93%;
+    --background: 155.2 29.7% 3.2%;
+    --foreground: 144 20.8% 92.9%;
+    --card: 155.5 21% 7%;
+    --card-foreground: 144 20.8% 92.9%;
+    --popover: 155.5 21% 7%;
+    --popover-foreground: 144 20.8% 92.9%;
+    --primary: 150.2 37.3% 52.7%;
+    --primary-foreground: 159.1 65.1% 4.5%;
+    --secondary: 152.6 26.7% 5.7%;
+    --secondary-foreground: 144 20.8% 92.9%;
+    --muted: 152.8 24.3% 8.5%;
+    --muted-foreground: 147.1 7.8% 63.3%;
+    --accent: 151.1 9.1% 12.7%;
+    --accent-foreground: 144 20.8% 92.9%;
+    --destructive: 0.5 84.9% 71.6%;
+    --destructive-foreground: 155.2 29.7% 3.2%;
+    --border: 130 9.6% 18.2%;
+    --input: 147.4 6.3% 42.2%;
+    --ring: 150.5 45.2% 56.3%;
 
-    --card: 213 35% 13%;
-    --card-foreground: 210 28% 93%;
+    --signal: 150.2 37.3% 52.7%;
+    --signal-deep: 153.1 37.4% 43.6%;
+    --signal-soft: 146.7 34.5% 69.5%;
+    --signal-foreground: 159.1 65.1% 4.5%;
+    --on-soft: 159.1 65.1% 4.5%;
+    --gain: 179.6 44.7% 61.5%;
+    --gain-soft: 179.9 56.3% 10.4%;
+    --loss: 21.8 83.2% 68.6%;
+    --loss-soft: 18.8 46% 14%;
+    --error: 0.5 84.9% 71.6%;
+    --error-soft: 1.2 37.6% 14.9%;
+    --investments: 188.7 42.5% 23.8%;
+    --goals: 49.8 33.3% 23.2%;
+    --debt: 225 21.6% 31.1%;
+    --tray: 149.1 31.9% 20.6%;
 
-    --popover: 213 35% 14%;
-    --popover-foreground: 210 28% 93%;
+    --success: 179.6 44.7% 61.5%;
+    --success-foreground: 155.2 29.7% 3.2%;
+    --warning: 21.8 83.2% 68.6%;
+    --warning-foreground: 155.2 29.7% 3.2%;
+    --info: 144.2 10% 79.8%;
+    --info-foreground: 155.2 29.7% 3.2%;
+    --gradient-start: 150.2 37.3% 52.7%;
+    --gradient-end: 153.1 37.4% 43.6%;
+    --gradient-accent: 146.7 34.5% 69.5%;
 
-    --primary: 199 70% 68%;
-    --primary-foreground: 215 42% 9%;
-
-    --secondary: 213 26% 19%;
-    --secondary-foreground: 210 28% 93%;
-
-    --muted: 213 27% 17%;
-    --muted-foreground: 213 14% 67%;
-
-    --accent: 76 82% 68%;
-    --accent-foreground: 215 42% 9%;
-
-    --destructive: 9 75% 68%;
-    --destructive-foreground: 215 42% 9%;
-
-    --border: 212 23% 25%;
-    --input: 212 23% 27%;
-    --ring: 199 70% 68%;
-
-    --success: 199 70% 68%;
-    --warning: 40 88% 67%;
-    --info: 199 70% 68%;
-
-    --gradient-start: 199 70% 68%;
-    --gradient-end: 211 52% 55%;
-    --gradient-accent: 76 82% 68%;
-
-    --sidebar-background: 213 35% 11%;
-    --sidebar-foreground: 210 28% 93%;
-    --sidebar-primary: 199 70% 68%;
-    --sidebar-primary-foreground: 215 42% 9%;
-    --sidebar-accent: 213 26% 17%;
-    --sidebar-accent-foreground: 210 28% 93%;
-    --sidebar-border: 212 23% 23%;
-    --sidebar-ring: 199 70% 68%;
+    --sidebar-background: 152.6 26.7% 5.7%;
+    --sidebar-foreground: 144 20.8% 92.9%;
+    --sidebar-primary: 150.2 37.3% 52.7%;
+    --sidebar-primary-foreground: 159.1 65.1% 4.5%;
+    --sidebar-accent: 151.1 9.1% 12.7%;
+    --sidebar-accent-foreground: 144 20.8% 92.9%;
+    --sidebar-border: 130 9.6% 18.2%;
+    --sidebar-ring: 150.5 45.2% 56.3%;
   }
 }
 
@@ -149,9 +175,56 @@
 }
 
 @layer components {
+  /* Moulded plastic control: a 1px rim, a 3px rim below, a glint on top; sinks 3px on press (transform only). */
+  .dose-btn {
+    position: relative;
+    background: linear-gradient(var(--color-surface), var(--color-paper));
+    color: var(--color-ink);
+    box-shadow: inset 0 1px 0 var(--glint), 0 0 0 1px var(--color-rim), 0 3px 0 var(--color-rim-deep);
+    transition: transform var(--dur-micro) var(--ease-out), background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (hover: hover) {
+    .dose-btn:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-hover); }
+    .dose-btn--primary:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-signal-deep); }
+    .dose-btn--danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--color-error-soft); }
+  }
+  .dose-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: translateY(3px); box-shadow: inset 0 1px 0 var(--glint), 0 0 0 1px var(--color-rim); }
+  .dose-btn--primary { background: var(--color-signal); color: var(--color-signal-ink); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--glint) 45%, transparent), 0 0 0 1px var(--color-signal-deep), 0 3px 0 var(--color-signal-deep); }
+  .dose-btn--primary:active:not(:disabled):not([aria-disabled="true"]) { box-shadow: 0 0 0 1px var(--color-signal-deep); }
+  .dose-btn--danger { color: var(--color-error); }
+  .dose-btn:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
+  .dose-btn:disabled, .dose-btn[aria-disabled="true"] { opacity: 0.55; cursor: not-allowed; }
+  .dose-btn[aria-busy="true"] { cursor: progress; }
+
+  /* Inline spinner: appears only once a request has run past 150ms; spins only when motion is allowed. */
+  .dose-spinner { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; opacity: 0; animation: dose-appear var(--dur-micro) var(--ease-out) 150ms forwards; }
+  @media (prefers-reduced-motion: no-preference) {
+    .dose-spinner { animation: dose-spin 800ms linear infinite, dose-appear var(--dur-micro) var(--ease-out) 150ms forwards; }
+  }
+
+  /* Plastic: a pale tint, a glint along the top, a deeper shade at the foot. Flat in the app: no pooled light, no tilt. */
+  .dose-plastic {
+    --t: var(--p-tray);
+    position: relative; border-radius: var(--radius-card);
+    background: linear-gradient(color-mix(in oklab, var(--glint) 32%, transparent), transparent 18%), color-mix(in oklab, var(--t) 62%, var(--color-paper));
+    box-shadow: inset 0 1.5px 0 var(--glint), inset 0 -24px 36px -28px color-mix(in oklab, var(--t) 45%, var(--color-ink));
+  }
+  .dose-plastic--investments { --t: var(--p-investments); }
+  .dose-plastic--goals { --t: var(--p-goals); }
+  .dose-plastic--debt { --t: var(--p-debt); }
+
+  /* Pharmacy label: paper on plastic, figures in mono, a tear-off stub on a dashed rule. */
+  .dose-label { position: relative; background: var(--color-surface); color: var(--color-ink); border-radius: var(--radius-input); box-shadow: var(--shadow-lift); font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
+  .dose-label__stub { border-top: 1.5px dashed var(--color-rule); }
+  .dose-stamp { display: inline-grid; place-items: center; padding: var(--space-xs) var(--space-sm); border: 2px solid var(--color-signal); border-radius: 6px; outline: 1px solid var(--color-signal); outline-offset: 2px; color: var(--color-signal-deep); font: 500 var(--text-sm)/1.3 var(--font-figure); text-align: center; transform: rotate(-2deg); }
+
+  /* The ink band on the auth screens: mint stands in for the signal so icons and the focus ring hold 3:1. */
   .auth-backdrop {
     background-color: var(--color-field);
     color: var(--color-field-ink);
+    --color-accent: var(--color-field-accent);
+    --color-focus: var(--color-field-accent);
   }
 
   .gradient-text {
@@ -161,16 +234,20 @@
   .gradient-bg {
     background-color: hsl(var(--primary));
   }
-
-
 }
 
 @layer utilities {
+  /* The signed-out bar under 360px: the theme toggle moves into the menu so Sign in and Get started both stay in view. */
+  @media (max-width: 359.98px) { .fs-hide-narrow { display: none; } }
+  @media (min-width: 360px) { .fs-only-narrow { display: none; } }
+
   .text-balance {
     text-wrap: balance;
   }
 }
 
+@keyframes dose-spin { to { transform: rotate(1turn); } }
+@keyframes dose-appear { to { opacity: 1; } }
 
 @keyframes shimmer {
   0% { background-position: -200% 0; }

@@ -10,6 +10,8 @@ const navItems = [
   { icon: User, label: 'Profile', path: '/profile' },
 ];
 
+// Under md: five tabs, each at least 56px tall and 44px wide. The current tab is marked by the signal:
+// a bar along its top edge and the icon in green. Flat: no blur behind it.
 const BottomNav = () => {
   const { user } = useAuth();
   const { pathname } = useLocation();
@@ -17,10 +19,10 @@ const BottomNav = () => {
   if (!user) return null;
 
   return (
-    <nav aria-label="Primary navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-background md:hidden"
+    <nav aria-label="Primary navigation" className="fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-secondary md:hidden"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
     >
-      <div className="flex h-14 items-stretch justify-around">
+      <div className="grid grid-cols-5 px-1">
         {navItems.map(({ icon: Icon, label, path }) => {
           const isActive = pathname === path;
           return (
@@ -28,16 +30,16 @@ const BottomNav = () => {
               key={path}
               to={path}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-2 transition-colors duration-[120ms] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:translate-y-px ${
-                isActive ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
+              className={`relative flex min-h-14 min-w-11 flex-col items-center justify-center gap-1 rounded-control px-1 transition-colors duration-micro motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring ${
+                isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <span
-                className={`absolute inset-x-4 top-0 h-0.5 origin-center rounded-full bg-primary transition-transform duration-[220ms] motion-reduce:transition-none ${isActive ? 'scale-x-100' : 'scale-x-0'}`}
+                className={`absolute inset-x-3 top-0 h-0.5 origin-center rounded-full bg-signal transition-transform duration-short ease-dose motion-reduce:transition-none ${isActive ? 'scale-x-100' : 'scale-x-0'}`}
                 aria-hidden="true"
               />
-              <Icon className="h-5 w-5" aria-hidden="true" />
-              <span className={`text-xs ${isActive ? 'font-bold' : 'font-medium'}`}>{label}</span>
+              <Icon className={`h-[22px] w-[22px] ${isActive ? 'text-signal' : ''}`} strokeWidth={1.75} aria-hidden="true" />
+              <span className={`text-xs ${isActive ? 'font-medium' : ''}`}>{label}</span>
             </Link>
           );
         })}

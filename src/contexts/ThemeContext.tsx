@@ -12,6 +12,15 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+// Mirrors the signed-in choice on this device so index.html can apply night before first paint.
+const rememberTheme = (theme: 'light' | 'dark') => {
+  try {
+    localStorage.setItem('theme', theme);
+  } catch {
+    // Storage can be unavailable (private mode); the saved preference still applies after load.
+  }
+};
+
 export const useTheme = () => {
   const context = useContext(ThemeContext);
   if (context === undefined) {
@@ -21,7 +30,9 @@ export const useTheme = () => {
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<'light' | 'dark'>('light');
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() =>
+    typeof document !== 'undefined' && document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+  );
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -40,6 +51,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           if (data?.theme) {
             setThemeState(data.theme as 'light' | 'dark');
             document.documentElement.classList.toggle('dark', data.theme === 'dark');
+            rememberTheme(data.theme as 'light' | 'dark');
           }
         } catch (error) {
           if (import.meta.env.DEV) {
@@ -63,6 +75,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     document.documentElement.classList.toggle('dark', newTheme === 'dark');
     
     if (user) {
+      rememberTheme(newTheme);
       try {
         const { error } = await supabase
           .from('user_preferences')

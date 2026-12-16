@@ -1,12 +1,12 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-IN">
   <head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://ai.gateway.lovable.dev; img-src 'self' data: https:; frame-src 'none';">
 
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#12243a" />
+    <meta name="theme-color" content="#faf7ef" />
     <title>FinSage | See the whole picture</title>
     <link rel="icon" type="image/svg+xml" href="/finsage-mark.svg" />
     <meta name="description" content="Bring your investments, goals, and debt together. FinSage helps you see your financial picture and choose your next step with context." />
@@ -14,7 +14,11 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@700&family=Instrument+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- The ₹ sign alone, from Noto Sans: second in every font stack so ₹ never falls to a system face. -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&text=%E2%82%B9&display=swap" rel="stylesheet">
+    <!-- Light is the default; night is opt-in and remembered. Applied before first paint so the page never flashes. -->
+    <script>(function(){try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark');}catch(e){}})();</script>
 
     <meta property="og:title" content="FinSage | See the whole picture" />
     <meta property="og:description" content="Bring your investments, goals, and debt together. See your financial picture and choose your next step with context." />

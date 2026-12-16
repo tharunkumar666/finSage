@@ -1,8 +1,10 @@
-/* Hallmark · shape: Index (/features), Rows (/about, /help), Form (/contact), Long Document (/privacy, /terms), Numeral (404), Split field (/auth/*) · genre: editorial · theme: brand · redesign: full · hero: Settled (/about), Index-first (/features), Form (/contact), Rows (/help), Split field (/auth/*) · nav: masthead · footer: colophon block · signature: the money map (/), the field panel (/auth/*) · job: read and sign up (/about, /features, /help, /privacy, /terms), write (/contact), sign in (/auth/*) */
+/* Hallmark · shape: Index (/features), Rows (/about, /help), Form (/contact), Long Document (/privacy, /terms), Numeral (404), Split field (/auth/*) · genre: editorial · theme: Dose (by request) · redesign: full · hero: Settled (/about), Index-first (/features), Form (/contact), Rows (/help), Split field (/auth/*) · nav: masthead · footer: colophon block · signature: the money map (/), the ink band panel (/auth/*) · job: read and sign up (/about, /features, /help, /privacy, /terms), write (/contact), sign in (/auth/*) */
 /* Hallmark · pre-emit critique: P3 H3 E3 S3 R3 V3 · weakest: V, the public pages carry words and the site's own facts only, no pictures beyond the field */
 /* Hallmark · waive 85 · /auth/login and /auth/register close on their own form · signing in or creating an account is the whole job of an auth screen, not an email close */
 /* Hallmark · waive 79 · /auth/login (a two-field form) and /about (head and facts) are centred in the first screen · the fix asks to centre the content in the screen, which both do; filling the rest would mean invented copy or fields */
 /* Hallmark · waive 44c · /contact centres the form column against the head column with align-items center · the head column holds the h1, the lead and the starting-point links, so its centre sits above the h1 and lead the linter measures */
+
+/* Hallmark · note: restyled in place onto the Dose tokens (plastic buttons, 10px fields, --color-error for errors, ink links underlined green on hover); every class kept for the pages the screen teams have not rebuilt yet */
 
 /* Shared with the landing: .lp-container, .lp-btn, .lp-link, .lp-head, .lp-rows, .lp-faq, .lp-band (src/styles/landing.css). */
 .pg { background: var(--color-paper); color: var(--color-ink); }
@@ -25,7 +27,7 @@
 .pg-facts { margin: 0; border-top: 1px solid var(--color-rule); }
 .pg-facts > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--space-md); padding-block: var(--space-md); border-bottom: 1px solid var(--color-rule); }
 .pg-facts dt { font-size: var(--text-sm); color: var(--color-muted); }
-.pg-facts dd { margin: 0; font-weight: 700; }
+.pg-facts dd { margin: 0; font-weight: 500; }
 
 .pg-section { padding-block: var(--section-gap-s); border-top: 1px solid var(--color-rule); }
 .pg-section--flush { border-top: 0; padding-top: 0; }
@@ -43,10 +45,11 @@
 .pg-sticky { position: sticky; top: calc(4rem + var(--space-xl)); align-self: start; }
 
 /* Seal button: the one filled primary on paper. */
-.pg-btn--seal { background: var(--color-seal); color: var(--color-seal-ink); border: 1px solid var(--color-seal); }
-.pg-btn--seal:hover { background: var(--color-seal-hover); border-color: var(--color-seal-hover); }
+.pg-btn--seal { background: var(--color-signal); color: var(--color-signal-ink); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--glint) 45%, transparent), 0 0 0 1px var(--color-signal-deep), 0 3px 0 var(--color-signal-deep); }
+@media (hover: hover) { .pg-btn--seal:hover { background: var(--color-signal-deep); } }
+.pg-btn--seal:active { box-shadow: 0 0 0 1px var(--color-signal-deep); }
 .pg-btn--seal:focus-visible { outline-color: var(--color-focus); }
-.pg-btn--block { width: 100%; min-height: 48px; }
+.pg-btn--block { width: 100%; min-height: 52px; }
 .pg-btn[aria-busy="true"] { cursor: progress; }
 
 /* Inline spinner: shows only once a request has run past 150ms. */
@@ -58,32 +61,33 @@
 .pg-form { display: grid; gap: var(--space-sm); }
 .pg-form--loose { gap: var(--space-lg); }
 .pg-field { display: grid; gap: var(--space-xs); }
-.pg-field label, .pg-label { font-size: var(--text-sm); font-weight: 700; color: var(--color-ink); }
+.pg-field label, .pg-label { font-size: var(--text-sm); font-weight: 500; color: var(--color-ink); }
 .pg-form .pg-input {
-  min-height: 48px; height: 48px; border: 1px solid var(--color-muted); border-radius: var(--radius-card);
-  background: var(--color-paper); color: var(--color-ink); font-size: var(--text-md);
+  min-height: 52px; height: 52px; border: 1px solid var(--color-field-edge); border-radius: var(--radius-input);
+  background: var(--color-surface); color: var(--color-ink); font-size: var(--text-md);
   outline: 2px solid transparent; outline-offset: -3px; box-shadow: none;
   transition: background-color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
 }
 .pg-form textarea.pg-input { height: auto; min-height: 7rem; padding-block: var(--space-sm); resize: vertical; }
 .pg-form .pg-input:focus-visible { outline-color: var(--color-focus); box-shadow: none; transition: none; }
-.pg-form .pg-input[aria-invalid="true"] { border-color: var(--color-loss); }
+.pg-form .pg-input[aria-invalid="true"] { border-color: var(--color-error); }
 @media (hover: hover) { .pg-form .pg-input:hover:not(:focus-visible) { background: var(--color-paper-2); } }
 .pg-input-wrap { position: relative; }
 .pg-input-wrap .pg-input { padding-right: 3rem; }
 .pg-reveal {
-  position: absolute; top: 2px; right: 2px; display: grid; place-items: center; width: 44px; height: 44px;
-  border: 0; border-radius: calc(var(--radius-card) - 2px); background: transparent; color: var(--color-muted); cursor: pointer;
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: calc(var(--radius-input) - 2px); background: transparent; color: var(--color-muted); cursor: pointer;
   transition: color var(--dur-micro) var(--ease-out);
 }
 .pg-reveal:hover { color: var(--color-ink); }
 .pg-reveal:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
 .pg-help { min-height: 1lh; font-size: var(--text-sm); line-height: 1.45; color: var(--color-muted); }
-.pg-help[data-error="true"] { color: var(--color-loss); }
-.pg-alert { min-height: 1lh; font-size: var(--text-sm); color: var(--color-loss); }
+.pg-help[data-error="true"] { color: var(--color-error); }
+.pg-alert { min-height: 1lh; font-size: var(--text-sm); color: var(--color-error); }
 .pg-check { display: flex; align-items: flex-start; gap: var(--space-sm); padding-block: var(--space-xs); }
 .pg-check label { font-weight: 400; color: var(--color-muted); line-height: 1.5; }
-.pg-check a { color: var(--color-seal); font-weight: 700; white-space: nowrap; }
+.pg-check a { color: var(--color-ink); font-weight: 500; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.2em; }
+.pg-check a:hover { text-decoration-color: var(--color-signal); }
 
 /* Submit failure: one 120ms nudge, alternating names so it can replay. */
 .pg-shake-a { animation: pg-shake-a var(--dur-micro) var(--ease-in-out); }
@@ -95,6 +99,8 @@
 .pg-auth { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); min-height: 100dvh; background: var(--color-paper); color: var(--color-ink); }
 .pg-auth__panel { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-2xl); padding: var(--space-xl) var(--space-2xl); }
 .pg-auth__panel a { border-radius: var(--radius-card); }
+/* The home link around the mark: a 44px target. */
+.pg-auth__panel > a, .pg-auth__mobile a { display: inline-flex; align-items: center; min-height: 44px; }
 .pg-auth__panel a:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 4px; }
 .pg-auth__panel h2 { color: var(--color-field-ink); font-size: var(--text-section); max-width: 12ch; }
 .pg-auth__panel p { margin-top: var(--space-lg); color: var(--color-field-muted); font-size: var(--text-lead); line-height: 1.45; max-width: 45ch; }
@@ -108,40 +114,42 @@
 .pg-auth__intro { margin-top: var(--space-sm); color: var(--color-muted); max-width: 38ch; }
 .pg-auth__body { margin-top: var(--space-xl); }
 .pg-auth__aside { margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); color: var(--color-muted); }
-.pg-auth__aside a, .pg-auth__forgot { color: var(--color-seal); font-weight: 700; }
+.pg-auth__aside a, .pg-auth__forgot { color: var(--color-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.2em; }
+.pg-auth__aside a:hover, .pg-auth__forgot:hover { text-decoration-color: var(--color-signal); }
+.pg-auth__aside a { display: inline-flex; align-items: center; min-height: 44px; }
 .pg-auth__forgot { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--text-sm); justify-self: end; }
 .pg-auth__forgot:focus-visible, .pg-auth__aside a:focus-visible, .pg-back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; border-radius: 2px; }
 .pg-auth__mobile { display: none; }
 .pg-back { display: inline-flex; align-items: center; gap: var(--space-xs); min-height: 44px; font-size: var(--text-sm); color: var(--color-muted); }
 .pg-back:hover { color: var(--color-ink); }
 .pg-done { display: grid; gap: var(--space-sm); justify-items: start; padding-top: var(--space-lg); border-top: 1px solid var(--color-rule); }
-.pg-done svg { color: var(--color-seal); }
-.pg-done strong { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 600; letter-spacing: var(--tracking-display); }
+.pg-done svg { color: var(--color-gain); }
+.pg-done strong { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; letter-spacing: var(--tracking-display); }
 .pg-done p { color: var(--color-muted); }
 
 /* Contact: the head and the starting points on five columns, the form on seven. */
 .pg-contact { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--space-3xl); align-items: center; padding-block: var(--space-2xl); }
 .pg-contact h1 { font-size: var(--text-display-s); max-width: 12ch; }
 .pg-note { display: flex; gap: var(--space-xs); align-items: flex-start; margin-top: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); max-width: 40ch; }
-.pg-note svg { flex-shrink: 0; margin-top: var(--space-2xs); color: var(--color-seal); }
-.pg-links-head { margin-top: var(--space-2xl); padding-bottom: var(--space-sm); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 700; letter-spacing: 0; color: var(--color-muted); }
+.pg-note svg { flex-shrink: 0; margin-top: var(--space-2xs); color: var(--color-ink-2); }
+.pg-links-head { margin-top: var(--space-2xl); padding-bottom: var(--space-sm); font-family: var(--font-body); font-size: var(--text-sm); font-weight: 500; letter-spacing: 0; color: var(--color-muted); }
 .pg-links { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
 .pg-links li { border-bottom: 1px solid var(--color-rule); }
-.pg-links a { display: flex; justify-content: space-between; align-items: center; min-height: 56px; font-weight: 600; color: var(--color-ink); text-decoration: none; transition: color var(--dur-micro) var(--ease-out); }
-.pg-links a:hover { color: var(--color-seal); }
+.pg-links a { display: flex; justify-content: space-between; align-items: center; min-height: 56px; font-weight: 500; color: var(--color-ink); text-decoration: none; transition: color var(--dur-micro) var(--ease-out); }
+.pg-links a:hover { color: var(--color-ink); text-decoration: underline; text-decoration-color: var(--color-signal); }
 .pg-links a svg { transition: transform var(--dur-short) var(--ease-out); }
 .pg-links a:hover svg { transform: translateX(3px); }
 .pg-links a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .pg-form-panel { padding-left: var(--space-3xl); border-left: 1px solid var(--color-rule); }
-.pg-form-title { font-family: var(--font-display); font-size: var(--text-title); font-weight: 600; letter-spacing: var(--tracking-display); line-height: 1.2; }
+.pg-form-title { font-family: var(--font-display); font-size: var(--text-title); font-weight: 700; letter-spacing: var(--tracking-display); line-height: 1.2; }
 .pg-form-panel > p { margin-top: var(--space-xs); color: var(--color-muted); }
 .pg-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-lg) var(--space-md); }
-.pg-form .pg-select { min-height: 48px; height: 48px; border: 1px solid var(--color-muted); border-radius: var(--radius-card); background: var(--color-paper); font-size: var(--text-md); }
+.pg-form .pg-select { min-height: 52px; height: 52px; border: 1px solid var(--color-field-edge); border-radius: var(--radius-input); background: var(--color-surface); font-size: var(--text-md); }
 
 /* 404: the number is the point. */
 .pg-lost { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: var(--space-xl); align-items: center; min-height: 100dvh; padding-block: var(--space-2xl); }
 .pg-lost h1 { font-size: var(--text-display); max-width: 10ch; }
-.pg-lost__num { justify-self: end; font-family: var(--font-display); font-weight: 600; font-size: clamp(6rem, 16vw, 14rem); line-height: 0.9; letter-spacing: var(--tracking-display); color: var(--color-seal); font-variant-numeric: tabular-nums; max-width: none; }
+.pg-lost__num { justify-self: end; font-family: var(--font-display); font-weight: 700; font-size: clamp(6rem, 16vw, 14rem); line-height: 0.9; letter-spacing: var(--tracking-display); color: var(--color-ink-2); font-variant-numeric: tabular-nums; max-width: none; }
 .pg-lost p:not(.pg-lost__num) { margin-top: var(--space-lg); font-size: var(--text-lead); color: var(--color-muted); max-width: 45ch; }
 
 /* Long document: contents on three columns, the prose at 68ch. */
@@ -153,7 +161,7 @@
 .pg-doc__toc ol { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--color-rule); }
 .pg-doc__toc li { border-bottom: 1px solid var(--color-rule); }
 .pg-doc__toc a { display: flex; align-items: center; min-height: 44px; font-size: var(--text-sm); color: var(--color-muted); text-decoration: none; transition: color var(--dur-micro) var(--ease-out); }
-.pg-doc__toc a:hover { color: var(--color-seal); }
+.pg-doc__toc a:hover { color: var(--color-ink); }
 .pg-doc__toc a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .pg-doc__body { grid-column: 2; grid-row: 2; max-width: 68ch; }
 .pg-doc__body section { padding-block: var(--space-xl); border-top: 1px solid var(--color-rule); scroll-margin-top: calc(4rem + var(--space-lg)); }
@@ -163,13 +171,13 @@
 .pg-doc__body p { margin-top: var(--space-md); max-width: 68ch; }
 .pg-doc__body strong { color: var(--color-ink); }
 .pg-doc__body ul { margin: var(--space-md) 0 0; padding-left: var(--space-lg); list-style: disc; display: grid; gap: var(--space-xs); }
-.pg-doc__body a { color: var(--color-seal); font-weight: 600; text-decoration: underline; }
+.pg-doc__body a { color: var(--color-ink); font-weight: 500; text-decoration: underline; text-decoration-color: var(--color-signal); }
 .pg-doc__body a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 /* Empty state: the figure answers the pointer; it cross-fades in when a list empties. */
 .pg-empty { display: flex; align-items: center; gap: var(--space-lg); padding-block: var(--space-md); animation: pg-fade var(--dur-short) var(--ease-out) both; }
-.pg-empty__figure { flex-shrink: 0; width: 8.5rem; --hairline-plate: hsl(var(--card)); --hairline-hi: var(--color-seal); --hairline-edge: var(--color-ink-2); --hairline-mid: var(--color-muted); --hairline-lo: var(--color-rule); }
-.pg-empty__icon { flex-shrink: 0; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-card); border: 1px solid var(--color-rule); color: var(--color-seal); }
+.pg-empty__figure { flex-shrink: 0; width: 8.5rem; --hairline-plate: hsl(var(--card)); --hairline-hi: var(--color-signal); --hairline-edge: var(--color-ink-2); --hairline-mid: var(--color-muted); --hairline-lo: var(--color-rule); }
+.pg-empty__icon { flex-shrink: 0; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: var(--radius-card); border: 1px solid var(--color-rule); color: var(--color-ink-2); }
 .pg-empty__text { min-width: 0; }
 @keyframes pg-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 

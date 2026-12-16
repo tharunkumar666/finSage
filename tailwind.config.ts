@@ -21,8 +21,11 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				 display: ['Sora', 'sans-serif'],
-				 body: ['Manrope', 'sans-serif'],
+				// Families come from the tokens in src/tokens.css; each stack carries the Noto Sans ₹ subset second.
+				sans: ['var(--font-body)'],
+				body: ['var(--font-body)'],
+				display: ['var(--font-display)'],
+				figure: ['var(--font-figure)', { fontFeatureSettings: '"tnum" 1, "lnum" 1' }],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -70,6 +73,32 @@ export default {
 					DEFAULT: 'hsl(var(--info))',
 					foreground: 'hsl(var(--info-foreground))'
 				},
+				signal: {
+					DEFAULT: 'hsl(var(--signal))',
+					deep: 'hsl(var(--signal-deep))',
+					soft: 'hsl(var(--signal-soft))',
+					foreground: 'hsl(var(--signal-foreground))',
+					'on-soft': 'hsl(var(--on-soft))'
+				},
+				gain: {
+					DEFAULT: 'hsl(var(--gain))',
+					soft: 'hsl(var(--gain-soft))'
+				},
+				loss: {
+					DEFAULT: 'hsl(var(--loss))',
+					soft: 'hsl(var(--loss-soft))'
+				},
+				error: {
+					DEFAULT: 'hsl(var(--error))',
+					soft: 'hsl(var(--error-soft))'
+				},
+				// Compartment tints: identity of a part of the plan, never a state.
+				compartment: {
+					investments: 'hsl(var(--investments))',
+					goals: 'hsl(var(--goals))',
+					debt: 'hsl(var(--debt))',
+					tray: 'hsl(var(--tray))'
+				},
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
 					foreground: 'hsl(var(--sidebar-foreground))',
@@ -87,6 +116,17 @@ export default {
 				sm: 'calc(var(--radius) - 4px)',
 				xl: 'calc(var(--radius) + 4px)',
 				'2xl': 'calc(var(--radius) + 8px)',
+				card: 'var(--radius-card)',
+				control: 'var(--radius-input)',
+				pill: 'var(--radius-pill)',
+			},
+			transitionDuration: {
+				micro: '120ms',
+				short: '220ms',
+				long: '420ms',
+			},
+			transitionTimingFunction: {
+				dose: 'cubic-bezier(0.16, 1, 0.3, 1)',
 			},
 			keyframes: {
 				'accordion-down': {
@@ -113,14 +153,6 @@ export default {
 					'0%': { transform: 'translateY(100%)', opacity: '0' },
 					'100%': { transform: 'translateY(0)', opacity: '1' }
 				},
-				'gradient-shift': {
-					'0%, 100%': { backgroundPosition: '0% 50%' },
-					'50%': { backgroundPosition: '100% 50%' }
-				},
-				'glow-pulse': {
-					'0%, 100%': { boxShadow: '0 0 20px hsl(var(--primary) / 0.2)' },
-					'50%': { boxShadow: '0 0 40px hsl(var(--primary) / 0.4)' }
-				}
 			},
 			animation: {
 				'accordion-down': 'accordion-down 0.22s cubic-bezier(0.16, 1, 0.3, 1)',
@@ -129,8 +161,6 @@ export default {
 				'fade-in-right': 'fade-in-right 0.5s ease-out',
 				'scale-in': 'scale-in 0.3s ease-out',
 				'slide-up': 'slide-up 0.6s ease-out',
-				'gradient-shift': 'gradient-shift 8s ease infinite',
-				'glow-pulse': 'glow-pulse 3s ease-in-out infinite',
 				'enter': 'fade-in 0.5s ease-out, scale-in 0.3s ease-out'
 			},
 			backgroundSize: {

@@ -1,71 +1,170 @@
-# FinSage design system (locked)
+# FinSage design system: Dose (locked)
 
-Hallmark redesign, full depth, brand kept. Every page reads this file; pages share theme, type and accent and differ only in composition. Source of truth for values: `src/tokens.css` (Hallmark tokens, light + `.dark`) and the shadcn HSL tokens in `src/index.css` (same brand, used by `bg-background`, `text-primary`, etc.).
+Every screen reads this file. Screens share one theme, one type system and one set of controls; they differ only in composition. Source of truth for values: `src/tokens.css` (OKLCH tokens, light in `:root`, night in `.dark`). The shadcn HSL triplets in `src/index.css` are computed from those values; if a token changes, both change together.
 
-## Brand
+**Dose** is warm morning paper, green-black ink, translucent tinted plastic and one pharmacy green. Exact and unhurried: it lives at a kitchen table, not in a clinic. Money is set like a pharmacy label: IBM Plex Mono, tabular.
 
-- **Paper** mineral `--color-paper` / `bg-background`; wells `--color-paper-2` / `bg-secondary`, `--color-paper-3` / `bg-muted`.
-- **Ink** `--color-ink` / `text-foreground`; secondary text `--color-muted` / `text-muted-foreground`.
-- **Field** deep navy `--color-field` (hero, auth panel, one band per page at most), text on it `--color-field-ink`, `--color-field-muted`.
-- **Signal** citron `--color-accent`, ink on it `--color-accent-ink`. The one thing to notice on a screen (Von Restorff): the primary action on the field, the current step, the series a chart argues from. Never a fill for decoration.
-- **Seal** brand blue `--color-seal` / `bg-primary`: the primary action on paper, links, the active nav item, focus ring (`--color-focus` / `ring-ring`).
-- **Loss** coral `--color-loss` / `text-destructive`: losses, errors, destructive actions. Never red and green as the only signal: pair with a sign (+/−) or a word.
-- **Type** Sora display (`font-display`, weight 600, tracking -0.035em), Manrope body (`font-body`), two families only. Body 16px minimum. Figures that compare: `tabular-nums`.
-- **Radius** 12px cards (`rounded-xl`), controls `rounded-lg`/`rounded-xl`, pills `rounded-full`. One radius per nesting level.
+## Modes
 
-## Floor (never waived)
+- **Light is the default.** Night is opt-in through `ThemeToggle` (`ThemeContext` puts `.dark` on `<html>`, saves to `user_preferences` when signed in, and always mirrors to `localStorage.theme` so `index.html` applies it before first paint). Never follow the OS setting.
+- Every token below has a night value; contrast holds in both modes. Use `dark:` variants only for something the tokens cannot express (almost never).
 
-1. Colour and font only through tokens or the Tailwind theme names (`bg-background`, `text-primary`, `border-border`, `bg-[var(--color-field)]`). No hex/rgb/hsl literals, no default palette classes (`bg-blue-500`, `text-green-600`, `bg-white`, `text-gray-*`).
-2. Never `transition-all` / `transition: all`. Never animate width, height, top or left. Animate `transform` and `opacity` only (framer-motion `x`, `y`, `scale`, `opacity`; `height: 'auto'` is banned).
-3. No italic accent word inside a heading; a heading is one weight, one colour.
-4. `overflow-x: clip`, never `hidden` on page wrappers for overflow; never `100vw`.
-5. Every interactive element has a visible `:focus-visible` ring (`focus-visible:ring-2 focus-visible:ring-ring`), instant.
-6. Every animation respects `prefers-reduced-motion` (`useReducedMotion()` or `motion-safe:`); content visible without JS animation.
-7. Never an invented metric, testimonial, logo or count. Sample data reads as a sample.
-8. No eyebrows, no tracked capitals or `uppercase` labels: labels, captions, table heads and tags are the body face a step smaller, sentence case, untracked.
-9. No middle-dot meta strings, no decorative status dots, no emoji as icons, no purple-to-blue gradient, no card inside a card, no glass / backdrop-blur panels, no glow shadows.
-10. Copy: curly quotes and apostrophes (’ “ ”), a real ellipsis (…), no em or en dashes in copy (comma, colon, full stop or parentheses). Terms, disclaimers and the "educational, not financial advice" wording are never reworded.
+## Tokens and their Tailwind names
 
-## App screens (everything behind sign-in)
+| Role | CSS token (OKLCH, light / night) | Tailwind | HSL var |
+| --- | --- | --- | --- |
+| Paper (page) | `--color-paper` 97.6% 0.011 88 / 14% 0.01 170 | `bg-background` | `--background` |
+| Ink (text) | `--color-ink` 21% 0.025 170 / 95% 0.01 160 | `text-foreground` | `--foreground` |
+| Surface (cards, menus, inputs) | `--color-surface` 99.2% 0.006 88 / 19% 0.013 168 | `bg-card`, `bg-popover` | `--card`, `--popover` |
+| Tinted well | `--color-paper-2` 96.5% 0.02 160 / 17.5% 0.014 165 | `bg-secondary` | `--secondary` |
+| Track, skeleton | `--color-paper-3` 93% 0.036 160 / 21% 0.018 165 | `bg-muted` | `--muted` |
+| Quiet text | `--color-muted` 49% 0.024 165 / 72% 0.02 162 | `text-muted-foreground` | `--muted-foreground` |
+| Hover surface (neutral, never green) | `--color-hover` 93.5% 0.008 95 / 25% 0.01 165 | `bg-accent` | `--accent` |
+| Hairline | `--color-rule` 86.5% 0.022 140 / 31% 0.018 150 | `border-border` | `--border` |
+| Field edge (3:1) | `--color-field-edge` 56% 0.02 165 / 54% 0.02 162 | `border-input` | `--input` |
+| **Signal** (pharmacy green) | `--color-signal` 50% 0.13 160 / 70% 0.11 160 | `bg-primary`, `bg-signal`, `text-signal` | `--primary`, `--signal` |
+| Signal deep (hover, rims) | `--color-signal-deep` 42% 0.11 162 / 62% 0.1 162 | `bg-signal-deep` | `--signal-deep` |
+| Mint (current item fill) | `--color-signal-soft` 88% 0.08 160 / 80% 0.07 160, text `--color-on-soft` | `bg-signal-soft text-signal-on-soft` | `--signal-soft`, `--on-soft` |
+| Ink on signal | `--color-signal-ink` | `text-primary-foreground` | `--primary-foreground` |
+| Focus ring | `--color-focus` 45% 0.14 160 / 74% 0.12 160 | `outline-ring`, `ring-ring` | `--ring` |
+| **Gain** (teal) | `--color-gain` 45% 0.085 195 / 78% 0.085 195; tint `--color-gain-soft` | `text-gain`, `bg-gain-soft` | `--gain`, `--gain-soft` |
+| **Loss** (red-orange) | `--color-loss` 51% 0.15 48 / 77% 0.12 50; tint `--color-loss-soft` | `text-loss`, `bg-loss-soft` | `--loss`, `--loss-soft` |
+| **Error** (crimson) | `--color-error` 48% 0.185 22 / 72% 0.15 22; tint `--color-error-soft` | `text-error`, `bg-error-soft`, `border-error`, `destructive` | `--error`, `--destructive` |
+| Compartment: investments | `--p-investments` 87% 0.048 210 / 40% 0.05 210 | `bg-compartment-investments` | `--investments` |
+| Compartment: goals | `--p-goals` 91.5% 0.064 98 / 40% 0.05 98 | `bg-compartment-goals` | `--goals` |
+| Compartment: debt | `--p-debt` 84% 0.045 270 / 40% 0.045 270 | `bg-compartment-debt` | `--debt` |
+| Ink band (one statement band a page) | `--color-field`, `-field-ink`, `-field-muted`, `-field-rule`, `-field-accent` | `bg-[var(--color-field)]` | |
 
-The tool disappears into the task. No hero, no marketing sections, no reveal on load.
+Measured contrast (WCAG, light / night): ink on paper 16.4 / 17.2; muted on paper 5.8 / 8.1; signal-ink on signal 5.4 / 7.5; gain on its tint 6.1 / 7.9; loss on its tint 5.2 / 7.3; error on its tint 6.3 / 6.1; field edge on surface 4.5 / 3.7; focus on paper 6.2 / 9.1.
 
-- **Shell** is the existing Header + BottomNav; do not restructure navigation.
-- **Lead with the object** the screen is known by (the holdings table, the debt payoff ledger, the goal track, the report), not a greeting above four stat cards.
-- **Density:** controls 32 to 40px tall with a 44px hit target (Fitts); tables before cards; one container recipe: `mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-16`.
-- **Surface ladder:** whitespace, then a hairline (`border-border`), then a tinted well (`bg-secondary`), then a card (border or shadow, never both). Never a card inside a card or white cards on a tinted page.
-- **Type scale** fixed at app sizes: page title `text-2xl sm:text-3xl font-display font-semibold`, section title `text-lg font-semibold`, body `text-sm`/`text-base`, meta `text-xs`/`text-sm text-muted-foreground`.
-- **Colour restraint:** the accent marks the primary action, the current selection and state, nothing else.
-- **Stats:** a figure and its label in `tabular-nums`; no icon tiles, no gradients, no trend arrow nobody measured. Siblings part with hairlines.
-- **Every data region has four states** where the app already has the logic: loading (skeleton shaped like the content, cross-fading to it), empty (what belongs here, why it matters, one action), error (what broke, what to do, a retry), full. States the code has no logic for are listed in your report, never invented.
-- **Hick / Miller:** one primary action per screen region; lists of choices chunked (about 5 to 7 visible), longer sets grouped or disclosed.
-- **Goal-gradient:** multi-step flows (risk quiz, profile completion, investment journey) show progress as a real step indicator (`n of m` plus a bar), driven by existing state.
-- **Doherty:** every action acknowledges within 100ms (pressed state, inline spinner after 150ms on the button itself, optimistic text) and never shows success before the request resolves.
-- **Peak-end:** the end of a flow (plan saved, debt plan computed, quiz done) gets one clear, calm confirmation and the next step.
+Legacy names (`--color-accent`, `--color-seal*`, `--color-accent-hover`, `--color-success`, Tailwind `success`, `warning`, `info`) still resolve to Dose roles so unrebuilt pages work. **Do not use them in new work.**
 
-## Motion (state, never decoration)
+Radii: `rounded-control` 10px (buttons, inputs, menu items), `rounded-card` 14px (cards, dialogs, menus), `rounded-pill`. Durations: `duration-micro` 120ms, `duration-short` 220ms, `duration-long` 420ms; easing `ease-dose` (`cubic-bezier(0.16, 1, 0.3, 1)`).
 
-Durations `--dur-micro` 120ms (press, tick, colour), `--dur-short` 220ms (hover, menu, tooltip), `--dur-long` 420ms (modal, drawer, disclosure). Easing `cubic-bezier(0.16, 1, 0.3, 1)` for arrivals. Patterns to use where the screen already has the behaviour:
+## Colour roles (the rule screens are reviewed against)
 
-- **Skeleton transition:** skeleton fades out (opacity) as content fades in with a 4 to 8px rise.
-- **Progress indicators:** determinate bars use `transform: scaleX()` on an inner bar, not width.
-- **Input feedback:** focus ring instant; invalid fields get `aria-invalid`, a coral border and the message below in reserved space; a short 120ms shake (`x`) only on submit failure, and never under reduced motion.
-- **Hold to confirm:** an existing destructive action (delete a holding, goal, debt or plan) may use press-and-hold 900ms with a `scaleX` fill as an alternative to its existing confirm; keyboard users get the existing confirm path. Only where a delete already exists.
-- **Swipe actions:** only on mobile list rows that already have an action; always also reachable by a visible button.
-- **Empty-state transition:** the empty state cross-fades when the first item appears.
-- **Theme switching:** the toggle swaps icon with a 220ms rotate+fade.
-- No particles, parallax, infinite decorative loops, pulsing dots or bounce.
+- **Signal green does three jobs only:** the primary action (one per screen region), the current nav item, the focus ring. Never a link colour, an icon tint, a badge, a chart series by default, a gain, or decoration.
+- **Gain / loss** are for figures that moved. Always with ▲/▼, a sign and words for screen readers: use `<DeltaPill />`. Never colour alone; never green-signal for a gain.
+- **Error** is for invalid input, failed requests and destructive actions. Always with an icon and the word "Error:": use `<FieldError />`. Loss is not error and error is not loss.
+- **Compartment tints** say which part of the plan a thing belongs to (identity). Never a state, never a warning.
+- Links are ink, underlined; the underline turns green on hover.
 
-## Do not touch without the lead's approval
+## Type
 
-`src/tokens.css`, `src/base.css`, `src/index.css`, `tailwind.config.ts`, `src/components/ui/*` (shadcn primitives), `src/components/layout/Header.tsx`, `src/components/layout/Footer.tsx`, routes in `src/App.tsx`, any hook in `src/hooks/*`, services, Supabase code, tests.
+- **Display:** Schibsted Grotesk 700 (`font-display`), tracking -0.03em, sentence case. Page titles and section titles only.
+- **Body:** Instrument Sans 400 and 500 (`font-body`, also the default `font-sans`). 16px body; labels and meta `text-sm`. `font-semibold`/`font-bold` render as 500: use `font-medium`.
+- **Figures and money:** IBM Plex Mono 500 (`font-figure`, which also turns on `tnum` and `lnum`). Every rupee amount, quantity, percentage and date in a table or stat uses `font-figure`, at 14px (`text-sm`) or larger. Never in a heading, a tab or a button label.
+- **₹:** each stack carries a Noto Sans subset of only ₹ (U+20B9) right after its first face, so ₹ never falls to a system font. Verified with Chrome `CSS.getPlatformFontsForNode`: ₹ in body text renders in Noto Sans; in `font-figure` and in a DeltaPill in IBM Plex Mono; in a heading in Schibsted Grotesk. Format money with `Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' })`.
+
+## Components (in `src/components/ui`)
+
+### Button
+
+`<Button variant size loading asChild>`
+
+| variant | look | use |
+| --- | --- | --- |
+| `default` | green moulded plastic: 1px rim, 3px under-rim, glint; sinks 3px on press (transform only) | the one primary action of a region |
+| `secondary` | clear plastic, same mould | every other action that deserves a button |
+| `outline` | hairline border on surface, neutral | toolbars, filters, dense rows |
+| `ghost` | text only, neutral hover | icon buttons, menus, nav-like actions |
+| `destructive` | clear plastic with `--error` text, error tint on hover | delete/remove. Copy is the screen's job: "Delete goal…" with an ellipsis when a confirm follows |
+| `link` | ink text, underline turns green on hover | inline actions |
+
+| size | height | notes |
+| --- | --- | --- |
+| `default` | 44px | app default |
+| `sm` | 40px | a 44px hit area from `::after` |
+| `lg` | 52px | landing and full-width form submits |
+| `icon` | 44 × 44 | always give it an `aria-label` |
+
+Disabled: `opacity .55`, `cursor: not-allowed` and the native `disabled` attribute (or `aria-disabled="true"` when it must stay focusable). **Loading:** `<Button loading>Saving…</Button>` sets `disabled` and `aria-busy`, and shows an inline spinner only once the request has run past 150ms; it spins only when motion is allowed. Not available with `asChild`. Never show success before the request resolves.
+
+### DeltaPill
+
+```tsx
+<DeltaPill value={197.06} percent={175.98} />   // ▲ +₹197.06 (+175.98%) teal on teal tint
+<DeltaPill value={-1250} />                      // ▼ −₹1,250.00 red-orange on its tint
+<DeltaPill value={3.4} format="percent" />       // ▲ +3.40%
+```
+
+Props: `value` (required; sign decides direction, 0 shows a neutral "no change"), `percent?`, `format?: 'currency' | 'percent' | 'number'` (default currency, INR), `fractionDigits?` (default 2), plus span attributes. Renders an SVG arrow (aria-hidden), an sr-only "up"/"down", the sign (true minus) and the figure in IBM Plex Mono 500, 14px, tabular.
+
+### FieldError and the field pattern
+
+```tsx
+<Label htmlFor="amount">Monthly amount</Label>
+<Input id="amount" name="amount" inputMode="decimal" aria-invalid={!!error} aria-describedby={error ? 'amount-error' : 'amount-help'} />
+{error ? <FieldError id="amount-error">{error}</FieldError> : <p id="amount-help" className="min-h-5 text-sm text-muted-foreground">Whole rupees, for example ₹500.</p>}
+```
+
+`FieldError` renders an alert icon, "Error:" and the message in `--error` (nothing when it has no children). Inputs with `aria-invalid="true"` get the error border automatically. shadcn `FormMessage` already uses `FieldError`. Messages say what broke and what to do; on a failed submit, focus the first invalid field.
+
+### AIDisclosure
+
+`<AIDisclosure />` renders the fixed line "Summary written by AI. Educational, not financial advice." Place it directly below every AI-written surface (market summary, AI answers, AI notes). Never reword it; `className` only for colour on the ink band.
+
+### Other primitives
+
+Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobile, a constant 1px field-edge border, inset focus outline. Tabs triggers 44px. Switch and Checkbox carry 44px hit areas. Dropdown and Select items are at least 40px tall. Dialog and Sheet close buttons are 44 × 44. Badges are neutral by default (`gain`/`loss` variants exist); a badge is never signal green. Cards: `rounded-card border bg-card`, no shadow.
+
+### Material classes (in `src/index.css`)
+
+`dose-plastic` (+ `--investments`, `--goals`, `--debt`) for a tinted tray or chip, `dose-label` and `dose-label__stub` for a pharmacy label (mono, tear-off stub), `dose-stamp` for a confirmation stamp (the green double ring, rotated 2deg) naming the time, e.g. "Plan saved at 14:32". Use the stamp only after a real save resolved. Inside the app keep them flat: a `dose-label` takes `shadow-none border` there (its lifted shadow is for the landing), and never put a `dose-plastic` inside a card.
+
+## Legacy call sites to fix in your screen
+
+These still paint signal green or old tokens where Dose says they should not: `text-primary` used as link or icon colour in AddInvestmentDialog, Settings, ProfileCompletion, Profile, MarketNewsPanel, RiskQuiz, History, DebtAdvisor, InvestmentRecommendations, DashboardGoals and ErrorBoundary (links become ink with `underline decoration-signal` on hover, icons `text-muted-foreground`); `var(--color-seal)` on the PortfolioChart bars (use an ink or compartment tint, never the signal); raw `font-display font-semibold` figures (money moves to `font-figure`); `text-destructive` loss figures (use `DeltaPill` or `text-loss`); MarketNewsPanel's summary should carry `<AIDisclosure />`; `auth-backdrop` panels are the ink band. Pages wrapped in `lp-*`/`pg-*` classes already render in Dose and can be moved to Tailwind as you rebuild.
+
+## Shell (do not rebuild in screens)
+
+- `Header`: sticky top bar. Signed in: Dashboard | Investments, Goals, Debt payoff | Calculators, Reports, History from `lg` up, a menu button below `lg`, theme toggle, profile menu (Profile, Settings, History, Sign out). Signed out: Features, About, Contact, and **both** Sign in and Get started at every width down to 320px. Skip link to `#main-content`: every page's `<main>` keeps `id="main-content"`.
+- `BottomNav` (signed in, below `md`): Home, Invest, Goals, Calc, Profile; each tab at least 56px tall and 44px wide; the current tab is marked by the signal. Page wrappers keep `pb-20 md:pb-0` so content clears it.
+- `Footer`: colophon, every link a 44px target.
+- `PageTransition`: arrival only, opacity plus a 6px rise over 220ms, a plain fade under reduced motion.
+
+## Flat app rule
+
+Everything behind sign-in is flat: **no** fibre grain (`feTurbulence`), **no** `backdrop-filter`, **no** blurred glows or pooled light, **no** 3D tilt or perspective, no gradients beyond the plastic glint on buttons and trays. Elevation is a hairline or a surface step. Grain, window light and the tilted compartments live only on the landing's first screen, and only on devices that pass the reduced-data check (`prefers-reduced-motion`, `prefers-reduced-data`, Save-Data and `navigator.deviceMemory <= 4` all get the flat, still version).
+
+## Targets (Fitts)
+
+Every interactive control is at least 44 × 44 CSS px: buttons, links in nav and lists, icon buttons, tabs, menu triggers, switches and checkboxes (hit areas may come from `::after`), table row actions. Short text links in lists take `min-h-11 min-w-11`. An inline link inside a sentence is the one exception. On phones, inputs use 16px text so iOS does not zoom.
+
+## Motion
+
+- Animate `transform` and `opacity` only. Never `transition-all`, never width, height, top or left (framer-motion: `x`, `y`, `scale`, `opacity`; no `height: 'auto'`).
+- Durations: 120ms (press, tick, colour), 220ms (hover, menu, tooltip, tab), 420ms (dialog, drawer, disclosure). Arrivals ease out; exits at 60 to 75% of the enter.
+- Press: plastic sinks 3px; other controls 1px. Focus rings appear instantly, never animate.
+- Every animation has a `prefers-reduced-motion` path (`motion-safe:`, `useReducedMotion()`); content is visible without it. No loops other than the spinner; no parallax, bounce or pulsing dots.
+- Allowed where the screen already has the behaviour: skeleton cross-fading to content, `scaleX` progress bars, one 120ms shake on a failed submit (never under reduced motion), the label stamp landing on a real save, hold-to-delete as an alternative to an existing confirm.
+
+## Every data region has four states
+
+1. **Loading:** a skeleton in the shape of the content (`bg-muted` bars), cross-fading to it.
+2. **Empty:** what belongs here, why it matters, one action (a `dose-plastic` tray suits it).
+3. **Error:** what broke, what to do, a retry; with an icon and "Error:", never colour alone.
+4. **Full.**
+
+Draw the states the code has logic for; list the ones it lacks in your hand-back, never invent them.
 
 ## Wiring rule
 
-Keep every link, route, form field `name`/`id`, handler, query key, data call and `aria-*`. Edit markup and classes inside the component that owns them. Never move logic, rename props or delete a component tree. Never reword terms, disclaimers or consent text.
+Keep every link, route, form field `name`/`id`, handler, query key, data call and `aria-*` attribute. Edit markup and classes in the component that owns them. Never move logic, rename props or delete a component tree. **Never reword disclaimers, terms, consent text or the "educational, not financial advice" lines.** Never invent a figure, testimonial or count; sample data reads as a sample.
+
+## Copy
+
+Sentence case everywhere, no tracked capitals or eyebrows, curly quotes and apostrophes, a real ellipsis, no em or en dashes in copy. Buttons say the verb ("Add a goal", "Save plan").
+
+## Do not touch (foundation team only)
+
+`src/tokens.css`, `src/base.css`, `src/index.css`, `tailwind.config.ts`, `index.html`, `src/components/ui/*`, `src/components/layout/*`, `src/components/Brand.tsx`, `src/components/ThemeToggle.tsx`, `src/components/PageTransition.tsx`, `src/contexts/ThemeContext.tsx` (and the other contexts), `src/hooks/*`, `src/services/*`, `src/integrations/supabase/*` and `supabase/`, `tests/`, `src/App.tsx`. `src/styles/landing.css` and `src/styles/pages.css` are shared by several screens: prefer Tailwind classes in your own TSX; if a screen needs its own CSS, add `src/styles/<screen>.css`.
 
 ## Checks before handing back
 
 - `npx tsc --noEmit -p tsconfig.app.json`
 - `npm run lint` (0 errors)
-- `node ~/.claude/skills/hallmark/scripts/sloplint.mjs <your files> --genre editorial --scope app` (public pages: drop `--scope app`): 0 FAIL, every REFLEX fixed or justified.
+- `npm run test:regression`
+- `npm run build`
+- `NODE_PATH="$(npm root -g)" node ~/.claude/skills/hallmark/scripts/sloplint.mjs <your files> --genre editorial --scope app` (public pages: drop `--scope app`; add `--render --url http://localhost:5174/<route>` with the dev server running): 0 FAIL, every REFLEX fixed or justified.
+- Look at your screen at 375 and 1280 in light and night.

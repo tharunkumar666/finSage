@@ -12,6 +12,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+import { FieldError } from "@/components/ui/field-error"
 
 const Form = FormProvider
 
@@ -151,15 +152,18 @@ const FormMessage = React.forwardRef<
     return null
   }
 
+  if (!error) {
+    return (
+      <p ref={ref} id={formMessageId} className={cn("text-sm text-muted-foreground", className)} {...props}>
+        {body}
+      </p>
+    )
+  }
+
   return (
-    <p
-      ref={ref}
-      id={formMessageId}
-      className={cn("text-sm font-medium text-destructive", className)}
-      {...props}
-    >
+    <FieldError ref={ref} id={formMessageId} className={className} {...props}>
       {body}
-    </p>
+    </FieldError>
   )
 })
 FormMessage.displayName = "FormMessage"

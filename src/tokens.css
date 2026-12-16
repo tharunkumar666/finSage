@@ -1,33 +1,74 @@
+/* FinSage in Dose. The OKLCH source of truth. The shadcn HSL triplets in src/index.css are computed from these values; change both together. */
 :root {
+  color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem; --text-xl: 1.5625rem; --text-2xl: 1.953rem; --text-3xl: 2.441rem;
-  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 5vw + 1rem, 5.25rem);
-  --text-section: clamp(2rem, 2.5vw + 1rem, 3.5rem); --text-title: clamp(1.25rem, 0.75vw + 0.875rem, 1.625rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.375rem);
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.125rem; --text-xl: 1.266rem; --text-2xl: 1.424rem; --text-3xl: 1.802rem;
+  --text-display-s: clamp(2.25rem, 4vw + 0.5rem, 3.75rem); --text-display: clamp(2.75rem, 4.2vw + 1rem, 4.75rem);
+  --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem); --text-title: clamp(1.125rem, 0.4vw + 1rem, 1.375rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-hold: 900ms;
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  /* FinSage brand, kept: mineral paper, deep navy field, citron signal, blue seal, coral loss. */
-  --color-paper: oklch(97.6% 0.006 236); --color-paper-2: oklch(94.6% 0.008 237); --color-paper-3: oklch(91.8% 0.010 240);
-  --color-ink: oklch(27.7% 0.041 257); --color-ink-2: oklch(38% 0.036 256); --color-muted: oklch(50% 0.032 254);
-  --color-rule: oklch(88.9% 0.011 248);
-  --color-field: oklch(26% 0.048 253); --color-field-2: oklch(31% 0.046 253); --color-field-ink: oklch(95% 0.010 248); --color-field-muted: oklch(80% 0.024 250); --color-field-rule: oklch(40% 0.040 253);
-  --color-accent: oklch(90.4% 0.165 122); --color-accent-ink: oklch(26% 0.048 253); --color-accent-hover: oklch(93% 0.130 122);
-  --color-seal: oklch(43.3% 0.089 252); --color-seal-ink: oklch(98.5% 0.004 248); --color-seal-hover: oklch(38% 0.086 252);
-  --color-loss: oklch(57.6% 0.187 32);
-  --color-focus: oklch(48% 0.150 252);
-  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif; --font-body: "Manrope", ui-sans-serif, system-ui, sans-serif; --font-outlier: var(--font-body);
-  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px; --shadow-card: none;
-  --tracking-display: -0.035em; --display-weight: 600;
+
+  /* Paper and ink: warm morning paper, green-black ink. */
+  --color-paper: oklch(97.6% 0.011 88); --color-paper-2: oklch(96.5% 0.02 160); --color-paper-3: oklch(93% 0.036 160);
+  --color-surface: oklch(99.2% 0.006 88); --color-hover: oklch(93.5% 0.008 95);
+  --color-ink: oklch(21% 0.025 170); --color-ink-2: oklch(31% 0.02 170); --color-muted: oklch(49% 0.024 165);
+  --color-rule: oklch(86.5% 0.022 140); --color-rim: var(--color-rule); --color-rim-deep: oklch(80% 0.025 140); --color-field-edge: oklch(56% 0.02 165);
+
+  /* Signal: the pharmacy green. Primary action, current nav item, focus. Nothing else. */
+  --color-signal: oklch(50% 0.13 160); --color-signal-deep: oklch(42% 0.11 162); --color-signal-soft: oklch(88% 0.08 160); --color-signal-ink: oklch(99% 0.006 160);
+  --color-on-soft: oklch(21% 0.025 170); --color-focus: oklch(45% 0.14 160);
+
+  /* State: gain (teal), loss (red-orange), error (crimson). Each with a pill tint; text on tint >= 4.5:1. */
+  --color-gain: oklch(45% 0.085 195); --color-gain-soft: oklch(94.5% 0.03 195);
+  --color-loss: oklch(51% 0.15 48); --color-loss-soft: oklch(95% 0.026 55);
+  --color-error: oklch(48% 0.185 22); --color-error-soft: oklch(95.5% 0.022 20);
+
+  /* Compartment tints: identity of investments, goals and debt. Never a state. */
+  --p-investments: oklch(87% 0.048 210); --p-goals: oklch(91.5% 0.064 98); --p-debt: oklch(84% 0.045 270); --p-tray: oklch(86.5% 0.075 160);
+
+  /* The ink band: one green-black band a page may carry a statement on. */
+  --color-field: oklch(21% 0.025 170); --color-field-2: oklch(25% 0.025 170); --color-field-ink: oklch(96% 0.01 160); --color-field-muted: oklch(80% 0.02 160);
+  --color-field-rule: oklch(36% 0.02 170); --color-field-accent: oklch(82% 0.1 160);
+
+  /* Plastic light. */
+  --light: oklch(99.4% 0.016 84); --glint: oklch(99.6% 0.006 88);
+
+  /* Legacy names kept so pages not yet rebuilt still resolve. New work uses the names above. */
+  --color-accent: var(--color-signal); --color-accent-deep: var(--color-signal-deep); --color-accent-soft: var(--color-signal-soft); --color-accent-ink: var(--color-signal-ink);
+  --color-accent-hover: var(--color-signal-deep);
+  --color-seal: var(--color-signal); --color-seal-ink: var(--color-signal-ink); --color-seal-hover: var(--color-signal-deep);
+  --color-success: var(--color-gain);
+
+  /* Type: Schibsted Grotesk heads, Instrument Sans body, IBM Plex Mono figures. Noto Sans (a ₹-only subset) right after each first face so ₹ never falls to a system font. */
+  --font-display: "Schibsted Grotesk", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Instrument Sans", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-figure: "IBM Plex Mono", "Noto Sans", ui-monospace, monospace;
+  --font-outlier: var(--font-figure);
+  --tracking-display: -0.03em; --display-weight: 700;
+
+  --radius-card: 14px; --radius-input: 10px; --radius-pill: 999px; --rule-hair: 1px;
+  --shadow-card: none;
+  --shadow-lift: 0 1px 1px oklch(30% 0.03 165 / 0.10), 8px 18px 28px -14px oklch(36% 0.06 165 / 0.32), 18px 40px 60px -30px oklch(40% 0.08 165 / 0.30);
+  --shadow-menu: 0 1px 2px oklch(30% 0.03 165 / 0.08), 0 12px 24px -12px oklch(40% 0.08 165 / 0.28);
 }
 
+/* Night: opt-in through the theme toggle (ThemeContext puts .dark on <html>), never from the OS setting. */
 .dark {
-  --color-paper: oklch(19.5% 0.026 257); --color-paper-2: oklch(24% 0.029 254); --color-paper-3: oklch(30.2% 0.030 254);
-  --color-ink: oklch(94.4% 0.009 248); --color-ink-2: oklch(86% 0.014 248); --color-muted: oklch(74% 0.022 250);
-  --color-rule: oklch(34% 0.030 254);
-  --color-field: oklch(15% 0.026 257); --color-field-2: oklch(22% 0.030 254); --color-field-rule: oklch(32% 0.030 254);
-  --color-seal: oklch(77.8% 0.093 229); --color-seal-ink: oklch(19.5% 0.026 257); --color-seal-hover: oklch(82% 0.080 229);
-  --color-loss: oklch(72% 0.140 32);
-  --color-focus: oklch(78% 0.120 229);
+  color-scheme: dark;
+  --color-paper: oklch(14% 0.01 170); --color-paper-2: oklch(17.5% 0.014 165); --color-paper-3: oklch(21% 0.018 165);
+  --color-surface: oklch(19% 0.013 168); --color-hover: oklch(25% 0.01 165);
+  --color-ink: oklch(95% 0.01 160); --color-ink-2: oklch(85% 0.014 160); --color-muted: oklch(72% 0.02 162);
+  --color-rule: oklch(31% 0.018 150); --color-rim-deep: oklch(26% 0.016 150); --color-field-edge: oklch(54% 0.02 162);
+  --color-signal: oklch(70% 0.11 160); --color-signal-deep: oklch(62% 0.1 162); --color-signal-soft: oklch(80% 0.07 160); --color-signal-ink: oklch(17% 0.025 170);
+  --color-on-soft: oklch(17% 0.025 170); --color-focus: oklch(74% 0.12 160);
+  --color-gain: oklch(78% 0.085 195); --color-gain-soft: oklch(26% 0.035 195);
+  --color-loss: oklch(77% 0.12 50); --color-loss-soft: oklch(26% 0.04 45);
+  --color-error: oklch(72% 0.15 22); --color-error-soft: oklch(25% 0.045 22);
+  --p-investments: oklch(40% 0.05 210); --p-goals: oklch(40% 0.05 98); --p-debt: oklch(40% 0.045 270); --p-tray: oklch(36% 0.05 160);
+  --color-field: oklch(20% 0.016 168); --color-field-2: oklch(24% 0.018 168); --color-field-ink: oklch(95% 0.01 160); --color-field-muted: oklch(78% 0.02 160);
+  --color-field-rule: oklch(33% 0.018 160); --color-field-accent: oklch(80% 0.09 160);
+  --light: oklch(22% 0.012 84); --glint: oklch(55% 0.015 160);
+  --shadow-lift: inset 0 0 0 1px oklch(34% 0.02 150); --shadow-menu: inset 0 0 0 1px oklch(34% 0.02 150);
 }
