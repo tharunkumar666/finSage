@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
-import { ArrowRight, Loader2, Check } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,6 +12,8 @@ import Footer from '@/components/layout/Footer';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { clockTime } from '@/components/investments/figures';
+import { cn } from '@/lib/utils';
 import type { Json } from '@/integrations/supabase/types';
 
 interface InvestmentSuggestion {
@@ -57,6 +59,9 @@ const InvestmentJourney = () => {
   const [selectedInvestments, setSelectedInvestments] = useState<Set<string>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [generatedRiskProfile, setGeneratedRiskProfile] = useState<string | null>(null);
+  // Set only after the insert resolves without an error, so the stamp never claims an unsaved plan.
+  const [savedPlan, setSavedPlan] = useState<{ at: Date; count: number } | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const { data: savedPlans = [], isError: savedPlansFailed, refetch: refetchSavedPlans, isFetching: savedPlansFetching, isLoading: savedPlansLoading } = useQuery({
     queryKey: ['investment-plans', user?.id],
@@ -124,7 +129,7 @@ const InvestmentJourney = () => {
   const generateSuggestions = () => {
     if (!amount || !frequency) {
       toast({
-        title: "Missing Information",
+        title: "Missing information",
         description: "Please enter investment amount and frequency",
         variant: "destructive"
       });
@@ -132,6 +137,7 @@ const InvestmentJourney = () => {
     }
 
     setIsLoading(true);
+    setSavedPlan(null);
 
     // Show asset classes to research; never present specific products or return forecasts.
     let investmentPlan: InvestmentSuggestion[] = [];
@@ -257,6 +263,7 @@ const InvestmentJourney = () => {
       suggestion.options.push({ name: option.name, type: option.type, risk: option.risk, description: 'Saved topic from your research plan.' });
       grouped.set(option.category, suggestion);
     }
+    setSavedPlan(null);
     setAmount(String(plan.amount));
     setFrequency(plan.frequency);
     setRiskProfile(plan.risk_profile);
@@ -266,6 +273,7 @@ const InvestmentJourney = () => {
   };
 
   const toggleInvestmentSelection = (investmentKey: string) => {
+    setSavedPlan(null);
     setSelectedInvestments(prev => {
       const newSet = new Set(prev);
       if (newSet.has(investmentKey)) {
@@ -288,7 +296,7 @@ const InvestmentJourney = () => {
     }
     if (selectedInvestments.size === 0) {
       toast({
-        title: "No Investments Selected",
+        title: "No investments selected",
         description: "Please select at least one investment option to proceed",
         variant: "destructive"
       });
@@ -296,6 +304,7 @@ const InvestmentJourney = () => {
     }
 
     setIsSaving(true);
+    setSavedPlan(null);
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -313,6 +322,7 @@ const InvestmentJourney = () => {
 
       if (error) throw error;
 
+      setSavedPlan({ at: new Date(), count: selectedOptions.length });
       void queryClient.invalidateQueries({ queryKey: ['investment-plans', user.id] });
       toast({ title: 'Research plan saved', description: `Saved ${selectedOptions.length} options. Your portfolio holdings were not changed.` });
     } catch (error) {
@@ -331,27 +341,27 @@ const InvestmentJourney = () => {
 
   const steps = ['Set amount and schedule', 'Choose research topics', 'Save plan'];
   const currentStep = suggestions.length === 0 ? 1 : selectedInvestments.size === 0 ? 2 : 3;
-  const buttonState = 'rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]';
-  const outlineButton = `${buttonState} hover:bg-secondary hover:text-foreground`;
-  const barClass = 'h-full w-full origin-left rounded-full motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]';
+  // Dose track: muted track, fill grows with scaleX (transform only).
+  const trackClass = 'mt-2 h-2 overflow-hidden rounded-pill bg-muted';
+  const barClass = 'h-full w-full origin-left rounded-pill motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose';
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
 
       <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-16">
         <div className="mb-6 max-w-3xl">
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+          <h1 className="text-3xl text-foreground sm:text-4xl">
             {isExisting ? 'Explore your next investment areas' : 'Build a risk-aware research plan'}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+          <p className="mt-3 text-base text-muted-foreground">
             Based on your {riskProfile.toLowerCase()} risk profile, explore these asset classes and risks. Your profile alone does not account for goals, time horizon, liquidity needs, or your full financial situation.
           </p>
         </div>
 
-        <section aria-label="Plan progress" className="mb-8 max-w-3xl">
+        <section aria-label="Plan progress" className="mb-10 max-w-md">
           <div className="flex items-baseline justify-between gap-4 text-sm">
-            <p className="font-medium text-foreground tabular-nums">Step {currentStep} of {steps.length}</p>
+            <p className="font-medium text-foreground">Step {currentStep} of {steps.length}</p>
             <p className="text-muted-foreground">{steps[currentStep - 1]}</p>
           </div>
           <div
@@ -361,26 +371,23 @@ const InvestmentJourney = () => {
             aria-valuemax={steps.length}
             aria-valuenow={currentStep}
             aria-valuetext={`Step ${currentStep} of ${steps.length}: ${steps[currentStep - 1]}`}
-            className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+            className={trackClass}
           >
-            <div className={`${barClass} bg-primary`} style={{ transform: `scaleX(${currentStep / steps.length})` }} />
+            <div className={`${barClass} bg-signal`} style={{ transform: `scaleX(${currentStep / steps.length})` }} />
           </div>
-          <ol className="mt-3 grid grid-cols-3 gap-2 text-sm">
+          <ol className="mt-3 grid grid-cols-3 gap-3 text-sm">
             {steps.map((step, index) => {
               const stepNumber = index + 1;
               const isCurrent = stepNumber === currentStep;
               const isDone = stepNumber < currentStep;
               return (
-                <li key={step} aria-current={isCurrent ? 'step' : undefined} className="flex min-w-0 items-start gap-2">
-                  <span
-                    aria-hidden="true"
-                    className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums transition-colors ${
-                      isCurrent ? 'bg-accent text-accent-foreground ring-1 ring-foreground/15' : isDone ? 'bg-primary text-primary-foreground' : 'border border-border text-muted-foreground'
-                    }`}
-                  >
-                    {isDone ? <Check className="h-3 w-3" /> : stepNumber}
-                  </span>
-                  <span className={`min-w-0 leading-5 ${isCurrent || isDone ? 'text-foreground' : 'text-muted-foreground'}`}>
+                <li
+                  key={step}
+                  aria-current={isCurrent ? 'step' : undefined}
+                  className={cn('flex min-w-0 items-start gap-1.5 leading-5', isCurrent ? 'font-medium text-foreground' : isDone ? 'text-foreground' : 'text-muted-foreground')}
+                >
+                  {isDone && <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                  <span className="min-w-0">
                     {step}
                     {isDone && <span className="sr-only"> (done)</span>}
                   </span>
@@ -390,28 +397,31 @@ const InvestmentJourney = () => {
           </ol>
         </section>
 
-        {savedPlansFailed && savedPlans.length === 0 && <Card className="mb-6 rounded-xl border-destructive/40 shadow-none">
-          <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-muted-foreground">Saved research plans could not be loaded.</p>
-            <Button type="button" variant="outline" disabled={savedPlansFetching} onClick={() => refetchSavedPlans()} className={outlineButton}>Retry</Button>
-          </CardContent>
-        </Card>}
+        {savedPlansFailed && savedPlans.length === 0 && (
+          <div role="alert" className="mb-8 flex max-w-3xl flex-col gap-4 rounded-card border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+            <p className="flex items-start gap-3 text-sm text-foreground">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
+              <span><span className="font-medium text-error">Error:</span> Saved research plans could not be loaded.</span>
+            </p>
+            <Button type="button" variant="secondary" loading={savedPlansFetching} onClick={() => refetchSavedPlans()} className="w-full shrink-0 sm:w-auto">Retry</Button>
+          </div>
+        )}
 
         {savedPlansLoading && (
           <div aria-busy="true" aria-label="Loading saved research plans" className="mb-8 border-t border-border">
             {[0, 1].map((row) => (
               <div key={row} className="flex items-center justify-between gap-4 border-b border-border py-3">
                 <Skeleton className="h-4 w-48" />
-                <Skeleton className="h-9 w-28 rounded-lg" />
+                <Skeleton className="h-11 w-28 rounded-control" />
               </div>
             ))}
           </div>
         )}
 
         {savedPlans.length > 0 && <section aria-labelledby="saved-plans-title" className="mb-10">
-          <h2 id="saved-plans-title" className="text-lg font-semibold text-foreground">Saved research plans</h2>
+          <h2 id="saved-plans-title" className="text-xl text-foreground">Saved research plans</h2>
           <p className="mt-1 text-sm text-muted-foreground">Reopen a plan to review its topics. Saving again creates a new plan.</p>
-          <div className="-mx-4 mt-3 overflow-x-auto sm:mx-0">
+          <div className="mt-3 overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-y border-border text-left">
@@ -428,15 +438,15 @@ const InvestmentJourney = () => {
                   const amountLabel = `₹${Number(plan.amount).toLocaleString('en-IN')}`;
                   return (
                     <tr key={plan.id} className="border-b border-border">
-                      <th scope="row" className="px-3 py-3 text-left font-normal align-middle">
+                      <th scope="row" className="py-3 pl-0 pr-3 text-left align-middle font-normal sm:pl-3">
                         <span className="block font-medium text-foreground">{plan.risk_profile} profile, {plan.frequency === 'monthly' ? 'Monthly' : 'One time'}</span>
-                        <span className="mt-0.5 block text-muted-foreground tabular-nums sm:hidden">{amountLabel}, {topicCount} research topics</span>
+                        <span className="mt-0.5 block text-muted-foreground sm:hidden"><span className="font-figure text-sm">{amountLabel}</span>, <span className="font-figure text-sm">{topicCount}</span> research topics</span>
                       </th>
-                      <td className="hidden px-3 py-3 text-right text-foreground tabular-nums sm:table-cell">{amountLabel}</td>
-                      <td className="hidden px-3 py-3 text-right text-foreground tabular-nums sm:table-cell">{topicCount}</td>
-                      <td className="hidden px-3 py-3 text-right text-muted-foreground tabular-nums md:table-cell">{new Date(plan.created_at).toLocaleDateString()}</td>
-                      <td className="px-3 py-2 text-right">
-                        <Button type="button" variant="outline" disabled={isProfileLoading} onClick={() => reopenSavedPlan(plan)} className={outlineButton}>Reopen plan</Button>
+                      <td className="hidden px-3 py-3 text-right font-figure text-sm text-foreground sm:table-cell">{amountLabel}</td>
+                      <td className="hidden px-3 py-3 text-right font-figure text-sm text-foreground sm:table-cell">{topicCount}</td>
+                      <td className="hidden px-3 py-3 text-right font-figure text-sm text-muted-foreground md:table-cell">{new Date(plan.created_at).toLocaleDateString()}</td>
+                      <td className="py-2 pl-3 pr-0 text-right sm:pr-3">
+                        <Button type="button" variant="outline" disabled={isProfileLoading} onClick={() => reopenSavedPlan(plan)} >Reopen plan</Button>
                       </td>
                     </tr>
                   );
@@ -448,13 +458,13 @@ const InvestmentJourney = () => {
 
         <div className="grid gap-10">
           <section aria-labelledby="details-title" className="max-w-3xl">
-            <h2 id="details-title" className="text-lg font-semibold text-foreground">Investment details</h2>
+            <h2 id="details-title" className="text-xl text-foreground">Investment details</h2>
             <p className="mt-1 text-sm text-muted-foreground">Choose an amount and schedule to frame your research plan</p>
             <div className="mt-4 grid gap-4 md:grid-cols-2 md:gap-6">
               <div className="space-y-2">
                 <Label htmlFor="amount">Investment amount</Label>
                 <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">₹</span>
+                  <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 font-figure text-muted-foreground">₹</span>
                   <Input
                     id="amount"
                     type="number"
@@ -464,7 +474,7 @@ const InvestmentJourney = () => {
                     placeholder="Enter amount"
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="pl-8 tabular-nums"
+                    className="pl-8 font-figure"
                   />
                 </div>
               </div>
@@ -484,33 +494,27 @@ const InvestmentJourney = () => {
             <Button
               type="button"
               onClick={generateSuggestions}
-              className={`mt-6 w-full sm:w-auto ${buttonState}`}
-              disabled={isLoading || isProfileLoading || !amount || !frequency}
+              className="mt-6 w-full sm:w-auto"
+              loading={isLoading}
+              disabled={isProfileLoading || !amount || !frequency}
             >
-              {isProfileLoading ? 'Loading your risk profile…' : isLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                  Preparing options…
-                </>
-              ) : (
-                'Show research options'
-              )}
+              {isProfileLoading ? 'Loading your risk profile…' : isLoading ? 'Preparing options…' : 'Show research options'}
             </Button>
           </section>
 
           {suggestions.length > 0 && (
             <>
               <section aria-labelledby="options-title">
-                <h2 id="options-title" className="text-lg font-semibold text-foreground">Options to research</h2>
+                <h2 id="options-title" className="text-xl text-foreground">Options to research</h2>
                 <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
-                  Illustrative category weights for ₹{investmentAmount.toLocaleString('en-IN')} {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
+                  Illustrative category weights for <span className="font-figure text-sm text-foreground">₹{investmentAmount.toLocaleString('en-IN')}</span> {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
                 </p>
                 <div className="mt-4 space-y-8">
                   {suggestions.map((suggestion, index) => (
                     <div key={index} className="border-t border-border pt-4">
                       <div className="flex items-baseline justify-between gap-4">
-                        <h3 className="font-semibold text-foreground">{suggestion.category}</h3>
-                        <span className="text-sm font-medium text-foreground tabular-nums">
+                        <h3 className="text-lg text-foreground">{suggestion.category}</h3>
+                        <span className="font-figure text-sm text-foreground">
                           {suggestion.allocation}% (₹{((investmentAmount * suggestion.allocation) / 100).toLocaleString('en-IN')})
                         </span>
                       </div>
@@ -520,9 +524,9 @@ const InvestmentJourney = () => {
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={suggestion.allocation}
-                        className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
+                        className={trackClass}
                       >
-                        <div className={`${barClass} bg-primary`} style={{ transform: `scaleX(${suggestion.allocation / 100})` }} />
+                        <div className={`${barClass} bg-foreground`} style={{ transform: `scaleX(${suggestion.allocation / 100})` }} />
                       </div>
 
                       <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -536,9 +540,10 @@ const InvestmentJourney = () => {
                               role="checkbox"
                               tabIndex={0}
                               aria-checked={isSelected}
-                              className={`cursor-pointer rounded-xl border p-4 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                                isSelected ? 'border-primary bg-secondary' : 'border-border hover:bg-secondary'
-                              }`}
+                              className={cn(
+                                'min-h-11 cursor-pointer rounded-card border p-4 transition-colors duration-short ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+                                isSelected ? 'border-signal-deep bg-signal-soft text-signal-on-soft' : 'border-border bg-card text-foreground hover:bg-accent'
+                              )}
                               onClick={() => toggleInvestmentSelection(investmentKey)}
                               onKeyDown={(event) => {
                                 if (event.key === ' ' || event.key === 'Enter') {
@@ -548,17 +553,17 @@ const InvestmentJourney = () => {
                               }}
                             >
                               <div className="mb-2 flex items-start justify-between gap-3">
-                                <h4 className="text-sm font-medium text-foreground">{option.name}</h4>
-                                <span aria-hidden="true" className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border transition-colors ${isSelected ? 'border-primary bg-primary text-primary-foreground' : 'border-muted-foreground'}`}>
-                                  {isSelected && <Check className="h-3 w-3" />}
+                                <h4 className="text-base font-medium">{option.name}</h4>
+                                <span aria-hidden="true" className={cn('flex h-5 w-5 shrink-0 items-center justify-center rounded-[6px] border transition-colors duration-micro', isSelected ? 'border-signal-deep bg-signal-deep text-primary-foreground' : 'border-input')}>
+                                  {isSelected && <Check className="h-3.5 w-3.5" />}
                                 </span>
                               </div>
-                              <div className="flex justify-between gap-3 text-sm text-muted-foreground">
+                              <div className={cn('flex justify-between gap-3 text-sm', !isSelected && 'text-muted-foreground')}>
                                 <span>{option.type}</span>
                                 <span>Research topic</span>
                               </div>
-                              <p className="mt-2 text-sm text-muted-foreground">{option.description}</p>
-                              <p className="mt-2 text-sm font-medium text-foreground">Risk to understand: {option.risk}</p>
+                              <p className={cn('mt-2 text-sm', !isSelected && 'text-muted-foreground')}>{option.description}</p>
+                              <p className="mt-2 text-sm font-medium">Risk to understand: {option.risk}</p>
                             </div>
                           );
                         })}
@@ -568,10 +573,10 @@ const InvestmentJourney = () => {
                 </div>
               </section>
 
-              <section aria-label="Save research plan" className="flex flex-col gap-4 rounded-xl bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <section aria-label="Save research plan" className="flex flex-col gap-4 rounded-card border border-border bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground tabular-nums">
-                    {selectedInvestments.size} research topic{selectedInvestments.size !== 1 ? 's' : ''} selected
+                  <h3 className="text-lg text-foreground">
+                    <span className="font-figure">{selectedInvestments.size}</span> research topic{selectedInvestments.size !== 1 ? 's' : ''} selected
                   </h3>
                   <p className="mt-1 text-sm text-muted-foreground">
                     Save selected topics as a plan. This will not create portfolio holdings.
@@ -581,15 +586,11 @@ const InvestmentJourney = () => {
                   type="button"
                   onClick={handleProceed}
                   size="lg"
-                  className={`w-full shrink-0 px-6 sm:w-auto ${buttonState}`}
-                  disabled={selectedInvestments.size === 0 || isSaving}
+                  className="w-full shrink-0 px-6 sm:w-auto"
+                  loading={isSaving}
+                  disabled={selectedInvestments.size === 0}
                 >
-                  {isSaving ? (
-                    <>
-                      <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                      Saving…
-                    </>
-                  ) : (
+                  {isSaving ? 'Saving…' : (
                     <>
                       Save research plan
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -597,6 +598,37 @@ const InvestmentJourney = () => {
                   )}
                 </Button>
               </section>
+
+              <div role="status" aria-live="polite">
+                {savedPlan && (
+                  <motion.div
+                    initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: reduceMotion ? 0.15 : 0.42, ease: [0.16, 1, 0.3, 1] }}
+                    className="dose-label grid w-full max-w-sm gap-3 border border-border px-4 pt-4 font-body shadow-none"
+                  >
+                    <header className="flex justify-between gap-4 border-b border-border pb-2 text-sm text-muted-foreground">
+                      <span>Research plan</span>
+                      <span className="font-figure text-sm">{savedPlan.at.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+                    </header>
+                    <p className="font-figure text-xl text-foreground">
+                      {savedPlan.count} research topic{savedPlan.count !== 1 ? 's' : ''}
+                    </p>
+                    <p className="text-sm text-muted-foreground">Your portfolio holdings were not changed.</p>
+                    <div className="dose-label__stub -mx-4 flex items-center justify-between gap-3 px-4 pb-3 pt-2 text-sm text-muted-foreground">
+                      <span>Saved by you</span>
+                      <motion.span
+                        className="dose-stamp"
+                        initial={reduceMotion ? { opacity: 0, rotate: -2 } : { opacity: 0, scale: 1.08, rotate: -2 }}
+                        animate={{ opacity: 1, scale: 1, rotate: -2 }}
+                        transition={{ duration: reduceMotion ? 0.15 : 0.42, ease: [0.16, 1, 0.3, 1], delay: reduceMotion ? 0 : 0.16 }}
+                      >
+                        Plan saved<br />at {clockTime(savedPlan.at)}
+                      </motion.span>
+                    </div>
+                  </motion.div>
+                )}
+              </div>
             </>
           )}
         </div>

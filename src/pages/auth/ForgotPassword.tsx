@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Loader2, Mail } from 'lucide-react';
+import { ArrowLeft, Mail } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import Brand from '@/components/Brand';
@@ -53,17 +55,19 @@ const ForgotPassword = () => {
 
   return (
     <div className="pg-auth">
-      <aside className="pg-auth__panel auth-backdrop">
-        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
-        <div>
-          <h2>Reset your password</h2>
-          <p>We’ll send you a link to reset your password and get back to managing your finances.</p>
-        </div>
-        <small>© {new Date().getFullYear()} FinSage</small>
-      </aside>
+      <div className="pg-auth__side">
+        <aside className="pg-auth__panel dose-plastic">
+          <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
+          <div>
+            <h2>Reset your password</h2>
+            <p>We’ll send you a link to reset your password and get back to managing your finances.</p>
+          </div>
+          <small>© {new Date().getFullYear()} FinSage</small>
+        </aside>
+      </div>
 
       <main id="main-content" className="pg-auth__main">
-        <div className="pg-auth__form lp-settle">
+        <div className="pg-auth__form pg-settle">
           <div className="pg-auth__mobile">
             <Link to="/auth/login" className="pg-back">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -79,7 +83,7 @@ const ForgotPassword = () => {
               <div className="pg-done" role="status">
                 <Mail className="h-6 w-6" aria-hidden="true" />
                 <strong>Check your email</strong>
-                <p>We’ve sent a password reset link to <b className="text-foreground">{email}</b></p>
+                <p>We’ve sent a password reset link to <b className="font-medium text-foreground">{email}</b></p>
                 <Link to="/auth/login" className="lp-link">Back to login</Link>
               </div>
             ) : (
@@ -104,15 +108,13 @@ const ForgotPassword = () => {
                       aria-required="true"
                       aria-invalid={emailError ? true : undefined}
                       aria-describedby="email-help"
-                      className="pg-input"
                     />
-                    <p id="email-help" className="pg-help" data-error={emailError ? 'true' : undefined}>{emailError}</p>
+                    {emailError ? <FieldError id="email-help">{emailError}</FieldError> : <p id="email-help" className="pg-help" />}
                   </div>
-                  <p className="pg-alert" role="alert">{formError}</p>
-                  <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
-                    {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                  <div className="pg-alert" role="alert"><FieldError>{formError}</FieldError></div>
+                  <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
                     {loading ? 'Sending…' : 'Send reset link'}
-                  </button>
+                  </Button>
                 </form>
                 <p className="pg-auth__aside">
                   Remember your password?{' '}

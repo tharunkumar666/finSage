@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import '@/styles/landing.css';
@@ -12,7 +13,33 @@ const sections = [
   { id: 'contact', title: '6. Contact' },
 ];
 
+const sectionIds = sections.map((s) => s.id);
+
+// The clause in view is marked in the contents (aria-current), the way the current nav item is.
+function useCurrentSection(ids: string[]) {
+  const [current, setCurrent] = useState(ids[0]);
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) setCurrent(entry.target.id);
+        });
+      },
+      { rootMargin: '-20% 0px -70% 0px' },
+    );
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+    return () => observer.disconnect();
+  }, [ids]);
+  return current;
+}
+
 const Privacy = () => {
+  const current = useCurrentSection(sectionIds);
+
   return (
     <div className="pg min-h-dvh">
       <Header />
@@ -23,8 +50,13 @@ const Privacy = () => {
         </header>
 
         <nav className="pg-doc__toc" aria-label="Privacy Policy sections">
+          <p className="pg-doc__toc-label" aria-hidden="true">Contents</p>
           <ol>
-            {sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.title}</a></li>)}
+            {sections.map((s) => (
+              <li key={s.id}>
+                <a href={`#${s.id}`} aria-current={current === s.id ? 'true' : undefined}>{s.title}</a>
+              </li>
+            ))}
           </ol>
         </nav>
 

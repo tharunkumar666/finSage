@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { useAuth } from '@/contexts/AuthContext';
 import Brand from '@/components/Brand';
-import '@/styles/landing.css';
 import '@/styles/pages.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,23 +58,25 @@ const Login = () => {
 
   return (
     <div className="pg-auth">
-      <aside className="pg-auth__panel auth-backdrop">
-        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
-        <div>
-          <h2>See your financial picture.</h2>
-          <p>Keep investments, savings goals, and debt in one workspace. Review market context and decide what to focus on next.</p>
-        </div>
-        <small>© {new Date().getFullYear()} FinSage</small>
-      </aside>
+      <div className="pg-auth__side">
+        <aside className="pg-auth__panel dose-plastic">
+          <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
+          <div>
+            <h2>See your financial picture.</h2>
+            <p>Keep investments, savings goals, and debt in one workspace. Review market context and decide what to focus on next.</p>
+          </div>
+          <small>© {new Date().getFullYear()} FinSage</small>
+        </aside>
+      </div>
 
       <main id="main-content" role="main" className="pg-auth__main">
-        <div className="pg-auth__form lp-settle">
+        <div className="pg-auth__form pg-settle">
           <div className="pg-auth__mobile">
             <Link to="/" className="pg-back">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
-            <Link to="/" aria-label="FinSage home" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
+            <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
           </div>
 
           <h1>Welcome back</h1>
@@ -100,9 +103,8 @@ const Login = () => {
                   aria-invalid={errors.email ? true : undefined}
                   aria-describedby="email-help"
                   autoComplete="email"
-                  className="pg-input"
                 />
-                <p id="email-help" className="pg-help" data-error={errors.email ? 'true' : undefined}>{errors.email}</p>
+                {errors.email ? <FieldError id="email-help">{errors.email}</FieldError> : <p id="email-help" className="pg-help" />}
               </div>
 
               <div className="pg-field">
@@ -119,35 +121,31 @@ const Login = () => {
                     aria-invalid={errors.password ? true : undefined}
                     aria-describedby="password-help"
                     autoComplete="current-password"
-                    className="pg-input"
+                    className="pr-12"
                   />
-                  <button
+                  <Button
                     type="button"
+                    variant="ghost"
+                    size="icon"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="pg-reveal"
+                    className="absolute right-0 top-0 text-muted-foreground hover:text-foreground"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                    {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
                 </div>
                 <div className="flex items-start justify-between gap-4">
-                  <p id="password-help" className="pg-help pt-3" data-error={errors.password ? 'true' : undefined}>{errors.password}</p>
+                  {errors.password ? <FieldError id="password-help" className="pt-3">{errors.password}</FieldError> : <p id="password-help" className="pg-help" />}
                   <Link to="/auth/forgot-password" className="pg-auth__forgot">
                     Forgot password?
                   </Link>
                 </div>
               </div>
 
-              <p className="pg-alert" role="alert">{formError}</p>
-              <button
-                type="submit"
-                className="lp-btn pg-btn pg-btn--seal pg-btn--block"
-                disabled={loading}
-                aria-busy={loading || undefined}
-              >
-                {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+              <div className="pg-alert" role="alert"><FieldError>{formError}</FieldError></div>
+              <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
                 {loading ? 'Signing in…' : 'Sign in'}
-              </button>
+              </Button>
             </form>
 
             <p className="pg-auth__aside">

@@ -3,36 +3,42 @@ import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BarChart3, PieChart, TrendingUp, Download, Calendar } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DeltaPill } from '@/components/ui/delta-pill';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
-/** Signed figure with a true minus sign, so a loss never reads by colour alone. */
-const signed = (value: number) => `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value)}`;
-const inr = (value: number) => `₹${value.toLocaleString('en-IN')}`;
+const inrFormat = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 });
+const inr = (value: number) => inrFormat.format(value);
+
+/** A return that moved: arrow, sign and words, never colour alone. */
+const Return = ({ value }: { value: number }) => <DeltaPill value={value} format="percent" fractionDigits={1} />;
 
 interface Stat {
   label: string;
-  value: string;
-  loss?: boolean;
+  /** A plain figure, set in mono. */
+  value?: string;
+  /** A movement, shown as a DeltaPill instead. */
+  delta?: number;
 }
 
 const StatRow = ({ items }: { items: Stat[] }) => (
-  <dl className={`grid border-y border-border ${items.length >= 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-2'}`}>
+  <dl
+    className={`grid gap-px border-y border-border bg-border ${
+      items.length >= 4 ? 'sm:grid-cols-2 lg:grid-cols-4' : 'sm:grid-cols-2'
+    }`}
+  >
     {items.map((item) => (
-      <div
-        key={item.label}
-        className="border-t border-border py-5 first:border-t-0 sm:border-l sm:border-t-0 sm:px-6 sm:first:border-l-0 sm:first:pl-0"
-      >
+      <div key={item.label} className="bg-background py-5 sm:px-6">
         <dt className="text-sm text-muted-foreground">{item.label}</dt>
-        <dd
-          className={`mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums ${
-            item.loss ? 'text-destructive' : 'text-foreground'
-          }`}
-        >
-          {item.value}
+        <dd className="mt-2 min-h-8">
+          {item.delta !== undefined ? (
+            <DeltaPill value={item.delta} format="percent" fractionDigits={1} className="text-base" />
+          ) : (
+            <span className="font-figure text-2xl font-medium text-foreground">{item.value}</span>
+          )}
         </dd>
       </div>
     ))}
@@ -40,8 +46,8 @@ const StatRow = ({ items }: { items: Stat[] }) => (
 );
 
 const SectionHead = ({ title, description }: { title: string; description: string }) => (
-  <div className="mb-4">
-    <h2 className="text-lg font-semibold text-foreground">{title}</h2>
+  <div className="mb-5">
+    <h2 className="font-display text-xl tracking-[-0.03em] text-foreground">{title}</h2>
     <p className="mt-1 text-sm text-muted-foreground">{description}</p>
   </div>
 );
@@ -85,12 +91,13 @@ const Reports = () => {
   // Chart scale: the largest monthly move fills half the track either side of zero.
   const maxMonthlyMove = Math.max(...portfolioPerformance.monthlyReturns.map((value) => Math.abs(value)));
 
-  // Allocation swatches: the series the recommendations argue about (crypto) carries the signal.
+  // Allocation swatches: one ink ramp, darkest for the largest share. Neutral on purpose:
+  // compartment tints name parts of the plan, and signal green is never a chart series.
   const allocationSwatch: Record<string, string> = {
-    stocks: 'bg-[var(--color-ink-2)]',
-    bonds: 'bg-[var(--color-muted)]',
-    crypto: 'bg-accent',
-    cash: 'bg-[color-mix(in_oklab,var(--color-muted)_45%,var(--color-paper))]'
+    stocks: 'bg-foreground',
+    bonds: 'bg-[color-mix(in_oklab,var(--color-ink)_62%,var(--color-paper))]',
+    crypto: 'bg-[color-mix(in_oklab,var(--color-ink)_36%,var(--color-paper))]',
+    cash: 'bg-muted ring-1 ring-inset ring-[var(--color-field-edge)]'
   };
 
   const reportTypes = [
@@ -103,27 +110,30 @@ const Reports = () => {
   const panelMotion = {
     initial: prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 },
     animate: { opacity: 1, y: 0 },
-    exit: { opacity: 0 },
+    exit: { opacity: 0, transition: { duration: prefersReducedMotion ? 0.1 : 0.15 } },
     transition: { duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT }
   };
+
+  const th = 'whitespace-nowrap py-3 font-normal';
+  const cell = 'py-3';
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
 
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-16">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+            <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
               Financial reports
             </h1>
-            <p className="mt-2 text-base text-muted-foreground">Comprehensive analysis of your financial performance</p>
+            <p className="mt-3 text-base text-muted-foreground">Comprehensive analysis of your financial performance</p>
             <p className="mt-1 text-sm text-muted-foreground">Sample figures for illustration, not drawn from your accounts.</p>
           </div>
 
           <div className="flex flex-wrap gap-3">
             <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-              <SelectTrigger className="h-10 w-36 rounded-lg" aria-label="Report period">
+              <SelectTrigger className="w-40" aria-label="Report period">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -135,15 +145,19 @@ const Reports = () => {
               </SelectContent>
             </Select>
 
-            <Button variant="outline" className="h-10 rounded-lg hover:bg-secondary hover:text-foreground active:translate-y-px">
-              <Download className="h-4 w-4" aria-hidden="true" />
+            <Button variant="outline">
+              <Download aria-hidden="true" />
               Export PDF
             </Button>
           </div>
         </div>
 
         {/* Report Type Selector */}
-        <div role="group" aria-label="Report type" className="mt-8 flex gap-1 overflow-x-auto border-b border-border">
+        <div
+          role="group"
+          aria-label="Report type"
+          className="mt-10 flex gap-1 overflow-x-auto rounded-card border border-border bg-secondary p-1"
+        >
           {reportTypes.map((report) => {
             const isActive = selectedReport === report.key;
             return (
@@ -152,10 +166,10 @@ const Reports = () => {
                 type="button"
                 onClick={() => setSelectedReport(report.key)}
                 aria-pressed={isActive}
-                className={`-mb-px inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-t-lg border-b-2 px-3 text-sm font-medium transition-colors duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:translate-y-px ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-medium transition-[background-color,color,transform] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px ${
                   isActive
-                    ? 'border-primary text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
+                    ? 'bg-signal-soft text-signal-on-soft'
+                    : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                 }`}
               >
                 <report.icon className="h-4 w-4" aria-hidden="true" />
@@ -168,28 +182,28 @@ const Reports = () => {
         <AnimatePresence initial={false} mode="wait">
         {/* Portfolio Performance Report */}
         {selectedReport === 'portfolio' && (
-          <motion.div key="portfolio" {...panelMotion} className="mt-8">
+          <motion.div key="portfolio" {...panelMotion} className="mt-10">
             <SectionHead
               title="Portfolio performance summary"
               description="Overall performance metrics for the selected period"
             />
             <StatRow
               items={[
-                { label: 'Total return', value: `${signed(portfolioPerformance.totalReturn)}%` },
-                { label: 'Best month', value: '+3.2%' }
+                { label: 'Total return', delta: portfolioPerformance.totalReturn },
+                { label: 'Best month', delta: 3.2 }
               ]}
             />
 
-            <div className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <div className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
               <section aria-labelledby="monthly-returns-title">
-                <h3 id="monthly-returns-title" className="text-lg font-semibold text-foreground">Monthly returns</h3>
+                <h3 id="monthly-returns-title" className="font-display text-lg tracking-[-0.02em] text-foreground">Monthly returns</h3>
                 <p className="mt-1 text-sm text-muted-foreground">Month-by-month performance breakdown</p>
                 <table className="mt-4 w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-muted-foreground">
-                      <th scope="col" className="w-14 whitespace-nowrap py-2.5 pr-3 font-normal">Month</th>
-                      <th scope="col" className="py-2.5 font-normal"><span className="sr-only">Relative size</span></th>
-                      <th scope="col" className="w-20 whitespace-nowrap py-2.5 pl-3 text-right font-normal">Return</th>
+                      <th scope="col" className={`${th} w-14 pr-3`}>Month</th>
+                      <th scope="col" className={th}><span className="sr-only">Relative size</span></th>
+                      <th scope="col" className={`${th} w-28 pl-3 text-right`}>Return</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -198,26 +212,20 @@ const Reports = () => {
                       const share = (Math.abs(value) / maxMonthlyMove) * 50;
                       return (
                         <tr key={month} className="border-b border-border">
-                          <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{month}</th>
-                          <td className="py-3">
+                          <th scope="row" className={`${cell} pr-3 text-left font-figure font-medium text-foreground`}>{month}</th>
+                          <td className={cell}>
                             <div className="relative h-3" aria-hidden="true">
-                              <span className="absolute inset-y-[-4px] left-1/2 w-px bg-[var(--color-muted)]" />
+                              <span className="absolute inset-y-[-4px] left-1/2 w-px bg-[var(--color-field-edge)]" />
                               <span
                                 className={`absolute inset-y-0 ${
-                                  value >= 0
-                                    ? 'left-1/2 rounded-r-sm border border-[var(--color-accent-ink)] bg-accent'
-                                    : 'right-1/2 rounded-l-sm bg-destructive'
+                                  value >= 0 ? 'left-1/2 rounded-r-sm bg-gain' : 'right-1/2 rounded-l-sm bg-loss'
                                 }`}
                                 style={{ width: `${share}%` }}
                               />
                             </div>
                           </td>
-                          <td
-                            className={`py-3 pl-3 text-right font-medium tabular-nums ${
-                              value >= 0 ? 'text-foreground' : 'text-destructive'
-                            }`}
-                          >
-                            {signed(value)}%
+                          <td className={`${cell} pl-3 text-right`}>
+                            <Return value={value} />
                           </td>
                         </tr>
                       );
@@ -227,28 +235,28 @@ const Reports = () => {
               </section>
 
               <section aria-labelledby="performers-title">
-                <h3 id="performers-title" className="text-lg font-semibold text-foreground">Best and worst performers</h3>
+                <h3 id="performers-title" className="font-display text-lg tracking-[-0.02em] text-foreground">Best and worst performers</h3>
                 <table className="mt-4 w-full border-collapse text-sm">
                   <thead>
                     <tr className="border-b border-border text-left text-muted-foreground">
-                      <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Holding</th>
-                      <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Position</th>
-                      <th scope="col" className="whitespace-nowrap py-2.5 pl-3 text-right font-normal">Return</th>
+                      <th scope="col" className={`${th} pr-3`}>Holding</th>
+                      <th scope="col" className={`${th} pr-3`}>Position</th>
+                      <th scope="col" className={`${th} pl-3 text-right`}>Return</th>
                     </tr>
                   </thead>
                   <tbody>
                     <tr className="border-b border-border">
-                      <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{portfolioPerformance.bestPerformer.name}</th>
-                      <td className="py-3 pr-3 text-muted-foreground">Best performer</td>
-                      <td className="py-3 pl-3 text-right font-medium tabular-nums text-foreground">
-                        {signed(portfolioPerformance.bestPerformer.return)}%
+                      <th scope="row" className={`${cell} pr-3 text-left font-medium text-foreground`}>{portfolioPerformance.bestPerformer.name}</th>
+                      <td className={`${cell} pr-3 text-muted-foreground`}>Best performer</td>
+                      <td className={`${cell} pl-3 text-right`}>
+                        <Return value={portfolioPerformance.bestPerformer.return} />
                       </td>
                     </tr>
                     <tr className="border-b border-border">
-                      <th scope="row" className="py-3 pr-3 text-left font-medium text-foreground">{portfolioPerformance.worstPerformer.name}</th>
-                      <td className="py-3 pr-3 text-muted-foreground">Worst performer</td>
-                      <td className="py-3 pl-3 text-right font-medium tabular-nums text-destructive">
-                        {signed(portfolioPerformance.worstPerformer.return)}%
+                      <th scope="row" className={`${cell} pr-3 text-left font-medium text-foreground`}>{portfolioPerformance.worstPerformer.name}</th>
+                      <td className={`${cell} pr-3 text-muted-foreground`}>Worst performer</td>
+                      <td className={`${cell} pl-3 text-right`}>
+                        <Return value={portfolioPerformance.worstPerformer.return} />
                       </td>
                     </tr>
                   </tbody>
@@ -260,12 +268,14 @@ const Reports = () => {
 
         {/* Asset Allocation Report */}
         {selectedReport === 'allocation' && (
-          <motion.div key="allocation" {...panelMotion} className="mt-8 grid gap-10 lg:grid-cols-2 lg:gap-16">
+          <motion.div key="allocation" {...panelMotion} className="mt-10 grid gap-12 lg:grid-cols-2 lg:gap-16">
             <section aria-labelledby="allocation-title">
-              <h2 id="allocation-title" className="text-lg font-semibold text-foreground">Current asset allocation</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Distribution of your investment portfolio</p>
+              <div className="mb-5">
+                <h2 id="allocation-title" className="font-display text-xl tracking-[-0.03em] text-foreground">Current asset allocation</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Distribution of your investment portfolio</p>
+              </div>
 
-              <div className="mt-5 flex h-6 gap-0.5 overflow-hidden rounded" aria-hidden="true">
+              <div className="flex h-7 gap-0.5 overflow-hidden rounded-control" aria-hidden="true">
                 {Object.entries(assetAllocation).map(([asset, percentage]) => (
                   <span key={asset} className={`basis-0 ${allocationSwatch[asset]}`} style={{ flexGrow: percentage }} />
                 ))}
@@ -274,20 +284,20 @@ const Reports = () => {
               <table className="mt-5 w-full border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-muted-foreground">
-                    <th scope="col" className="whitespace-nowrap py-2.5 pr-3 font-normal">Asset class</th>
-                    <th scope="col" className="whitespace-nowrap py-2.5 pl-3 text-right font-normal">Share</th>
+                    <th scope="col" className={`${th} pr-3`}>Asset class</th>
+                    <th scope="col" className={`${th} pl-3 text-right`}>Share</th>
                   </tr>
                 </thead>
                 <tbody>
                   {Object.entries(assetAllocation).map(([asset, percentage]) => (
                     <tr key={asset} className="border-b border-border">
-                      <th scope="row" className="py-3 pr-3 text-left font-medium capitalize text-foreground">
+                      <th scope="row" className={`${cell} pr-3 text-left font-medium capitalize text-foreground`}>
                         <span className="inline-flex items-center gap-2.5">
                           <span className={`h-3 w-3 rounded-sm ${allocationSwatch[asset]}`} aria-hidden="true" />
                           {asset}
                         </span>
                       </th>
-                      <td className="py-3 pl-3 text-right tabular-nums text-foreground">{percentage}%</td>
+                      <td className={`${cell} pl-3 text-right font-figure text-foreground`}>{percentage}%</td>
                     </tr>
                   ))}
                 </tbody>
@@ -295,17 +305,19 @@ const Reports = () => {
             </section>
 
             <section aria-labelledby="allocation-analysis-title">
-              <h2 id="allocation-analysis-title" className="text-lg font-semibold text-foreground">Allocation analysis</h2>
-              <p className="mt-1 text-sm text-muted-foreground">How your allocation compares to recommendations</p>
+              <div className="mb-5">
+                <h2 id="allocation-analysis-title" className="font-display text-xl tracking-[-0.03em] text-foreground">Allocation analysis</h2>
+                <p className="mt-1 text-sm text-muted-foreground">How your allocation compares to recommendations</p>
+              </div>
 
-              <dl className="mt-5 border-y border-border py-5">
+              <dl className="rounded-card border border-border bg-card px-5 py-5">
                 <dt className="text-sm text-muted-foreground">Diversification score</dt>
-                <dd className="mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">75/100</dd>
+                <dd className="mt-2 font-figure text-2xl font-medium text-foreground">75/100</dd>
                 <dd className="mt-1 text-sm text-muted-foreground">Good diversification across asset classes</dd>
               </dl>
 
-              <h3 className="mt-6 text-base font-semibold text-foreground">Recommendations</h3>
-              <ul className="mt-2 divide-y divide-border border-b border-border text-sm text-foreground">
+              <h3 className="mt-8 font-display text-lg tracking-[-0.02em] text-foreground">Recommendations</h3>
+              <ul className="mt-2 divide-y divide-border border-y border-border text-sm text-foreground">
                 <li className="py-3">Consider reducing crypto allocation to 10%</li>
                 <li className="py-3">Increase international exposure</li>
                 <li className="py-3">Add REITs for better diversification</li>
@@ -316,31 +328,33 @@ const Reports = () => {
 
         {/* Risk Analysis Report */}
         {selectedReport === 'risk' && (
-          <motion.div key="risk" {...panelMotion} className="mt-8">
+          <motion.div key="risk" {...panelMotion} className="mt-10">
             <SectionHead title="Risk metrics" description="Key risk indicators for your portfolio" />
             <StatRow
               items={[
                 { label: 'Portfolio risk', value: `${riskMetrics.portfolioRisk}/10` },
                 { label: 'Expected return', value: `${riskMetrics.expectedReturn}%` },
-                { label: 'Max drawdown', value: `${signed(riskMetrics.maxDrawdown)}%`, loss: riskMetrics.maxDrawdown < 0 },
+                { label: 'Max drawdown', delta: riskMetrics.maxDrawdown },
                 { label: 'Sharpe ratio', value: `${riskMetrics.sharpeRatio}` }
               ]}
             />
 
-            <section aria-labelledby="risk-assessment-title" className="mt-10 max-w-3xl">
-              <h2 id="risk-assessment-title" className="text-lg font-semibold text-foreground">Risk assessment</h2>
-              <p className="mt-1 text-sm text-muted-foreground">Analysis of your risk profile</p>
+            <section aria-labelledby="risk-assessment-title" className="mt-12 max-w-3xl">
+              <div className="mb-5">
+                <h2 id="risk-assessment-title" className="font-display text-xl tracking-[-0.03em] text-foreground">Risk assessment</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Analysis of your risk profile</p>
+              </div>
 
-              <div className="mt-5 divide-y divide-border border-y border-border">
+              <div className="divide-y divide-border border-y border-border">
                 <div className="py-5">
-                  <h3 className="text-base font-semibold text-foreground">Risk level: Moderate</h3>
+                  <h3 className="text-base font-medium text-foreground">Risk level: Moderate</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Your portfolio risk level aligns well with a moderate risk tolerance.
                     The current allocation provides a good balance between growth potential and stability.
                   </p>
                 </div>
                 <div className="py-5">
-                  <h3 className="text-base font-semibold text-foreground">Volatility analysis</h3>
+                  <h3 className="text-base font-medium text-foreground">Volatility analysis</h3>
                   <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                     Expected monthly volatility is around 4-6%, which is typical for a diversified portfolio
                     with your risk profile.
@@ -353,7 +367,7 @@ const Reports = () => {
 
         {/* Debt Analysis Report */}
         {selectedReport === 'debt' && (
-          <motion.div key="debt" {...panelMotion} className="mt-8">
+          <motion.div key="debt" {...panelMotion} className="mt-10">
             <SectionHead title="Debt summary" description="Overview of your current debt situation" />
             <StatRow
               items={[
@@ -364,14 +378,16 @@ const Reports = () => {
               ]}
             />
 
-            <section aria-labelledby="debt-optimization-title" className="mt-10 grid gap-10 lg:grid-cols-2 lg:gap-16">
+            <section aria-labelledby="debt-optimization-title" className="mt-12 grid gap-12 lg:grid-cols-2 lg:gap-16">
               <div>
-                <h2 id="debt-optimization-title" className="text-lg font-semibold text-foreground">Debt optimization</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Strategies to reduce your debt burden</p>
+                <div className="mb-5">
+                  <h2 id="debt-optimization-title" className="font-display text-xl tracking-[-0.03em] text-foreground">Debt optimization</h2>
+                  <p className="mt-1 text-sm text-muted-foreground">Strategies to reduce your debt burden</p>
+                </div>
 
-                <dl className="mt-5 border-y border-border py-5">
+                <dl className="rounded-card border border-border bg-card px-5 py-5">
                   <dt className="text-sm text-muted-foreground">Potential savings</dt>
-                  <dd className="mt-1 font-display text-2xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">
+                  <dd className="mt-2 font-figure text-2xl font-medium text-foreground">
                     {inr(debtAnalysis.interestSavings)}
                   </dd>
                   <dd className="mt-1 text-sm text-muted-foreground">
@@ -381,8 +397,8 @@ const Reports = () => {
               </div>
 
               <div>
-                <h3 className="text-base font-semibold text-foreground lg:mt-12">Recommendations</h3>
-                <ul className="mt-2 divide-y divide-border border-b border-border text-sm text-foreground">
+                <h3 className="font-display text-lg tracking-[-0.02em] text-foreground lg:mt-14">Recommendations</h3>
+                <ul className="mt-2 divide-y divide-border border-y border-border text-sm text-foreground">
                   <li className="py-3">Focus on high-interest debt first</li>
                   <li className="py-3">Consider debt consolidation options</li>
                   <li className="py-3">Increase monthly payments by ₹100</li>

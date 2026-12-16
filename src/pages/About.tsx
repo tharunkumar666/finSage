@@ -3,6 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
+import { Button } from '@/components/ui/button';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
 
@@ -23,11 +24,13 @@ const About = () => (
               <h1 id="about-heading">Personal finance makes more sense in context.</h1>
               <p className="pg-hero__lead">A workspace for keeping track of investments, goals, and debt.</p>
             </div>
-            <dl className="pg-facts">
-              <div><dt>Made for</dt><dd>Students and early-career people</dd></div>
-              <div><dt>Helps you</dt><dd>Organize the moving parts and explore your options</dd></div>
-              <div><dt>Pace</dt><dd>Your own</dd></div>
-            </dl>
+            <div className="pg-tray dose-plastic">
+              <dl className="pg-facts">
+                <div><dt>Made for</dt><dd>Students and early-career people</dd></div>
+                <div><dt>Helps you</dt><dd>Organize the moving parts and explore your options</dd></div>
+                <div><dt>Pace</dt><dd>Your own</dd></div>
+              </dl>
+            </div>
           </div>
         </section>
 
@@ -36,27 +39,29 @@ const About = () => (
             <div className="lp-head pg-sticky">
               <h2 id="works-heading">How FinSage works</h2>
             </div>
-            <ul className="pg-rows">
+            <ol className="pg-rows">
               {values.map(({ title, description }) => (
                 <li key={title}>
                   <h3>{title}</h3>
                   <p>{description}</p>
                 </li>
               ))}
-            </ul>
+            </ol>
           </div>
         </section>
 
-        <section className="lp-band" aria-labelledby="start-heading">
-          <div className="lp-container lp-close">
-            <div className="lp-head">
+        <section className="pg-section" aria-labelledby="start-heading">
+          <div className="lp-container pg-close">
+            <div>
               <h2 id="start-heading">Start with the part you want to understand.</h2>
               <p>Add a holding, set a goal, compare debt payoff methods, or read the market briefing. You can build your picture one step at a time.</p>
             </div>
-            <Link to="/features" className="lp-btn lp-btn--signal">
-              Explore the tools
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <Button asChild size="lg">
+              <Link to="/features">
+                Explore the tools
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         </section>
       </main>

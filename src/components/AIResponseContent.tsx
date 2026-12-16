@@ -18,10 +18,10 @@ const inlineContent = (value: string): ReactNode[] => {
   const normalized = value.replace(/<br\s*\/?>/gi, '; ').replace(/\s+\|\s*/g, '; ').trim();
   return normalized.split(/(\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
     if (part.startsWith('**') && part.endsWith('**')) {
-      return <strong key={index} className="font-semibold text-foreground">{part.slice(2, -2)}</strong>;
+      return <strong key={index} className="font-medium text-foreground">{part.slice(2, -2)}</strong>;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={index} className="rounded bg-muted px-1 py-0.5 text-[0.9em]">{part.slice(1, -1)}</code>;
+      return <code key={index} className="rounded-md bg-muted px-1 py-0.5 font-figure text-[0.9em]">{part.slice(1, -1)}</code>;
     }
     return part;
   });
@@ -29,11 +29,11 @@ const inlineContent = (value: string): ReactNode[] => {
 
 const renderTable = (headers: string[], rows: string[][], key: number) => (
   <div key={key}>
-    <div className="hidden max-w-full overflow-x-auto rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:block" role="region" aria-label="AI summary table" tabIndex={0}>
+    <div className="hidden max-w-full overflow-x-auto rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:block" role="region" aria-label="AI summary table" tabIndex={0}>
       <table className="w-full min-w-[640px] border-collapse text-left text-sm">
         <caption className="sr-only">Details from the AI-generated summary</caption>
-        <thead className="border-b border-border text-sm font-semibold text-foreground">
-          <tr>{headers.map((header, index) => <th key={index} scope="col" className="whitespace-nowrap px-3 py-2.5 first:pl-0">{inlineContent(header)}</th>)}</tr>
+        <thead className="border-b border-border text-sm font-medium text-foreground">
+          <tr>{headers.map((header, index) => <th key={index} scope="col" className="whitespace-nowrap px-3 py-2.5 font-medium first:pl-0">{inlineContent(header)}</th>)}</tr>
         </thead>
         <tbody className="divide-y divide-border">
           {rows.map((row, rowIndex) => (
@@ -50,7 +50,7 @@ const renderTable = (headers: string[], rows: string[][], key: number) => (
           <dl>
             {headers.map((header, cellIndex) => (
               <div key={cellIndex} className="grid grid-cols-[minmax(5.5rem,0.38fr)_minmax(0,1fr)] gap-3 py-1.5 first:pt-0 last:pb-0">
-                <dt className="text-xs font-semibold leading-5 text-muted-foreground">{inlineContent(header)}</dt>
+                <dt className="text-sm leading-5 text-muted-foreground">{inlineContent(header)}</dt>
                 <dd className="min-w-0 break-words text-sm leading-6 tabular-nums text-foreground">{inlineContent(row[cellIndex] || emptyCell)}</dd>
               </div>
             ))}
@@ -103,12 +103,12 @@ export const AIResponseContent = ({ content }: AIResponseContentProps) => {
 
     const heading = line.match(/^#{1,3}\s+(.+)$/);
     if (heading) {
-      blocks.push(<h3 key={index} className="pt-2 text-base font-semibold text-foreground first:pt-0 sm:text-lg">{inlineContent(heading[1])}</h3>);
+      blocks.push(<h3 key={index} className="pt-2 font-display text-base text-foreground first:pt-0 sm:text-lg">{inlineContent(heading[1])}</h3>);
       continue;
     }
 
     const isDisclaimer = /^\*\*disclaimer:\*\*/i.test(line);
-    blocks.push(<p key={index} className={`text-sm leading-7 sm:text-[15px] ${isDisclaimer ? 'border-l-2 border-warning pl-4 text-foreground' : 'text-muted-foreground'}`}>{inlineContent(line)}</p>);
+    blocks.push(<p key={index} className={`text-sm leading-7 sm:text-[15px] ${isDisclaimer ? 'border-l-2 border-border pl-4 text-foreground' : 'text-muted-foreground'}`}>{inlineContent(line)}</p>);
   }
   flushList(lines.length);
 

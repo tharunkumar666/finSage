@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { useUpdateInvestment } from '@/hooks/useInvestments';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -13,9 +14,15 @@ const investmentSchema = z.object({
   symbol: z.string().trim().min(1, 'Symbol is required').max(10, 'Symbol must be less than 10 characters'),
   shares: z.number().positive('Shares must be greater than 0'),
   currentPrice: z.number().positive('Price must be greater than 0'),
-  purchasePrice: z.number().positive('Purchase price must be greater than 0').optional(),
+  // 0 or blank means "not entered", so the current price is used instead.
+  purchasePrice: z.preprocess((v) => (typeof v === 'number' && v > 0 ? v : v === 0 || v === '' || v == null || Number.isNaN(v) ? undefined : v), z.number().positive('Purchase price must be greater than 0').optional()),
   purchaseDate: z.string().optional()
 });
+
+type FieldKey = 'name' | 'symbol' | 'shares' | 'currentPrice' | 'purchasePrice' | 'purchaseDate';
+// Schema keys mapped to the input ids they describe; order is the visual order, so the first error gets focus.
+const fieldIds: Record<FieldKey, string> = { name: 'edit-name', symbol: 'edit-symbol', shares: 'edit-shares', currentPrice: 'edit-price', purchasePrice: 'edit-purchasePrice', purchaseDate: 'edit-purchaseDate' };
+const fieldOrder: FieldKey[] = ['name', 'symbol', 'shares', 'currentPrice', 'purchasePrice', 'purchaseDate'];
 
 interface EditInvestmentDialogProps {
   investment: InvestmentWithMetrics | null;
@@ -29,9 +36,19 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
   const updateMutation = useUpdateInvestment();
   const [editing, setEditing] = useState<InvestmentWithMetrics | null>(null);
 
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
+
   useEffect(() => {
     setEditing(investment);
+    setFieldErrors({});
   }, [investment]);
+
+  // Reopening the same row starts without old field errors.
+  useEffect(() => {
+    if (open) setFieldErrors({});
+  }, [open]);
+
+  const clearError = (key: FieldKey) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
   const updateInvestmentHandler = async () => {
     if (!editing) return;
@@ -58,6 +75,14 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
       toast({ title: 'Investment updated', description: 'Your investment has been successfully updated.' });
     } catch (error) {
       if (error instanceof z.ZodError) {
+        const next: Partial<Record<FieldKey, string>> = {};
+        for (const issue of error.issues) {
+          const key = issue.path[0] as FieldKey;
+          if (key in fieldIds && !next[key]) next[key] = issue.message;
+        }
+        setFieldErrors(next);
+        const first = fieldOrder.find((key) => next[key]);
+        if (first) document.getElementById(fieldIds[first])?.focus();
         toast({ title: 'Invalid input', description: error.issues[0].message, variant: 'destructive' });
       } else {
         toast({ title: 'Error', description: 'Failed to update investment', variant: 'destructive' });
@@ -65,41 +90,64 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
     }
   };
 
+  const field = (key: FieldKey) => {
+    const id = fieldIds[key];
+    const error = fieldErrors[key];
+    return {
+      input: { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined },
+      message: <FieldError id={`${id}-error`} className="mt-1.5">{error}</FieldError>,
+    };
+  };
+  const nameField = field('name');
+  const symbolField = field('symbol');
+  const sharesField = field('shares');
+  const priceField = field('currentPrice');
+  const purchasePriceField = field('purchasePrice');
+  const purchaseDateField = field('purchaseDate');
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>Edit investment</DialogTitle>
           <DialogDescription>Update the details of your investment.</DialogDescription>
         </DialogHeader>
         {editing && (
-          <div className="space-y-4">
+          <div className="space-y-5">
             <div>
               <Label htmlFor="edit-name">Investment name</Label>
-              <Input id="edit-name" value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} placeholder="e.g., Reliance Industries" />
+              <Input {...nameField.input} className="mt-1.5" value={editing.name} onChange={(e) => { clearError('name'); setEditing({ ...editing, name: e.target.value }); }} placeholder="e.g., Reliance Industries" />
+              {nameField.message}
             </div>
             <div>
               <Label htmlFor="edit-symbol">Symbol</Label>
-              <Input id="edit-symbol" value={editing.symbol} onChange={(e) => setEditing({ ...editing, symbol: e.target.value.toUpperCase() })} placeholder="e.g., RELIANCE" />
+              <Input {...symbolField.input} className="mt-1.5 font-figure" value={editing.symbol} onChange={(e) => { clearError('symbol'); setEditing({ ...editing, symbol: e.target.value.toUpperCase() }); }} placeholder="e.g., RELIANCE" />
+              {symbolField.message}
             </div>
-            <div>
-              <Label htmlFor="edit-shares">Number of shares</Label>
-              <Input id="edit-shares" type="number" min="0.001" step="0.001" value={editing.shares || ''} onChange={(e) => setEditing({ ...editing, shares: parseFloat(e.target.value) || 0 })} placeholder="e.g., 10" />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="edit-shares">Number of shares</Label>
+                <Input {...sharesField.input} className="mt-1.5 font-figure" type="number" inputMode="decimal" min="0.001" step="0.001" value={editing.shares || ''} onChange={(e) => { clearError('shares'); setEditing({ ...editing, shares: parseFloat(e.target.value) || 0 }); }} placeholder="e.g., 10" />
+                {sharesField.message}
+              </div>
+              <div>
+                <Label htmlFor="edit-price">Current price (₹)</Label>
+                <Input {...priceField.input} className="mt-1.5 font-figure" type="number" inputMode="decimal" min="0.01" step="0.01" value={editing.current_price || ''} onChange={(e) => { clearError('currentPrice'); setEditing({ ...editing, current_price: parseFloat(e.target.value) || 0 }); }} placeholder="e.g., 2845.50" />
+                {priceField.message}
+              </div>
+              <div>
+                <Label htmlFor="edit-purchasePrice">Purchase price (₹)</Label>
+                <Input {...purchasePriceField.input} className="mt-1.5 font-figure" type="number" inputMode="decimal" min="0.01" step="0.01" value={editing.purchase_price || ''} onChange={(e) => { clearError('purchasePrice'); setEditing({ ...editing, purchase_price: parseFloat(e.target.value) || 0 }); }} placeholder="e.g., 2600.00" />
+                {purchasePriceField.message}
+              </div>
+              <div>
+                <Label htmlFor="edit-purchaseDate">Purchase date</Label>
+                <Input {...purchaseDateField.input} className="mt-1.5 font-figure" type="date" value={editing.purchase_date || ''} onChange={(e) => { clearError('purchaseDate'); setEditing({ ...editing, purchase_date: e.target.value }); }} />
+                {purchaseDateField.message}
+              </div>
             </div>
-            <div>
-              <Label htmlFor="edit-price">Current price (₹)</Label>
-              <Input id="edit-price" type="number" min="0.01" step="0.01" value={editing.current_price || ''} onChange={(e) => setEditing({ ...editing, current_price: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2845.50" />
-            </div>
-            <div>
-              <Label htmlFor="edit-purchasePrice">Purchase price (₹)</Label>
-              <Input id="edit-purchasePrice" type="number" min="0.01" step="0.01" value={editing.purchase_price || ''} onChange={(e) => setEditing({ ...editing, purchase_price: parseFloat(e.target.value) || 0 })} placeholder="e.g., 2600.00" />
-            </div>
-            <div>
-              <Label htmlFor="edit-purchaseDate">Purchase date</Label>
-              <Input id="edit-purchaseDate" type="date" value={editing.purchase_date || ''} onChange={(e) => setEditing({ ...editing, purchase_date: e.target.value })} />
-            </div>
-            <Button type="button" onClick={updateInvestmentHandler} className="w-full rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]" disabled={updateMutation.isPending}>
-              {updateMutation.isPending ? 'Updating…' : 'Update Investment'}
+            <Button type="button" size="lg" onClick={updateInvestmentHandler} className="w-full" loading={updateMutation.isPending}>
+              {updateMutation.isPending ? 'Updating…' : 'Update investment'}
             </Button>
           </div>
         )}

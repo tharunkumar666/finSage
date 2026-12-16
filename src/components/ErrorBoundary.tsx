@@ -1,5 +1,7 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 
 interface Props {
   children: ReactNode;
@@ -26,25 +28,26 @@ class ErrorBoundary extends Component<Props, State> {
 
   render() {
     if (this.state.hasError) {
+      // Rendered outside the router, so the home link stays a plain anchor.
       return (
         <div className="grid min-h-dvh content-center bg-background px-4 py-16 sm:px-6 lg:px-16">
           <div role="alert" className="w-full max-w-xl">
-            <AlertTriangle className="h-6 w-6 text-destructive" aria-hidden="true" />
-            <h1 className="mt-6 font-display text-3xl font-semibold tracking-[-0.035em] text-foreground sm:text-4xl">Something went wrong</h1>
-            <pre className="mt-6 max-h-40 overflow-auto border-l-2 border-destructive bg-secondary px-4 py-3 text-left font-mono text-sm text-foreground">
-              {this.state.error?.message}
-            </pre>
+            <span className="grid h-12 w-12 place-items-center rounded-control border border-border bg-error-soft text-error" aria-hidden="true">
+              <AlertTriangle className="h-5 w-5" />
+            </span>
+            <h1 className="mt-6 text-[length:var(--text-display-s)]">Something went wrong</h1>
+            {this.state.error?.message && (
+              <FieldError className="mt-6 rounded-control border border-border bg-card px-4 py-3">
+                <code className="whitespace-pre-wrap break-words font-figure text-sm text-foreground">{this.state.error.message}</code>
+              </FieldError>
+            )}
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="inline-flex min-h-12 items-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground transition-colors duration-[120ms] hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-              >
+              <Button type="button" size="lg" onClick={() => window.location.reload()}>
                 Try again
-              </button>
+              </Button>
               <a
                 href="/"
-                className="inline-flex min-h-11 items-center font-semibold text-primary underline-offset-4 transition-colors duration-[120ms] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="inline-flex min-h-11 min-w-11 items-center font-medium text-foreground underline decoration-border underline-offset-4 transition-[text-decoration-color] duration-micro hover:decoration-signal hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 Go home
               </a>

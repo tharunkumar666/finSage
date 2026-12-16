@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Eye, EyeOff, CheckCircle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, CheckCircle } from 'lucide-react';
 import { z } from 'zod';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import Brand from '@/components/Brand';
-import '@/styles/landing.css';
 import '@/styles/pages.css';
 
 const passwordSchema = z.object({
@@ -88,17 +89,19 @@ const ResetPassword = () => {
 
   return (
     <div className="pg-auth">
-      <aside className="pg-auth__panel auth-backdrop">
-        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
-        <div>
-          <h2>Set a new password</h2>
-          <p>Choose a strong password to secure your financial data.</p>
-        </div>
-        <small>© {new Date().getFullYear()} FinSage</small>
-      </aside>
+      <div className="pg-auth__side">
+        <aside className="pg-auth__panel dose-plastic">
+          <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
+          <div>
+            <h2>Set a new password</h2>
+            <p>Choose a strong password to secure your financial data.</p>
+          </div>
+          <small>© {new Date().getFullYear()} FinSage</small>
+        </aside>
+      </div>
 
       <main id="main-content" className="pg-auth__main">
-        <div className="pg-auth__form lp-settle">
+        <div className="pg-auth__form pg-settle">
           <div className="pg-auth__mobile">
             <Link to="/auth/login" className="pg-back">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -113,7 +116,7 @@ const ResetPassword = () => {
             {success ? (
               <div className="pg-done" role="status">
                 <CheckCircle className="h-6 w-6" aria-hidden="true" />
-                <strong>Password updated!</strong>
+                <strong>Password updated</strong>
                 <p>Redirecting to login…</p>
               </div>
             ) : (
@@ -136,15 +139,15 @@ const ResetPassword = () => {
                       aria-required="true"
                       aria-invalid={errors.newPassword ? true : undefined}
                       aria-describedby="new-password-help"
-                      className="pg-input"
+                      className="pr-12"
                     />
-                    <button type="button" onClick={() => setShowPassword(!showPassword)} className="pg-reveal" aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}>
-                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                    </button>
+                    <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground" aria-label={showPassword ? 'Hide passwords' : 'Show passwords'}>
+                      {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                    </Button>
                   </div>
-                  <p id="new-password-help" className="pg-help" data-error={errors.newPassword ? 'true' : undefined}>
-                    {errors.newPassword || 'Min 8 chars, uppercase, lowercase, number, special character'}
-                  </p>
+                  {errors.newPassword
+                    ? <FieldError id="new-password-help">{errors.newPassword}</FieldError>
+                    : <p id="new-password-help" className="pg-help">Min 8 chars, uppercase, lowercase, number, special character</p>}
                 </div>
 
                 <div className="pg-field">
@@ -160,16 +163,14 @@ const ResetPassword = () => {
                     aria-required="true"
                     aria-invalid={errors.confirmPassword ? true : undefined}
                     aria-describedby="confirm-password-help"
-                    className="pg-input"
                   />
-                  <p id="confirm-password-help" className="pg-help" data-error={errors.confirmPassword ? 'true' : undefined}>{errors.confirmPassword}</p>
+                  {errors.confirmPassword ? <FieldError id="confirm-password-help">{errors.confirmPassword}</FieldError> : <p id="confirm-password-help" className="pg-help" />}
                 </div>
 
-                <p className="pg-alert" role="alert">{formError}</p>
-                <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
-                  {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+                <div className="pg-alert" role="alert"><FieldError>{formError}</FieldError></div>
+                <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
                   {loading ? 'Updating…' : 'Reset password'}
-                </button>
+                </Button>
               </form>
             )}
           </div>

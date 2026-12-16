@@ -5,8 +5,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import { Trash2, Edit2, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { DeltaPill } from '@/components/ui/delta-pill';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { inr, signedInr, signedPercent, deltaTone } from '@/components/investments/figures';
+import { inr } from '@/components/investments/figures';
 import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentHoldingsProps {
@@ -16,8 +17,8 @@ interface InvestmentHoldingsProps {
   onDelete: (id: string) => void;
 }
 
-const headClass = 'px-3 py-2.5 text-sm font-medium text-muted-foreground whitespace-nowrap';
-const cellClass = 'px-3 py-3 align-top';
+const headClass = 'px-3 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap';
+const cellClass = 'px-3 py-3.5 align-top';
 
 const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
@@ -33,43 +34,40 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
   };
 
   return (
-    <section aria-labelledby="holdings-title">
-      <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-        <h2 id="holdings-title" className="text-lg font-semibold text-foreground">Your investments</h2>
+    <section aria-labelledby="holdings-title" className="rounded-card border border-border bg-card px-3 py-5 sm:px-6">
+      <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+        <h2 id="holdings-title" className="text-xl text-foreground">Your investments</h2>
         <p className="text-sm text-muted-foreground">Manage your current investment portfolio</p>
       </div>
 
       {isLoading ? (
         <div aria-busy="true" aria-label="Loading holdings" className="border-t border-border">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="flex items-center justify-between gap-4 border-b border-border px-3 py-4">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-4 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_1fr_44px]">
               <div className="space-y-2">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3 w-20" />
               </div>
-              <div className="flex items-center gap-6">
-                <Skeleton className="hidden h-4 w-16 sm:block" />
-                <Skeleton className="h-4 w-24" />
-                <Skeleton className="h-8 w-8 rounded-lg" />
-              </div>
+              <Skeleton className="hidden h-4 w-12 justify-self-end sm:block" />
+              <Skeleton className="hidden h-4 w-20 justify-self-end sm:block" />
+              <Skeleton className="h-4 w-24 justify-self-end" />
+              <Skeleton className="hidden h-6 w-28 justify-self-end rounded-pill sm:block" />
+              <Skeleton className="hidden h-11 w-11 rounded-control sm:block" />
             </div>
           ))}
         </div>
       ) : investments.length === 0 ? (
-        <motion.div {...arrive} className="rounded-xl bg-secondary px-6 py-10 text-center">
-          <h3 className="text-base font-semibold text-foreground">No investments yet</h3>
-          <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
+        <motion.div {...arrive} className="rounded-card bg-secondary px-6 py-10 text-center">
+          <h3 className="text-lg text-foreground">No investments yet</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
             Add your first holding to see its value and gain or loss here.
           </p>
-          <Link
-            to="/investments"
-            className="mt-4 inline-flex min-h-10 items-center justify-center rounded-lg border border-input bg-background px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:translate-y-px"
-          >
-            Add Investment
-          </Link>
+          <Button asChild variant="secondary" className="mt-5">
+            <Link to="/investments">Add investment</Link>
+          </Button>
         </motion.div>
       ) : (
-        <motion.div {...arrive} className="-mx-4 overflow-x-auto sm:mx-0">
+        <motion.div {...arrive} className="overflow-x-auto">
           <table className="w-full border-collapse text-sm">
             <caption className="sr-only">Your investments with value and gain or loss against purchase price</caption>
             <thead>
@@ -79,54 +77,50 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                 <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Price per share</th>
                 <th scope="col" className={`${headClass} text-right`}>Total value</th>
                 <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Gain/loss</th>
-                <th scope="col" className={`${headClass} w-12`}><span className="sr-only">Actions</span></th>
+                <th scope="col" className={`${headClass} w-14`}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {investments.map((investment) => (
-                <tr key={investment.id} className="border-b border-border">
-                  <th scope="row" className={`${cellClass} text-left font-normal`}>
+                <tr key={investment.id} className="border-b border-border transition-colors duration-micro hover:bg-accent/60">
+                  <th scope="row" className={`${cellClass} pl-0 text-left font-normal sm:pl-3`}>
                     <span className="block font-medium text-foreground">{investment.name}</span>
-                    <span className="block text-sm text-muted-foreground">{investment.symbol}</span>
-                    <IndiaStockLinks symbol={investment.symbol} />
-                    <span className="mt-0.5 block text-sm text-muted-foreground tabular-nums sm:hidden">
+                    <span className="mt-0.5 block font-figure text-sm text-muted-foreground">{investment.symbol}</span>
+                    <IndiaStockLinks symbol={investment.symbol} className="-ml-1 mt-1" />
+                    <span className="mt-1 block font-figure text-sm text-muted-foreground sm:hidden">
                       {investment.shares} shares at {inr(investment.current_price)}
                     </span>
                   </th>
-                  <td className={`${cellClass} hidden text-right text-foreground tabular-nums sm:table-cell`}>{investment.shares}</td>
-                  <td className={`${cellClass} hidden text-right text-foreground tabular-nums sm:table-cell`}>{inr(investment.current_price)}</td>
-                  <td className={`${cellClass} text-right tabular-nums`}>
-                    <span className="block font-semibold text-foreground">{inr(investment.totalValue)}</span>
-                    <span className={`block text-sm sm:hidden ${deltaTone(investment.gainLoss)}`}>
-                      {signedInr(investment.gainLoss)} ({signedPercent(investment.gainLossPercent)})
-                    </span>
+                  <td className={`${cellClass} hidden text-right font-figure text-foreground sm:table-cell`}>{investment.shares}</td>
+                  <td className={`${cellClass} hidden text-right font-figure text-foreground sm:table-cell`}>{inr(investment.current_price)}</td>
+                  <td className={`${cellClass} text-right`}>
+                    <span className="block font-figure text-base text-foreground">{inr(investment.totalValue)}</span>
+                    <DeltaPill
+                      value={investment.gainLoss}
+                      percent={investment.gainLossPercent}
+                      className="mt-1.5 whitespace-normal text-right sm:hidden"
+                    />
                   </td>
-                  <td className={`${cellClass} hidden text-right tabular-nums sm:table-cell ${deltaTone(investment.gainLoss)}`}>
-                    <span className="block">{signedInr(investment.gainLoss)}</span>
-                    <span className="block text-sm">{signedPercent(investment.gainLossPercent)}</span>
+                  <td className={`${cellClass} hidden text-right sm:table-cell`}>
+                    <DeltaPill value={investment.gainLoss} percent={investment.gainLossPercent} />
                   </td>
-                  <td className="px-1 py-2 align-top text-right">
+                  <td className="py-2 pl-1 pr-0 align-top text-right sm:pr-1">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          aria-label={`Options for ${investment.name}`}
-                          className="relative h-9 w-9 rounded-lg p-0 before:absolute before:-inset-1 before:content-[''] hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]"
-                        >
-                          <MoreVertical className="h-4 w-4" />
+                        <Button variant="ghost" size="icon" aria-label={`Options for ${investment.name}`}>
+                          <MoreVertical className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
-                        <DropdownMenuItem onClick={() => onEdit(investment)} className="focus:bg-secondary focus:text-foreground">
-                          <Edit2 className="h-4 w-4 mr-2" />
+                        <DropdownMenuItem onClick={() => onEdit(investment)} className="min-h-11">
+                          <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           Edit
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => onDelete(investment.id)}
-                          className="text-destructive focus:bg-secondary focus:text-destructive"
+                          className="min-h-11 text-error focus:bg-error-soft focus:text-error"
                         >
-                          <Trash2 className="h-4 w-4 mr-2" />
+                          <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                           Remove
                         </DropdownMenuItem>
                       </DropdownMenuContent>

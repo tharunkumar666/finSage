@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, Check, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { useAuth } from '@/contexts/AuthContext';
 import Brand from '@/components/Brand';
-import '@/styles/landing.css';
 import '@/styles/pages.css';
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -86,35 +87,37 @@ const Register = () => {
   ];
 
   const help = (id: string, field: Field) => (
-    <p id={id} className="pg-help" data-error={errors[field] ? 'true' : undefined}>{errors[field]}</p>
+    errors[field] ? <FieldError id={id}>{errors[field]}</FieldError> : <p id={id} className="pg-help" />
   );
 
   return (
     <div className="pg-auth">
-      <aside className="pg-auth__panel auth-backdrop">
-        <Link to="/" aria-label="FinSage home" className="self-start"><Brand inverse /></Link>
-        <div>
-          <h2>Build a clearer money picture</h2>
-          <ul className="pg-auth__list">
-            {benefits.map((benefit) => (
-              <li key={benefit}>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {benefit}
-              </li>
-            ))}
-          </ul>
-        </div>
-        <small>© {new Date().getFullYear()} FinSage</small>
-      </aside>
+      <div className="pg-auth__side">
+        <aside className="pg-auth__panel dose-plastic">
+          <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
+          <div>
+            <h2>Build a clearer money picture</h2>
+            <ul className="pg-auth__list">
+              {benefits.map((benefit) => (
+                <li key={benefit}>
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <small>© {new Date().getFullYear()} FinSage</small>
+        </aside>
+      </div>
 
       <main id="main-content" role="main" className="pg-auth__main">
-        <div className="pg-auth__form lp-settle">
+        <div className="pg-auth__form pg-settle">
           <div className="pg-auth__mobile">
             <Link to="/" className="pg-back">
               <ArrowLeft className="h-4 w-4" aria-hidden="true" />
               Back
             </Link>
-            <Link to="/" aria-label="FinSage home" className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><Brand /></Link>
+            <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
           </div>
 
           <h1>Create your account</h1>
@@ -131,7 +134,7 @@ const Register = () => {
                 <Input ref={refs.name} id="name" type="text" value={name}
                   onChange={(e) => { setName(e.target.value); recheck({ name: e.target.value }); }}
                   required aria-required="true" aria-invalid={errors.name ? true : undefined} aria-describedby="name-help"
-                  autoComplete="name" className="pg-input" />
+                  autoComplete="name" />
                 {help('name-help', 'name')}
               </div>
 
@@ -140,7 +143,7 @@ const Register = () => {
                 <Input ref={refs.email} id="reg-email" type="email" inputMode="email" placeholder="name@example.com" value={email}
                   onChange={(e) => { setEmail(e.target.value); recheck({ email: e.target.value }); }}
                   required aria-required="true" aria-invalid={errors.email ? true : undefined} aria-describedby="reg-email-help"
-                  autoComplete="email" className="pg-input" />
+                  autoComplete="email" />
                 {help('reg-email-help', 'email')}
               </div>
 
@@ -150,10 +153,10 @@ const Register = () => {
                   <Input ref={refs.password} id="reg-password" type={showPassword ? 'text' : 'password'} value={password}
                     onChange={(e) => { setPassword(e.target.value); recheck({ password: e.target.value }); }}
                     required aria-required="true" aria-invalid={errors.password ? true : undefined} aria-describedby="reg-password-help"
-                    autoComplete="new-password" className="pg-input" />
-                  <button type="button" onClick={() => setShowPassword(!showPassword)} className="pg-reveal" aria-label={showPassword ? 'Hide password' : 'Show password'}>
-                    {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                    autoComplete="new-password" className="pr-12" />
+                  <Button type="button" variant="ghost" size="icon" onClick={() => setShowPassword(!showPassword)} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground" aria-label={showPassword ? 'Hide password' : 'Show password'}>
+                    {showPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
                 </div>
                 {help('reg-password-help', 'password')}
               </div>
@@ -164,10 +167,10 @@ const Register = () => {
                   <Input ref={refs.confirmPassword} id="confirmPassword" type={showConfirmPassword ? 'text' : 'password'} value={confirmPassword}
                     onChange={(e) => { setConfirmPassword(e.target.value); recheck({ confirmPassword: e.target.value }); }}
                     required aria-required="true" aria-invalid={errors.confirmPassword ? true : undefined} aria-describedby="confirm-help"
-                    autoComplete="new-password" className="pg-input" />
-                  <button type="button" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="pg-reveal" aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}>
-                    {showConfirmPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
-                  </button>
+                    autoComplete="new-password" className="pr-12" />
+                  <Button type="button" variant="ghost" size="icon" onClick={() => setShowConfirmPassword(!showConfirmPassword)} className="absolute right-0 top-0 text-muted-foreground hover:text-foreground" aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}>
+                    {showConfirmPassword ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}
+                  </Button>
                 </div>
                 {help('confirm-help', 'confirmPassword')}
               </div>
@@ -176,7 +179,7 @@ const Register = () => {
                 <div className="pg-check">
                   <Checkbox ref={refs.terms} id="terms" checked={acceptTerms}
                     onCheckedChange={(checked) => { setAcceptTerms(checked === true); recheck({ acceptTerms: checked === true }); }}
-                    className="mt-0.5 h-5 w-5 border-[color:var(--color-muted)]" aria-required="true"
+                    className="mt-0.5 after:-inset-[13px]" aria-required="true"
                     aria-invalid={errors.terms ? true : undefined} aria-describedby="terms-help" />
                   <Label htmlFor="terms">
                     I accept the{' '}
@@ -187,11 +190,10 @@ const Register = () => {
                 {help('terms-help', 'terms')}
               </div>
 
-              <p className="pg-alert" role="alert">{formError}</p>
-              <button type="submit" className="lp-btn pg-btn pg-btn--seal pg-btn--block" disabled={loading} aria-busy={loading || undefined}>
-                {loading && <Loader2 className="pg-spin h-4 w-4" aria-hidden="true" />}
+              <div className="pg-alert" role="alert"><FieldError>{formError}</FieldError></div>
+              <Button type="submit" size="lg" loading={loading} className="mt-2 w-full">
                 {loading ? 'Creating account…' : 'Create account'}
-              </button>
+              </Button>
             </form>
 
             <p className="pg-auth__aside">

@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
+import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Area, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
@@ -200,31 +202,32 @@ const Calculators = () => {
     { id: 'debt', label: 'Debt payoff' },
   ] as const;
 
-  const fieldClass = 'h-10 tabular-nums focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-[0.55] aria-[invalid=true]:border-destructive';
-  const chartTooltipStyle = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8, color: 'hsl(var(--popover-foreground))', fontVariantNumeric: 'tabular-nums' as const };
+  const fieldClass = 'font-figure';
+  const chartTooltipStyle = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius-card)', color: 'hsl(var(--popover-foreground))', fontFamily: 'var(--font-figure)', fontVariantNumeric: 'tabular-nums' as const };
   const axisTick = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
+  const compactRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`;
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background pb-20 md:pb-0">
       <Header />
 
       <PageTransition>
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-16">
-        <div className="mb-7 flex flex-col gap-5 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
+        <div className="mb-8 flex flex-col gap-5 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">Financial calculators</h1>
-            <p className="mt-2 text-sm text-muted-foreground">Plan your investments and debt repayment strategies</p>
+            <h1 className="text-3xl text-foreground sm:text-4xl">Financial calculators</h1>
+            <p className="mt-3 text-base text-muted-foreground">Plan your investments and debt repayment strategies</p>
           </div>
 
-          {/* Calculator choice */}
-          <div role="group" aria-label="Calculator" className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1 sm:inline-grid">
+          {/* Calculator choice: Dose segmented keys, 44px each, the current one in mint */}
+          <div role="group" aria-label="Calculator" className="grid grid-cols-3 gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1 sm:inline-grid">
             {calculatorTabs.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 aria-pressed={activeCalculator === tab.id}
                 onClick={() => setActiveCalculator(tab.id)}
-                className={`h-10 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition-[color,background-color,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55] ${activeCalculator === tab.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
+                className={`h-11 min-w-11 whitespace-nowrap rounded-control px-3 text-sm transition-[background-color,color,transform] duration-short ease-dose active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 ${activeCalculator === tab.id ? 'bg-signal-soft font-medium text-signal-on-soft' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
               >
                 {tab.label}
               </button>
@@ -232,15 +235,15 @@ const Calculators = () => {
           </div>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-12">
+        <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-14">
           {/* Input Section */}
-          <section aria-labelledby="calculator-title" className="rounded-xl border border-border p-5">
-            <h2 id="calculator-title" className="text-lg font-semibold text-foreground">
+          <section aria-labelledby="calculator-title" className="rounded-card border border-border bg-card p-5 sm:p-6">
+            <h2 id="calculator-title" className="text-xl text-foreground">
               {activeCalculator === 'sip' && 'SIP calculator'}
               {activeCalculator === 'stepup' && 'Step-up SIP calculator'}
               {activeCalculator === 'debt' && 'Debt payoff calculator'}
             </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-2 text-sm text-muted-foreground">
               {activeCalculator === 'sip' && 'Calculate returns from systematic investment plans'}
               {activeCalculator === 'stepup' && 'Plan increasing SIP amounts over time'}
               {activeCalculator === 'debt' && 'Calculate time to pay off your debts'}
@@ -382,22 +385,22 @@ const Calculators = () => {
                 </>
               )}
 
-              <Button type="button" onClick={onCalculate} className="mt-2 w-full transition-[color,background-color,transform] duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]">
+              <Button type="button" onClick={onCalculate} className="mt-2 w-full">
                 Calculate
               </Button>
               {activeCalculator === 'debt' && (
-                <div id="debt-input-error" className="min-h-5 text-sm leading-5">
-                  {debtInputError && <p role="alert" className="text-destructive">{debtInputError}</p>}
+                <div id="debt-input-error" className="min-h-5">
+                  {debtInputError && <FieldError role="alert">{debtInputError}</FieldError>}
                 </div>
               )}
             </motion.div>
           </section>
 
           {/* Results Section */}
-          <section aria-labelledby="results-title">
-            <h2 id="results-title" className="text-lg font-semibold text-foreground">Results</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Your calculation results</p>
-            <div className="mt-5">
+          <section aria-labelledby="results-title" className="min-w-0">
+            <h2 id="results-title" className="text-xl text-foreground">Results</h2>
+            <p className="mt-2 text-sm text-muted-foreground">Your calculation results</p>
+            <div className="mt-6">
               {activeCalculator === 'sip' && (sipCalculated ? (
                 <ResultFigures
                   headline="Maturity amount"
@@ -424,18 +427,19 @@ const Calculators = () => {
                 debtCalculated ? (
                   <div>
                     <p className="text-sm text-muted-foreground">{debtResult.paidOff ? 'Debt-free in' : debtResult.projectionLimitReached ? 'Not paid off within the projection' : 'Payment does not reduce the balance'}</p>
-                    {debtResult.paidOff && <p className="mt-1 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">{debtResult.years}y {debtResult.months}m</p>}
-                    {!debtResult.paidOff && <p className="mt-2 max-w-md border-l-2 border-destructive pl-4 text-sm leading-6 text-foreground">{debtResult.projectionLimitReached ? 'Amounts below are partial estimates across the projection period.' : 'Increase the monthly payment to cover interest and reduce the balance.'}</p>}
-                    <dl className="mt-5 grid grid-cols-2 divide-x divide-border border-y border-border">
-                      <div className="py-4 pr-4">
-                        <dt className="text-sm text-muted-foreground">{debtResult.paidOff ? 'Total paid' : 'Paid so far'}</dt>
-                        <dd className="mt-1 font-display text-xl font-semibold tabular-nums text-foreground">{formatRupees(debtResult.totalPayment)}</dd>
-                      </div>
-                      <div className="py-4 pl-4">
-                        <dt className="text-sm text-muted-foreground">Interest accrued</dt>
-                        <dd className="mt-1 font-display text-xl font-semibold tabular-nums text-foreground">{formatRupees(debtResult.totalInterest)}</dd>
-                      </div>
-                    </dl>
+                    {debtResult.paidOff && <p className="mt-2 font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{debtResult.years}y {debtResult.months}m</p>}
+                    {!debtResult.paidOff && (
+                      <p className="mt-3 flex max-w-md items-start gap-2 rounded-control bg-secondary px-4 py-3 text-sm leading-6 text-foreground">
+                        <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                        <span>{debtResult.projectionLimitReached ? 'Amounts below are partial estimates across the projection period.' : 'Increase the monthly payment to cover interest and reduce the balance.'}</span>
+                      </p>
+                    )}
+                    <StatRow
+                      stats={[
+                        { label: debtResult.paidOff ? 'Total paid' : 'Paid so far', value: formatRupees(debtResult.totalPayment) },
+                        { label: 'Interest accrued', value: formatRupees(debtResult.totalInterest) },
+                      ]}
+                    />
                   </div>
                 ) : <p className="max-w-md text-sm leading-6 text-muted-foreground">Enter your balance, interest rate, and monthly payment, then calculate to see your payoff estimate.</p>
               )}
@@ -445,45 +449,45 @@ const Calculators = () => {
 
         {/* Chart Section */}
         {resultCalculated && !(activeCalculator === 'debt' && debtInputError) && (
-          <section aria-labelledby="chart-title" className="mt-10 border-t border-border pt-6">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <section aria-labelledby="chart-title" className="mt-12 border-t border-border pt-8">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <h2 id="chart-title" className="text-lg font-semibold text-foreground">
+                <h2 id="chart-title" className="text-xl text-foreground">
                   {activeCalculator === 'sip' && 'SIP growth projection'}
                   {activeCalculator === 'stepup' && 'Step-up SIP growth projection'}
                   {activeCalculator === 'debt' && 'Debt payoff timeline'}
                 </h2>
-                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{activeCalculator === 'debt' ? 'Monthly remaining balance and cumulative payments using your entered rate and payment.' : 'Compare contributions with projected value by year. Investment returns are estimates and are not guaranteed.'}</p>
+                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{activeCalculator === 'debt' ? 'Monthly remaining balance and cumulative payments using your entered rate and payment.' : 'Compare contributions with projected value by year. Investment returns are estimates and are not guaranteed.'}</p>
               </div>
-              <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                <span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-primary" aria-hidden="true" />{activeCalculator === 'debt' ? 'Remaining balance' : 'Total value'}</span>
-                <span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-muted-foreground" aria-hidden="true" />{activeCalculator === 'debt' ? 'Total paid' : 'Invested'}</span>
+              <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-foreground" aria-hidden="true" />{activeCalculator === 'debt' ? 'Remaining balance' : 'Total value'}</span>
+                <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" aria-hidden="true" />{activeCalculator === 'debt' ? 'Total paid' : 'Invested'}</span>
               </div>
             </div>
-            <div className="mt-5 h-80" role="group" aria-label={`${activeCalculator === 'debt' ? 'Debt payoff' : 'Investment growth'} chart. ${activeCalculator === 'debt' ? `Projected debt balance after ${debtResult.totalMonths} months is ${formatRupees(debtResult.schedule[debtResult.schedule.length - 1]?.remainingBalance ?? 0)}.` : 'Compare amount invested with projected value by year.'}`}>
+            <div className="mt-6 h-80" role="group" aria-label={`${activeCalculator === 'debt' ? 'Debt payoff' : 'Investment growth'} chart. ${activeCalculator === 'debt' ? `Projected debt balance after ${debtResult.totalMonths} months is ${formatRupees(debtResult.schedule[debtResult.schedule.length - 1]?.remainingBalance ?? 0)}.` : 'Compare amount invested with projected value by year.'}`}>
               <ResponsiveContainer width="100%" height="100%">
                 {(activeCalculator === 'sip' || activeCalculator === 'stepup') ? (
                   <LineChart data={generateSIPChartData()} accessibilityLayer>
                     <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                     <XAxis dataKey="year" tickFormatter={(year) => `Y${year}`} stroke="hsl(var(--border))" tick={axisTick} />
-                    <YAxis width={72} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} stroke="hsl(var(--border))" tick={axisTick} />
+                    <YAxis width={72} tickFormatter={compactRupees} stroke="hsl(var(--border))" tick={axisTick} />
                     <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(year) => `Year ${year}`} contentStyle={chartTooltipStyle} />
-                    <Line type="monotone" dataKey="invested" stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} name="Invested" isAnimationActive={!reduceMotion} />
-                    <Line type="monotone" dataKey="value" stroke="hsl(var(--primary))" strokeWidth={2} dot={false} name="Total value" isAnimationActive={!reduceMotion} />
+                    <Line type="monotone" dataKey="invested" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Invested" isAnimationActive={!reduceMotion} />
+                    <Line type="monotone" dataKey="value" stroke="hsl(var(--foreground))" strokeWidth={2} dot={false} name="Total value" isAnimationActive={!reduceMotion} />
                   </LineChart>
                 ) : (
                   <ComposedChart data={debtResult.schedule} accessibilityLayer>
                     <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                     <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} stroke="hsl(var(--border))" tick={axisTick} />
-                    <YAxis width={72} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} stroke="hsl(var(--border))" tick={axisTick} />
+                    <YAxis width={72} tickFormatter={compactRupees} stroke="hsl(var(--border))" tick={axisTick} />
                     <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={chartTooltipStyle} />
-                    <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.08} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
-                    <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
+                    <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--foreground))" fill="hsl(var(--debt))" fillOpacity={0.7} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
+                    <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
                   </ComposedChart>
                 )}
               </ResponsiveContainer>
             </div>
-            {activeCalculator === 'debt' && <p className="mt-2 text-xs text-muted-foreground">Interest accrued is compounded monthly for this estimate. Actual lender schedules may differ.</p>}
+            {activeCalculator === 'debt' && <p className="mt-3 text-sm text-muted-foreground">Interest accrued is compounded monthly for this estimate. Actual lender schedules may differ.</p>}
           </section>
         )}
       </main>
@@ -494,19 +498,26 @@ const Calculators = () => {
   );
 };
 
+/* Two figures side by side on a hairline: the stat row under every big result. */
+function StatRow({ stats }: { stats: { label: string; value: string }[] }) {
+  return (
+    <dl className="mt-6 grid grid-cols-2 divide-x divide-border border-y border-border">
+      {stats.map((stat, index) => (
+        <div key={stat.label} className={`min-w-0 ${index === 0 ? 'py-4 pr-4' : 'py-4 pl-4'}`}>
+          <dt className="text-sm text-muted-foreground">{stat.label}</dt>
+          <dd className="mt-1 truncate font-figure text-lg font-medium text-foreground sm:text-xl">{stat.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function ResultFigures({ headline, value, stats }: { headline: string; value: string; stats: { label: string; value: string }[] }) {
   return (
     <div>
-      <h3 className="text-sm font-normal text-muted-foreground">{headline}</h3>
-      <p className="mt-1 font-display text-3xl font-semibold tracking-[-0.035em] tabular-nums text-foreground">{value}</p>
-      <dl className="mt-5 grid grid-cols-2 divide-x divide-border border-y border-border">
-        {stats.map((stat, index) => (
-          <div key={stat.label} className={index === 0 ? 'py-4 pr-4' : 'py-4 pl-4'}>
-            <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-            <dd className="mt-1 font-display text-xl font-semibold tabular-nums text-foreground">{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <h3 className="font-body text-sm font-normal tracking-normal text-muted-foreground">{headline}</h3>
+      <p className="mt-2 break-words font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{value}</p>
+      <StatRow stats={stats} />
     </div>
   );
 }

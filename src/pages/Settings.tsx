@@ -11,7 +11,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
+import { FieldError } from '@/components/ui/field-error';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -67,24 +69,28 @@ const subscribeWide = (onChange: () => void) => {
 };
 const getWide = () => window.matchMedia(WIDE_QUERY).matches;
 
-/** One card per save region; groups inside part with hairlines; the region's single primary sits in the footer. */
+/** One flat card per save region: groups part with hairlines, the region's single primary sits in a tinted footer. */
 const SettingsRegion = ({ children, footer }: { children: ReactNode; footer?: ReactNode }) => (
-  <section className="rounded-xl border border-border bg-card">
+  <section className="overflow-hidden rounded-card border border-border bg-card">
     <div className="divide-y divide-border">{children}</div>
-    {footer && <div className="border-t border-border px-4 py-4 sm:px-6">{footer}</div>}
+    {footer && (
+      <div className="flex flex-col gap-3 border-t border-border bg-secondary px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-6">
+        {footer}
+      </div>
+    )}
   </section>
 );
 
 const SettingsGroup = ({ id, title, description, badge, children }: { id: string; title: string; description?: string; badge?: ReactNode; children: ReactNode }) => (
-  <div role="group" aria-labelledby={`${id}-title`} className="px-4 pt-4 sm:px-6 sm:pt-5">
-    <div className="flex items-start justify-between gap-3">
+  <div role="group" aria-labelledby={`${id}-title`} className="px-4 pt-5 sm:px-6">
+    <div className="flex items-start justify-between gap-3 pb-2">
       <div className="min-w-0">
-        <h2 id={`${id}-title`} className="text-lg font-semibold text-foreground">{title}</h2>
-        {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+        <h2 id={`${id}-title`} className="font-display text-lg leading-tight text-foreground">{title}</h2>
+        {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
       </div>
       {badge}
     </div>
-    <div className="divide-y divide-border pb-1">{children}</div>
+    <div className="divide-y divide-border pb-2">{children}</div>
   </div>
 );
 
@@ -93,10 +99,15 @@ const SettingRow = ({ htmlFor, label, description, inline = false, children }: {
   <div className={cn('flex min-h-14 gap-x-6 gap-y-2 py-3', inline ? 'items-center justify-between' : 'flex-col sm:flex-row sm:items-center sm:justify-between')}>
     <div className="min-w-0">
       <Label htmlFor={htmlFor} className="text-sm font-medium leading-5 text-foreground">{label}</Label>
-      {description && <p className="mt-0.5 text-xs leading-5 text-muted-foreground">{description}</p>}
+      {description && <p className="mt-0.5 text-sm leading-5 text-muted-foreground">{description}</p>}
     </div>
-    <div className={cn('min-w-0', inline ? 'shrink-0' : 'w-full sm:w-auto')}>{children}</div>
+    <div className={cn('min-w-0', inline ? 'shrink-0 px-0.5' : 'w-full sm:w-72 sm:shrink-0')}>{children}</div>
   </div>
+);
+
+/** A sub-heading inside a group (not a section title, so body face). */
+const RowHeading = ({ children }: { children: ReactNode }) => (
+  <h3 className="pt-4 font-body text-sm font-medium tracking-normal text-muted-foreground">{children}</h3>
 );
 
 const Settings = () => {
@@ -181,7 +192,7 @@ const Settings = () => {
       document.getElementById(String(validationResult.error.issues[0]?.path[0] ?? 'newPassword'))?.focus();
       const errors = validationResult.error.issues.map(e => e.message).join(', ');
       toast({
-        title: "Validation Error",
+        title: "Validation error",
         description: errors,
         variant: "destructive"
       });
@@ -268,7 +279,8 @@ const Settings = () => {
         .from('user_preferences')
         .upsert({
           user_id: user.id,
-          ...preferences
+          // theme is saved by the theme picker itself; sending the loaded value here would undo a newer choice.
+          ...Object.fromEntries(Object.entries(preferences).filter(([key]) => key !== 'theme'))
         }, { onConflict: 'user_id' });
       if (upsertError) throw upsertError;
 
@@ -343,7 +355,7 @@ const Settings = () => {
       });
 
       toast({
-        title: "Account Deletion Requested",
+        title: "Account deletion requested",
         description: "Your account deletion request has been submitted. You will receive an email with further instructions.",
       });
     } catch (error) {
@@ -392,32 +404,33 @@ const Settings = () => {
   const confirmMismatch = passwordFormData.confirmPassword.length > 0 && passwordFormData.newPassword !== passwordFormData.confirmPassword;
   const otherSessions = loginSessions.filter(session => !session.is_current);
 
-  const pressable = 'rounded-lg transition-[background-color,color,transform] duration-[120ms] focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed motion-reduce:transition-none motion-reduce:active:translate-y-0';
-  const destructiveOutline = 'border-destructive/40 text-destructive hover:bg-destructive/10 hover:text-destructive';
-  const triggerClass = 'min-h-11 shrink-0 justify-start gap-2 rounded-lg px-3 py-2 text-muted-foreground shadow-none transition-colors duration-[120ms] hover:text-foreground data-[state=active]:bg-secondary data-[state=active]:text-primary data-[state=active]:shadow-none motion-reduce:transition-none';
+  const triggerClass = 'min-h-11 shrink-0 justify-start gap-2.5 rounded-control px-3 text-sm font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-signal-soft data-[state=active]:text-signal-on-soft data-[state=active]:shadow-none data-[state=active]:hover:bg-signal-soft motion-reduce:transition-none';
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
       <Header />
 
       <PageTransition>
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-16">
         <div className="mx-auto max-w-5xl">
-          <div className="mb-6 sm:mb-8">
-            <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+          <header className="mb-6 border-b border-border pb-6 sm:mb-8">
+            <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
               Settings
             </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <p className="mt-2 text-base text-muted-foreground">
               Manage your account preferences and settings.
             </p>
-          </div>
+          </header>
 
           <Tabs
             defaultValue="account"
             orientation={isWide ? 'vertical' : 'horizontal'}
-            className="grid min-w-0 gap-6 min-[60rem]:grid-cols-[12rem_minmax(0,1fr)] min-[60rem]:gap-10"
+            className="grid min-w-0 gap-6 min-[60rem]:grid-cols-[13rem_minmax(0,1fr)] min-[60rem]:gap-12"
           >
-            <TabsList className="flex h-auto w-full justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent p-1 pb-2 min-[60rem]:overflow-visible min-[60rem]:sticky min-[60rem]:top-24 min-[60rem]:flex-col min-[60rem]:items-stretch min-[60rem]:self-start min-[60rem]:border-b-0 min-[60rem]:pb-0">
+            <TabsList
+              aria-label="Settings sections"
+              className="-mx-4 flex h-auto min-h-0 w-auto justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent px-4 pb-3 pt-0 sm:mx-0 sm:px-0 min-[60rem]:sticky min-[60rem]:top-24 min-[60rem]:mx-0 min-[60rem]:flex-col min-[60rem]:items-stretch min-[60rem]:self-start min-[60rem]:overflow-visible min-[60rem]:border-b-0 min-[60rem]:p-0"
+            >
               <TabsTrigger value="account" className={triggerClass}><User className="h-4 w-4" aria-hidden="true" />Account</TabsTrigger>
               <TabsTrigger value="security" className={triggerClass}><Shield className="h-4 w-4" aria-hidden="true" />Security</TabsTrigger>
               <TabsTrigger value="preferences" className={triggerClass}><SettingsIcon className="h-4 w-4" aria-hidden="true" />Preferences</TabsTrigger>
@@ -429,7 +442,7 @@ const Settings = () => {
               <TabsContent value="account" className="mt-0 space-y-6">
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={saveProfile} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                    <Button type="button" onClick={saveProfile} loading={loading} className="w-full sm:w-auto">
                       {loading ? 'Saving…' : 'Save changes'}
                     </Button>
                   }
@@ -443,11 +456,10 @@ const Settings = () => {
                         autoComplete="name"
                         value={profile.name || ''}
                         onChange={(e) => setProfile({...profile, name: e.target.value})}
-                        className="rounded-lg sm:w-72"
                       />
                     </SettingRow>
                     <SettingRow htmlFor="email" label="Email address" description="Managed by your sign-in account.">
-                      <Input id="email" name="email" type="email" autoComplete="email" value={user?.email || ''} disabled className="rounded-lg sm:w-72" />
+                      <Input id="email" name="email" type="email" autoComplete="email" value={user?.email || ''} disabled className="bg-secondary" />
                     </SettingRow>
                   </SettingsGroup>
 
@@ -458,7 +470,7 @@ const Settings = () => {
                         value={profile.currency || 'USD'}
                         onValueChange={(value) => setProfile({...profile, currency: value})}
                       >
-                        <SelectTrigger id="currency" className="rounded-lg text-base md:text-sm sm:w-72">
+                        <SelectTrigger id="currency">
                           <SelectValue placeholder="Select currency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -478,7 +490,7 @@ const Settings = () => {
                         value={profile.country || 'United States'}
                         onValueChange={(value) => setProfile({...profile, country: value})}
                       >
-                        <SelectTrigger id="country" className="rounded-lg text-base md:text-sm sm:w-72">
+                        <SelectTrigger id="country">
                           <SelectValue placeholder="Select country" />
                         </SelectTrigger>
                         <SelectContent>
@@ -497,30 +509,32 @@ const Settings = () => {
 
                 <SettingsRegion>
                   <SettingsGroup id="delete-account" title="Delete account" description="Permanently delete your account and all your data">
-                    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                       <p className="text-sm text-muted-foreground">
                         This action cannot be undone. All your data will be permanently deleted.
                       </p>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button type="button" variant="outline" className={cn(pressable, destructiveOutline, 'w-full shrink-0 sm:w-auto')}>
-                            <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            Delete account
+                          <Button type="button" variant="destructive" className="w-full shrink-0 sm:w-auto">
+                            <Trash2 aria-hidden="true" />
+                            Delete account…
                           </Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
-                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                            <AlertDialogTitle className="font-display text-xl">Are you absolutely sure?</AlertDialogTitle>
                             <AlertDialogDescription>
                               This action cannot be undone. This will permanently delete your account
                               and remove your data from our servers.
                             </AlertDialogDescription>
                           </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel className="rounded-lg">Cancel</AlertDialogCancel>
-                            <AlertDialogAction onClick={deleteAccount} className="rounded-lg bg-destructive text-destructive-foreground hover:bg-destructive/90 focus-visible:ring-2 focus-visible:ring-ring">
-                              Delete Account
-                            </AlertDialogAction>
+                          <AlertDialogFooter className="gap-2 sm:gap-0">
+                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                            <AlertDialogPrimitive.Action asChild>
+                              <Button type="button" variant="destructive" onClick={deleteAccount}>
+                                Delete account
+                              </Button>
+                            </AlertDialogPrimitive.Action>
                           </AlertDialogFooter>
                         </AlertDialogContent>
                       </AlertDialog>
@@ -544,7 +558,6 @@ const Settings = () => {
                           autoComplete="current-password"
                           value={passwordFormData.currentPassword}
                           onChange={handlePasswordChange}
-                          className="rounded-lg"
                         />
                         <p className="min-h-5" aria-hidden="true" />
                       </div>
@@ -560,14 +573,19 @@ const Settings = () => {
                           onChange={handlePasswordChange}
                           aria-invalid={newPasswordWeak || undefined}
                           aria-describedby="newPassword-message"
-                          className={cn('rounded-lg', newPasswordWeak && 'border-destructive')}
                         />
-                        <p id="newPassword-message" className={cn('min-h-5 text-xs leading-5', newPasswordWeak ? 'text-destructive' : 'text-muted-foreground')}>
-                          At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.
-                        </p>
+                        {newPasswordWeak ? (
+                          <FieldError id="newPassword-message">
+                            Use at least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.
+                          </FieldError>
+                        ) : (
+                          <p id="newPassword-message" className="min-h-5 text-sm leading-5 text-muted-foreground">
+                            At least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.
+                          </p>
+                        )}
                       </div>
 
-                      <div className="space-y-1.5">
+                      <div className="space-y-1.5 pt-2">
                         <Label htmlFor="confirmPassword">Confirm new password</Label>
                         <Input
                           id="confirmPassword"
@@ -578,18 +596,20 @@ const Settings = () => {
                           onChange={handlePasswordChange}
                           aria-invalid={confirmMismatch || undefined}
                           aria-describedby="confirmPassword-message"
-                          className={cn('rounded-lg', confirmMismatch && 'border-destructive')}
                         />
-                        <p id="confirmPassword-message" className={cn('min-h-5 text-xs leading-5', confirmMismatch ? 'text-destructive' : 'text-muted-foreground')}>
-                          {confirmMismatch ? 'Passwords don’t match. Type the new password again.' : ''}
-                        </p>
+                        {confirmMismatch ? (
+                          <FieldError id="confirmPassword-message">Passwords don’t match. Type the new password again.</FieldError>
+                        ) : (
+                          <p id="confirmPassword-message" className="min-h-5" />
+                        )}
                       </div>
 
                       <div className="pt-3">
                         <Button
                           type="submit"
+                          loading={loading}
                           disabled={loading || !passwordFormData.newPassword || passwordFormData.newPassword !== passwordFormData.confirmPassword}
-                          className={cn(pressable, 'w-full sm:w-auto')}
+                          className="w-full sm:w-auto"
                         >
                           {loading ? 'Updating…' : 'Update password'}
                         </Button>
@@ -603,11 +623,11 @@ const Settings = () => {
                     id="two-factor"
                     title="Two-factor authentication"
                     description="Two-factor authentication will be available soon. We’ll notify you when it’s ready."
-                    badge={<Badge variant="secondary" className="rounded-full font-medium shadow-none">Coming soon</Badge>}
+                    badge={<Badge variant="outline" className="shrink-0">Coming soon</Badge>}
                   >
                     <div className="py-4">
-                      <Button type="button" variant="outline" onClick={() => toast({ title: 'Noted!', description: 'We’ll notify you when 2FA is available.' })} className={cn(pressable, 'w-full sm:w-auto')}>
-                        <Bell className="h-4 w-4" aria-hidden="true" />
+                      <Button type="button" variant="secondary" onClick={() => toast({ title: 'Noted!', description: 'We’ll notify you when 2FA is available.' })} className="w-full sm:w-auto">
+                        <Bell aria-hidden="true" />
                         Notify me
                       </Button>
                     </div>
@@ -616,7 +636,7 @@ const Settings = () => {
 
                 <SettingsRegion
                   footer={
-                    <Button type="button" variant="outline" onClick={logoutAllOtherDevices} className={cn(pressable, destructiveOutline, 'w-full sm:w-auto')}>
+                    <Button type="button" variant="destructive" onClick={logoutAllOtherDevices} className="w-full sm:w-auto">
                       Log out from all other devices
                     </Button>
                   }
@@ -631,10 +651,10 @@ const Settings = () => {
                             <p className="text-sm text-muted-foreground">
                               {navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Browser'}, {navigator.platform}
                             </p>
-                            <p className="mt-0.5 text-xs text-muted-foreground">Active now</p>
+                            <p className="mt-0.5 text-sm text-muted-foreground">Active now</p>
                           </div>
                         </div>
-                        <Badge variant="outline" className="shrink-0 rounded-full border-primary/30 font-medium text-primary shadow-none">
+                        <Badge variant="outline" className="shrink-0">
                           Current
                         </Badge>
                       </li>
@@ -645,10 +665,10 @@ const Settings = () => {
                           <div className="min-w-0">
                             <p className="text-sm font-medium text-foreground">{session.device_info || 'Unknown device'}</p>
                             <p className="break-words text-sm text-muted-foreground">
-                              IP: {session.ip_address || 'Unknown'}, Location: {session.location || 'Unknown'}
+                              IP: <span className="font-figure">{session.ip_address || 'Unknown'}</span>, Location: {session.location || 'Unknown'}
                             </p>
-                            <p className="mt-0.5 text-xs tabular-nums text-muted-foreground">
-                              Last active: {new Date(session.last_active).toLocaleString()}
+                            <p className="mt-0.5 text-sm text-muted-foreground">
+                              Last active: <span className="font-figure">{new Date(session.last_active).toLocaleString()}</span>
                             </p>
                           </div>
                         </li>
@@ -664,33 +684,35 @@ const Settings = () => {
 
               {/* Preferences Settings */}
               <TabsContent value="preferences" className="mt-0 space-y-6">
+                {/* Theme saves the moment it changes (ThemeContext), so this region has no save button. */}
                 <SettingsRegion>
-                  <SettingsGroup id="theme-settings" title="Theme settings" description="Customize the appearance of your dashboard.">
-                    <div role="group" aria-labelledby="theme-settings-title" className="grid grid-cols-2 gap-3 py-4 sm:max-w-md">
-                      {([
-                        { value: 'light', label: 'Light mode', Icon: Sun },
-                        { value: 'dark', label: 'Dark mode', Icon: Moon },
-                      ] as const).map(({ value, label, Icon }) => {
-                        const selected = theme === value;
-                        return (
-                          <button
-                            key={value}
-                            type="button"
-                            aria-pressed={selected}
-                            onClick={() => setTheme(value)}
-                            className={cn(
-                              'flex min-h-11 items-center justify-between gap-2 rounded-lg border px-4 py-3 text-left text-sm font-medium transition-[background-color,border-color,color,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0',
-                              selected ? 'border-primary bg-secondary text-foreground' : 'border-border text-muted-foreground hover:bg-secondary hover:text-foreground'
-                            )}
-                          >
-                            <span className="inline-flex items-center gap-2">
+                  <SettingsGroup id="theme-settings" title="Theme settings" description="Light is the default. Night is opt-in and applies straight away.">
+                    <div className="py-4">
+                      <div role="group" aria-labelledby="theme-settings-title" className="inline-flex w-full gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1 sm:w-auto">
+                        {([
+                          { value: 'light', label: 'Light', note: 'Default', Icon: Sun },
+                          { value: 'dark', label: 'Night', note: 'Opt-in', Icon: Moon },
+                        ] as const).map(({ value, label, note, Icon }) => {
+                          const selected = theme === value;
+                          return (
+                            <button
+                              key={value}
+                              type="button"
+                              aria-pressed={selected}
+                              onClick={() => setTheme(value)}
+                              className={cn(
+                                'inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-control px-5 text-sm transition-[background-color,color,transform] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 sm:flex-none',
+                                selected ? 'bg-signal-soft font-medium text-signal-on-soft' : 'text-muted-foreground hover:bg-card hover:text-foreground'
+                              )}
+                            >
                               <Icon className="h-4 w-4" aria-hidden="true" />
                               {label}
-                            </span>
-                            {selected && <Check className="h-4 w-4 text-primary" aria-hidden="true" />}
-                          </button>
-                        );
-                      })}
+                              <span className={cn('text-xs', selected ? 'text-signal-on-soft' : 'text-muted-foreground')}>{note}</span>
+                              {selected && <Check className="h-4 w-4" aria-hidden="true" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
                   </SettingsGroup>
                 </SettingsRegion>
@@ -698,7 +720,7 @@ const Settings = () => {
                 {/* Dashboard and privacy both write user_preferences: one region, one save */}
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={savePreferences} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                    <Button type="button" onClick={savePreferences} loading={loading} className="w-full sm:w-auto">
                       {loading ? 'Saving…' : 'Save preferences'}
                     </Button>
                   }
@@ -771,13 +793,13 @@ const Settings = () => {
               <TabsContent value="notifications" className="mt-0 space-y-6">
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={saveNotificationPreferences} disabled={loading} className={cn(pressable, 'w-full sm:w-auto')}>
+                    <Button type="button" onClick={saveNotificationPreferences} loading={loading} className="w-full sm:w-auto">
                       {loading ? 'Saving…' : 'Save notification settings'}
                     </Button>
                   }
                 >
                   <SettingsGroup id="notification-preferences" title="Notification preferences" description="Manage how and when you receive notifications.">
-                    <h3 className="pt-4 text-sm font-semibold text-foreground">Investment notifications</h3>
+                    <RowHeading>Investment notifications</RowHeading>
                     <SettingRow htmlFor="market-updates" label="Market updates and news" inline>
                       <Switch
                         id="market-updates"
@@ -795,7 +817,7 @@ const Settings = () => {
                       />
                     </SettingRow>
 
-                    <h3 className="pt-4 text-sm font-semibold text-foreground">Debt notifications</h3>
+                    <RowHeading>Debt notifications</RowHeading>
                     <SettingRow htmlFor="debt-reminders" label="Payment reminders" inline>
                       <Switch
                         id="debt-reminders"
@@ -805,7 +827,7 @@ const Settings = () => {
                       />
                     </SettingRow>
 
-                    <h3 className="pt-4 text-sm font-semibold text-foreground">General notifications</h3>
+                    <RowHeading>General notifications</RowHeading>
                     <SettingRow htmlFor="newsletters" label="Educational newsletters" inline>
                       <Switch
                         id="newsletters"
@@ -823,7 +845,7 @@ const Settings = () => {
                         value={notifications.email_frequency || 'important'}
                         onValueChange={(value) => setNotifications({...notifications, email_frequency: value})}
                       >
-                        <SelectTrigger id="email-frequency" className="rounded-lg text-base md:text-sm sm:w-56">
+                        <SelectTrigger id="email-frequency">
                           <SelectValue placeholder="Select email frequency" />
                         </SelectTrigger>
                         <SelectContent>
@@ -840,7 +862,7 @@ const Settings = () => {
                         value={notifications.push_frequency || 'all'}
                         onValueChange={(value) => setNotifications({...notifications, push_frequency: value})}
                       >
-                        <SelectTrigger id="push-frequency" className="rounded-lg text-base md:text-sm sm:w-56">
+                        <SelectTrigger id="push-frequency">
                           <SelectValue placeholder="Select push notification frequency" />
                         </SelectTrigger>
                         <SelectContent>

@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -34,8 +35,11 @@ const fieldMessages: Record<string, string> = {
   editMinimum: 'Enter ₹0 or more.',
 };
 
-const pressable = 'transition-[color,background-color,border-color,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]';
-const fieldClass = 'h-10 tabular-nums focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-[0.55] aria-[invalid=true]:border-destructive';
+/* Figures in a field are set in Plex Mono, like every other figure. */
+const fieldClass = 'font-figure';
+const segKey = 'h-11 min-w-11 whitespace-nowrap rounded-control px-4 text-sm transition-[background-color,color,transform] duration-short ease-dose active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
+const segOn = 'bg-signal-soft font-medium text-signal-on-soft';
+const segOff = 'text-muted-foreground hover:bg-background hover:text-foreground';
 const ease = [0.16, 1, 0.3, 1] as const;
 
 const DebtAdvisor = () => {
@@ -164,21 +168,24 @@ const DebtAdvisor = () => {
     ? { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.15 } }
     : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.22, ease } };
 
+  /* The reserved line under each field keeps its aria-describedby target; after a failed submit it carries FieldError. */
   const fieldError = (id: string) => (
-    <p id={`${id}-message`} className="min-h-5 text-xs leading-5 text-destructive">{fieldErrors[id] ?? ''}</p>
+    fieldErrors[id]
+      ? <FieldError id={`${id}-message`}>{fieldErrors[id]}</FieldError>
+      : <p id={`${id}-message`} className="min-h-5" />
   );
 
   return (
     <div className="min-h-dvh bg-background pb-20 md:pb-0">
       <Header />
       <PageTransition>
-        <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-7 sm:px-6 sm:py-9 lg:px-16">
-          <div className="mb-7 flex flex-col gap-3 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
+          <div className="mb-8 flex flex-col gap-4 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">Debt payoff planner</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Compare payoff order, understand the interest cost, and see how your balance changes month by month.</p>
+              <h1 className="text-3xl text-foreground sm:text-4xl">Debt payoff planner</h1>
+              <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">Compare payoff order, understand the interest cost, and see how your balance changes month by month.</p>
             </div>
-            <p className="max-w-xs text-xs leading-5 text-muted-foreground">Estimates use the rates and minimums you enter. Your lender’s terms may differ.</p>
+            <p className="max-w-xs text-sm leading-6 text-muted-foreground">Estimates use the rates and minimums you enter. Your lender’s terms may differ.</p>
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -188,39 +195,60 @@ const DebtAdvisor = () => {
                 <LedgerSkeleton />
               </motion.div>
             ) : error ? (
-              <motion.div key="error" {...arrive} className="max-w-xl border-l-2 border-destructive py-2 pl-5">
-                <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground"><AlertCircle className="h-5 w-5 text-destructive" aria-hidden="true" />Your debts couldn’t be loaded</h2>
-                <p className="mt-2 text-sm text-muted-foreground">Check the connection and retry. Your saved data has not been changed.</p>
-                <Button type="button" className={`mt-5 ${pressable}`} variant="outline" onClick={() => queryClient.invalidateQueries({ queryKey: ['debts'] })}><RefreshCw className="mr-2 h-4 w-4" aria-hidden="true" />Retry</Button>
+              <motion.div key="error" {...arrive} className="max-w-xl rounded-card border border-border bg-card px-6 py-6">
+                <h2 className="flex items-center gap-2 text-xl text-foreground"><AlertCircle className="h-5 w-5 shrink-0 text-error" aria-hidden="true" /><span><span className="text-error">Error:</span> your debts couldn’t be loaded</span></h2>
+                <p className="mt-3 text-sm text-muted-foreground">Check the connection and retry. Your saved data has not been changed.</p>
+                <Button type="button" className="mt-5" variant="secondary" onClick={() => queryClient.invalidateQueries({ queryKey: ['debts'] })}><RefreshCw className="h-4 w-4" aria-hidden="true" />Retry</Button>
               </motion.div>
             ) : (
-              <motion.div key="content" {...arrive} className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
+              <motion.div key="content" {...arrive} className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-14">
                 <div className="min-w-0">
                   <AnimatePresence mode="wait" initial={false}>
                     {debts.length === 0 ? (
-                      <motion.section key="empty" {...arrive} aria-labelledby="empty-title" className="rounded-xl bg-secondary px-6 py-10 sm:px-8">
-                        <h2 id="empty-title" className="text-lg font-semibold text-foreground">Start with one balance</h2>
-                        <p className="mt-2 max-w-md text-sm leading-6 text-muted-foreground">Add your debt details to compare payoff methods and see a month-by-month estimate.</p>
-                        <Button asChild className={`mt-5 ${pressable}`}><a href="#add-debt" onClick={() => window.setTimeout(() => document.getElementById('debtName')?.focus(), 0)}>Add a balance</a></Button>
+                      <motion.section key="empty" {...arrive} aria-labelledby="empty-title" className="dose-plastic dose-plastic--debt px-6 py-10 sm:px-10 sm:py-12">
+                        <h2 id="empty-title" className="text-2xl text-foreground">Start with one balance</h2>
+                        <p className="mt-3 max-w-md text-base leading-7 text-foreground/80">Add your debt details to compare payoff methods and see a month-by-month estimate.</p>
+                        <Button asChild className="mt-6"><a href="#add-debt" onClick={() => window.setTimeout(() => document.getElementById('debtName')?.focus(), 0)}>Add a balance</a></Button>
                       </motion.section>
                     ) : (
-                      <motion.div key="plan" {...arrive} className="space-y-8">
+                      <motion.div key="plan" {...arrive} className="space-y-10">
                         <section aria-labelledby="plan-title">
-                          {results.paidOff ? (
-                            <>
-                              <h2 id="plan-title" className="font-display text-xl font-semibold tracking-[-0.035em] text-foreground tabular-nums sm:text-2xl">Debt-free in {formatDuration(results.totalMonths)} with {strategyName}</h2>
-                              {firstDebt && (
-                                <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                                  Next step: {extraPayment > 0 ? <>put the extra <span className="tabular-nums text-foreground">{formatRupees(extraPayment)}</span> toward </> : <>pay every minimum, and send anything left over to </>}<span className="font-medium text-foreground">{firstDebt.name}</span> first. <a href="#extraPayment" className="rounded-sm font-medium text-primary underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Try a different extra amount</a>
-                                </p>
+                          {/* The plan on its debt tray: headline left, the pharmacy label naming the next step right */}
+                          <div className="dose-plastic dose-plastic--debt grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_17rem] md:items-center">
+                            <div className="min-w-0">
+                              {results.paidOff ? (
+                                <>
+                                  <h2 id="plan-title" className="text-2xl text-foreground sm:text-3xl">Debt-free in {formatDuration(results.totalMonths)} with {strategyName}</h2>
+                                  {firstDebt && (
+                                    <p className="mt-3 max-w-2xl text-base leading-7 text-foreground/80">
+                                      Next step: {extraPayment > 0 ? <>put the extra <span className="font-figure text-foreground">{formatRupees(extraPayment)}</span> toward </> : <>pay every minimum, and send anything left over to </>}<span className="font-medium text-foreground">{firstDebt.name}</span> first. <a href="#extraPayment" className="rounded-sm font-medium text-foreground underline decoration-foreground/40 underline-offset-4 transition-[text-decoration-color] duration-micro hover:decoration-signal hover:decoration-2">Try a different extra amount</a>
+                                    </p>
+                                  )}
+                                </>
+                              ) : (
+                                <>
+                                  <h2 id="plan-title" className="text-2xl text-foreground sm:text-3xl">{strategyName} plan</h2>
+                                  <p role="status" className="mt-3 flex max-w-2xl items-start gap-2 rounded-control bg-card px-4 py-3 text-sm leading-6 text-foreground">
+                                    <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                                    <span>At these payment amounts, at least one balance is not shrinking. Increase its minimum or the extra monthly amount to see a payoff date.</span>
+                                  </p>
+                                </>
                               )}
-                            </>
-                          ) : (
-                            <>
-                              <h2 id="plan-title" className="font-display text-xl font-semibold tracking-[-0.035em] text-foreground sm:text-2xl">{strategyName} plan</h2>
-                              <p role="status" className="mt-3 max-w-2xl border-l-2 border-destructive pl-4 text-sm leading-6 text-foreground">At these payment amounts, at least one balance is not shrinking. Increase its minimum or the extra monthly amount to see a payoff date.</p>
-                            </>
-                          )}
+                            </div>
+
+                            {firstDebt && (
+                              <div className="dose-label border border-border px-4 pt-3 shadow-none">
+                                <div className="flex justify-between gap-3 border-b border-border pb-2 text-sm text-muted-foreground"><span>Debt plan</span><span>{strategyName}</span></div>
+                                <p className="mt-3 text-sm text-muted-foreground">Pay first</p>
+                                <p className="mt-1 truncate text-xl font-medium text-foreground">{firstDebt.name}</p>
+                                <p className="mt-1 pb-3 font-body text-sm leading-5 text-muted-foreground">{strategy === 'avalanche' ? 'Highest interest first. Usually lowers total interest.' : 'Smallest balance first. Clears accounts sooner.'}</p>
+                                <div className="dose-label__stub -mx-4 flex items-baseline justify-between gap-3 px-4 py-3 text-sm">
+                                  <span className="text-muted-foreground">{results.paidOff ? 'Debt-free in' : 'Payoff'}</span>
+                                  <span className="font-medium text-foreground">{results.paidOff ? formatDuration(results.totalMonths) : 'No payoff date yet'}</span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
 
                           <dl className="mt-6 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
                             <Summary value={formatRupees(results.totalDebt)} label="Total balance" />
@@ -231,45 +259,45 @@ const DebtAdvisor = () => {
 
                         <section aria-labelledby="ledger-title">
                           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
-                            <h2 id="ledger-title" className="text-lg font-semibold text-foreground">Your debts</h2>
+                            <h2 id="ledger-title" className="text-xl text-foreground">Your debts</h2>
                             <p className="text-sm text-muted-foreground">Priority follows the selected strategy. Edit details to update the chart.</p>
                           </div>
-                          <table className="mt-3 w-full text-sm">
+                          <table className="mt-4 w-full text-sm">
                             <caption className="sr-only">Debts in {strategyName} payoff order</caption>
-                            <thead className="hidden border-b border-border text-left text-xs text-muted-foreground sm:table-header-group">
+                            <thead className="hidden border-b border-border text-left text-sm text-muted-foreground sm:table-header-group">
                               <tr>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 font-medium">Order</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 font-medium">Debt</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">APR</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">Minimum</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">Balance</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">Cleared</th>
-                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-medium">Interest</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 font-normal">Order</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 font-normal">Debt</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-normal">APR</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-normal">Minimum</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-normal">Balance</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-normal">Cleared</th>
+                                <th scope="col" className="whitespace-nowrap py-2 pr-3 text-right font-normal">Interest</th>
                                 <th scope="col" className="py-2"><span className="sr-only">Actions</span></th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-border">
+                            <tbody className="divide-y divide-border border-b border-border">
                               {results.debts.map((debt, index) => {
                                 const savedDebt = debts.find((item) => item.id === debt.id);
                                 if (!savedDebt) return null;
                                 return (
-                                  <tr key={debt.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-4 tabular-nums sm:table-row sm:py-0">
-                                    <td className="text-muted-foreground sm:py-3 sm:pr-3">{index + 1}</td>
-                                    <th scope="row" className="min-w-0 truncate text-left font-semibold text-foreground sm:max-w-[16rem] sm:py-3 sm:pr-3">{debt.name}</th>
+                                  <tr key={debt.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-4 sm:table-row sm:py-0">
+                                    <td className="font-figure text-muted-foreground sm:py-3 sm:pr-3">{index + 1}</td>
+                                    <th scope="row" className="min-w-0 truncate text-left font-medium text-foreground sm:max-w-[16rem] sm:py-3 sm:pr-3">{debt.name}</th>
                                     <td className="text-right sm:hidden">
-                                      <span className="font-semibold text-foreground">{formatRupees(debt.balance)}</span>
+                                      <span className="font-figure font-medium text-foreground">{formatRupees(debt.balance)}</span>
                                     </td>
-                                    <td className="col-start-2 col-end-4 text-xs text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-sm sm:text-foreground"><span className="sm:hidden">APR </span>{debt.interestRate}%</td>
-                                    <td className="col-start-2 col-end-4 text-xs text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-sm sm:text-foreground">{debt.minimumPayment ? <><span className="sm:hidden">Minimum </span>{formatRupees(debt.minimumPayment)}<span className="text-muted-foreground">/mo</span></> : 'No minimum entered'}</td>
-                                    <td className="hidden text-right font-semibold text-foreground sm:table-cell sm:py-3 sm:pr-3">{formatRupees(debt.balance)}</td>
-                                    <td className="col-start-2 col-end-4 text-xs text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-sm sm:text-foreground">{debt.payoffMonth ? <><span className="sm:hidden">Cleared in </span>month {debt.payoffMonth}</> : 'No payoff date yet'}</td>
-                                    <td className="col-start-2 col-end-4 text-xs text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-sm sm:text-foreground">{formatRupees(debt.interestAccrued)}<span className="sm:hidden"> interest</span></td>
-                                    <td className="col-start-2 col-end-4 pt-2 sm:table-cell sm:py-3 sm:pt-3 sm:text-right">
+                                    <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground"><span className="sm:hidden">APR </span><span className="font-figure">{debt.interestRate}%</span></td>
+                                    <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground">{debt.minimumPayment ? <><span className="sm:hidden">Minimum </span><span className="font-figure">{formatRupees(debt.minimumPayment)}</span><span className="text-muted-foreground">/mo</span></> : 'No minimum entered'}</td>
+                                    <td className="hidden text-right font-figure font-medium text-foreground sm:table-cell sm:py-3 sm:pr-3">{formatRupees(debt.balance)}</td>
+                                    <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground">{debt.payoffMonth ? <><span className="sm:hidden">Cleared in </span>month <span className="font-figure">{debt.payoffMonth}</span></> : 'No payoff date yet'}</td>
+                                    <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground"><span className="font-figure">{formatRupees(debt.interestAccrued)}</span><span className="sm:hidden"> interest</span></td>
+                                    <td className="col-start-2 col-end-4 pt-2 sm:table-cell sm:py-2 sm:pt-2 sm:text-right">
                                       <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" className={pressable} aria-label={`Options for ${debt.name}`}>Options</Button></DropdownMenuTrigger>
+                                        <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Options for ${debt.name}`}>Options</Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem onClick={() => openEdit(savedDebt)}>Edit debt</DropdownMenuItem>
-                                          <DropdownMenuItem className="text-destructive" onClick={() => void removeDebt(debt.id)}>Remove debt</DropdownMenuItem>
+                                          <DropdownMenuItem className="text-error focus:text-error" onClick={() => void removeDebt(debt.id)}>Remove debt</DropdownMenuItem>
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                     </td>
@@ -280,30 +308,30 @@ const DebtAdvisor = () => {
                           </table>
                         </section>
 
-                        <section aria-labelledby="chart-title" className="border-t border-border pt-6">
-                          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                        <section aria-labelledby="chart-title" className="border-t border-border pt-8">
+                          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                             <div>
-                              <h2 id="chart-title" className="text-lg font-semibold text-foreground">Balance over time</h2>
-                              <p className="mt-1 text-sm text-muted-foreground">{strategyName} estimate in monthly steps</p>
+                              <h2 id="chart-title" className="text-xl text-foreground">Balance over time</h2>
+                              <p className="mt-2 text-sm text-muted-foreground">{strategyName} estimate in monthly steps</p>
                             </div>
-                            <div className="flex flex-wrap gap-4 text-xs text-muted-foreground">
-                              <span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-primary" aria-hidden="true" />Remaining balance</span>
-                              <span className="flex items-center gap-2"><span className="h-0.5 w-4 bg-muted-foreground" aria-hidden="true" />Total paid</span>
+                            <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
+                              <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-foreground" aria-hidden="true" />Remaining balance</span>
+                              <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" aria-hidden="true" />Total paid</span>
                             </div>
                           </div>
-                          <div className="mt-5 h-64 w-full sm:h-80" role="group" aria-label={`Debt payoff projection over ${results.totalMonths} months`}>
+                          <div className="mt-6 h-64 w-full sm:h-80" role="group" aria-label={`Debt payoff projection over ${results.totalMonths} months`}>
                             <ResponsiveContainer width="100%" height="100%">
                               <AreaChart data={results.schedule} accessibilityLayer margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
                                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                                 <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                                 <YAxis width={68} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
-                                <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 8, color: 'hsl(var(--popover-foreground))', fontVariantNumeric: 'tabular-nums' }} />
-                                <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--primary))" fill="hsl(var(--primary))" fillOpacity={0.08} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
-                                <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
+                                <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius-card)', color: 'hsl(var(--popover-foreground))', fontFamily: 'var(--font-figure)', fontVariantNumeric: 'tabular-nums' }} />
+                                <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--foreground))" fill="hsl(var(--debt))" fillOpacity={0.7} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
+                                <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
                               </AreaChart>
                             </ResponsiveContainer>
                           </div>
-                          <p className="mt-2 text-xs leading-5 text-muted-foreground">Estimates compound interest monthly and assume each minimum payment remains unchanged. This is a planning tool, not lender advice.</p>
+                          <p className="mt-3 text-sm leading-6 text-muted-foreground">Estimates compound interest monthly and assume each minimum payment remains unchanged. This is a planning tool, not lender advice.</p>
                         </section>
                       </motion.div>
                     )}
@@ -312,31 +340,31 @@ const DebtAdvisor = () => {
 
                 <aside className="space-y-8">
                   <section aria-labelledby="order-title">
-                    <h2 id="order-title" className="text-lg font-semibold text-foreground">Choose a payoff order</h2>
-                    <div role="group" aria-labelledby="order-title" className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
-                      <button type="button" aria-pressed={strategy === 'avalanche'} aria-describedby="strategy-help" onClick={() => setStrategy('avalanche')} className={`h-10 whitespace-nowrap rounded-lg text-sm font-semibold ${pressable} ${strategy === 'avalanche' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>Avalanche</button>
-                      <button type="button" aria-pressed={strategy === 'snowball'} aria-describedby="strategy-help" onClick={() => setStrategy('snowball')} className={`h-10 whitespace-nowrap rounded-lg text-sm font-semibold ${pressable} ${strategy === 'snowball' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}>Snowball</button>
+                    <h2 id="order-title" className="text-xl text-foreground">Choose a payoff order</h2>
+                    <div role="group" aria-labelledby="order-title" className="mt-4 grid grid-cols-2 gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1">
+                      <button type="button" aria-pressed={strategy === 'avalanche'} aria-describedby="strategy-help" onClick={() => setStrategy('avalanche')} className={`${segKey} ${strategy === 'avalanche' ? segOn : segOff}`}>Avalanche</button>
+                      <button type="button" aria-pressed={strategy === 'snowball'} aria-describedby="strategy-help" onClick={() => setStrategy('snowball')} className={`${segKey} ${strategy === 'snowball' ? segOn : segOff}`}>Snowball</button>
                     </div>
                     <p id="strategy-help" className="mt-2 min-h-10 text-sm leading-5 text-muted-foreground">{strategy === 'avalanche' ? 'Highest interest first. Usually lowers total interest.' : 'Smallest balance first. Clears accounts sooner.'}</p>
                     <div className="mt-4 space-y-2">
                       <Label htmlFor="extraPayment">Extra amount each month (₹)</Label>
-                      <Input id="extraPayment" type="number" inputMode="decimal" min="0" step="100" className={fieldClass} aria-describedby="extraPayment-help" value={extraPayment} onChange={(event) => setExtraPayment(Math.max(0, Number(event.target.value) || 0))} />
-                      <p id="extraPayment-help" className="text-xs leading-5 text-muted-foreground">Added to your minimum payments and rolled forward as balances clear.</p>
+                      <Input id="extraPayment" type="number" inputMode="decimal" min="0" step="100" className={`scroll-mt-24 ${fieldClass}`} aria-describedby="extraPayment-help" value={extraPayment} onChange={(event) => setExtraPayment(Math.max(0, Number(event.target.value) || 0))} />
+                      <p id="extraPayment-help" className="text-sm leading-5 text-muted-foreground">Added to your minimum payments and rolled forward as balances clear.</p>
                     </div>
                   </section>
 
-                  <section id="add-debt" aria-labelledby="add-title" className="scroll-mt-24 rounded-xl border border-border p-5">
-                    <h2 id="add-title" className="text-lg font-semibold text-foreground">Add a balance</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">Saved privately to your account</p>
-                    <motion.form animate={addFormShake} className="mt-4 space-y-1" onSubmit={addDebt}>
-                      <div className="space-y-2"><Label htmlFor="debtName">Debt name</Label><Input id="debtName" maxLength={100} required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.debtName)} aria-describedby="debtName-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.name} onChange={(event) => { clearError('debtName'); setNewDebt({ ...newDebt, name: event.target.value }); }} placeholder="Credit card" />{fieldError('debtName')}</div>
-                      <div className="space-y-2 pb-6"><Label htmlFor="debtType">Type</Label><Select disabled={createDebt.isPending} value={newDebt.type} onValueChange={(type) => setNewDebt({ ...newDebt, type })}><SelectTrigger id="debtType" className="h-10 focus-visible:ring-2 focus-visible:ring-ring"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="credit_card">Credit card</SelectItem><SelectItem value="student_loan">Student loan</SelectItem><SelectItem value="personal_loan">Personal loan</SelectItem><SelectItem value="auto_loan">Auto loan</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
+                  <section id="add-debt" aria-labelledby="add-title" className="scroll-mt-24 rounded-card border border-border bg-card p-5 sm:p-6">
+                    <h2 id="add-title" className="text-xl text-foreground">Add a balance</h2>
+                    <p className="mt-2 text-sm text-muted-foreground">Saved privately to your account</p>
+                    <motion.form animate={addFormShake} className="mt-5 space-y-1" onSubmit={addDebt}>
+                      <div className="space-y-2"><Label htmlFor="debtName">Debt name</Label><Input id="debtName" maxLength={100} required disabled={createDebt.isPending} aria-invalid={Boolean(fieldErrors.debtName)} aria-describedby="debtName-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.name} onChange={(event) => { clearError('debtName'); setNewDebt({ ...newDebt, name: event.target.value }); }} placeholder="Credit card" />{fieldError('debtName')}</div>
+                      <div className="space-y-2 pb-6"><Label htmlFor="debtType">Type</Label><Select disabled={createDebt.isPending} value={newDebt.type} onValueChange={(type) => setNewDebt({ ...newDebt, type })}><SelectTrigger id="debtType"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="credit_card">Credit card</SelectItem><SelectItem value="student_loan">Student loan</SelectItem><SelectItem value="personal_loan">Personal loan</SelectItem><SelectItem value="auto_loan">Auto loan</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-2"><Label htmlFor="balance">Balance (₹)</Label><Input id="balance" type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.balance)} aria-describedby="balance-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.balance} onChange={(event) => { clearError('balance'); setNewDebt({ ...newDebt, balance: event.target.value }); }} />{fieldError('balance')}</div>
                         <div className="space-y-2"><Label htmlFor="interestRate">APR (%)</Label><Input id="interestRate" type="number" inputMode="decimal" min="0" max="100" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.interestRate)} aria-describedby="interestRate-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.interestRate} onChange={(event) => { clearError('interestRate'); setNewDebt({ ...newDebt, interestRate: event.target.value }); }} />{fieldError('interestRate')}</div>
                       </div>
                       <div className="space-y-2"><Label htmlFor="minimumPayment">Minimum monthly payment (₹)</Label><Input id="minimumPayment" type="number" inputMode="decimal" min="0" step="0.01" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.minimumPayment)} aria-describedby="minimumPayment-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.minimumPayment} onChange={(event) => { clearError('minimumPayment'); setNewDebt({ ...newDebt, minimumPayment: event.target.value }); }} />{fieldError('minimumPayment')}</div>
-                      <Button className="w-full transition-[color,background-color,border-color,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]" type="submit" disabled={createDebt.isPending}>{createDebt.isPending ? 'Saving…' : 'Save debt'}</Button>
+                      <Button className="w-full" type="submit" disabled={createDebt.isPending} aria-busy={createDebt.isPending || undefined}>{createDebt.isPending ? 'Saving…' : 'Save debt'}</Button>
                     </motion.form>
                   </section>
                 </aside>
@@ -350,13 +378,13 @@ const DebtAdvisor = () => {
         <DialogContent>
           <DialogHeader><DialogTitle>Edit debt details</DialogTitle><DialogDescription>Update the saved balance and payment amounts.</DialogDescription></DialogHeader>
           {editingDebt && <motion.form animate={editFormShake} className="space-y-1" onSubmit={saveDebt}>
-            <div className="space-y-2"><Label htmlFor="editName">Debt name</Label><Input id="editName" required maxLength={100} disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editName)} aria-describedby="editName-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.name} onChange={(event) => { clearError('editName'); setEditingDebt({ ...editingDebt, name: event.target.value }); }} />{fieldError('editName')}</div>
+            <div className="space-y-2"><Label htmlFor="editName">Debt name</Label><Input id="editName" required maxLength={100} disabled={updateDebt.isPending} aria-invalid={Boolean(fieldErrors.editName)} aria-describedby="editName-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.name} onChange={(event) => { clearError('editName'); setEditingDebt({ ...editingDebt, name: event.target.value }); }} />{fieldError('editName')}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2"><Label htmlFor="editBalance">Balance (₹)</Label><Input id="editBalance" type="number" min="0" step="0.01" required disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editBalance)} aria-describedby="editBalance-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.balance} onChange={(event) => { clearError('editBalance'); setEditingDebt({ ...editingDebt, balance: Number(event.target.value) }); }} />{fieldError('editBalance')}</div>
               <div className="space-y-2"><Label htmlFor="editRate">APR (%)</Label><Input id="editRate" type="number" min="0" max="100" step="0.01" required disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editRate)} aria-describedby="editRate-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.interest_rate} onChange={(event) => { clearError('editRate'); setEditingDebt({ ...editingDebt, interest_rate: Number(event.target.value) }); }} />{fieldError('editRate')}</div>
             </div>
             <div className="space-y-2"><Label htmlFor="editMinimum">Minimum monthly payment (₹)</Label><Input id="editMinimum" type="number" min="0" step="0.01" disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editMinimum)} aria-describedby="editMinimum-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.minimum_payment ?? 0} onChange={(event) => { clearError('editMinimum'); setEditingDebt({ ...editingDebt, minimum_payment: Number(event.target.value) }); }} />{fieldError('editMinimum')}</div>
-            <Button className={`w-full ${pressable}`} type="submit" disabled={updateDebt.isPending}>{updateDebt.isPending ? 'Saving…' : 'Save changes'}</Button>
+            <Button className="w-full" type="submit" disabled={updateDebt.isPending} aria-busy={updateDebt.isPending || undefined}>{updateDebt.isPending ? 'Saving…' : 'Save changes'}</Button>
           </motion.form>}
         </DialogContent>
       </Dialog>
@@ -367,30 +395,34 @@ const DebtAdvisor = () => {
 
 function Summary({ value, label }: { value: string; label: string }) {
   return (
-    <div className="py-4 sm:px-5 sm:first:pl-0">
+    <div className="min-w-0 py-4 sm:px-5 sm:first:pl-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 truncate font-display text-xl font-semibold tabular-nums text-foreground">{value}</dd>
+      <dd className="mt-1 truncate font-figure text-xl font-medium text-foreground">{value}</dd>
     </div>
   );
 }
 
+/* Skeleton in the shape of the plan tray, the stat row and the ledger: still bars, cross-fading to content. */
 function LedgerSkeleton() {
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12" aria-hidden="true">
+    <div className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-14" aria-hidden="true">
       <div className="space-y-6">
-        <div className="h-7 w-64 rounded-md bg-muted" />
+        <div className="grid gap-6 rounded-card bg-secondary p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="space-y-3"><div className="h-8 w-72 max-w-full rounded-control bg-muted" /><div className="h-4 w-full rounded-control bg-muted" /></div>
+          <div className="h-36 rounded-control bg-muted" />
+        </div>
         <div className="grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {[0, 1, 2].map((item) => (
-            <div key={item} className="space-y-2 py-4 sm:px-5 sm:first:pl-0"><div className="h-4 w-24 rounded bg-muted" /><div className="h-6 w-32 rounded bg-muted" /></div>
+            <div key={item} className="space-y-2 py-4 sm:px-5 sm:first:pl-0"><div className="h-4 w-24 rounded-control bg-muted" /><div className="h-6 w-32 rounded-control bg-muted" /></div>
           ))}
         </div>
         <div className="divide-y divide-border">
           {[0, 1, 2].map((row) => (
-            <div key={row} className="flex items-center gap-4 py-4"><div className="h-4 w-6 rounded bg-muted" /><div className="h-4 flex-1 rounded bg-muted" /><div className="h-4 w-20 rounded bg-muted" /><div className="h-8 w-20 rounded-md bg-muted" /></div>
+            <div key={row} className="flex items-center gap-4 py-4"><div className="h-4 w-6 rounded-control bg-muted" /><div className="h-4 flex-1 rounded-control bg-muted" /><div className="h-4 w-20 rounded-control bg-muted" /><div className="h-10 w-20 rounded-control bg-muted" /></div>
           ))}
         </div>
       </div>
-      <div className="h-80 rounded-xl bg-secondary" />
+      <div className="h-80 rounded-card bg-secondary" />
     </div>
   );
 }

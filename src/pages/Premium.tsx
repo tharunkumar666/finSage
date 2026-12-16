@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { Button } from '@/components/ui/button';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
 
@@ -14,7 +15,9 @@ const Premium = () => (
           <h1 id="premium-heading">Subscriptions aren’t available yet.</h1>
           <p className="pg-hero__lead">Premium plans and payments are still in development. No subscription is required to explore the tools currently available in FinSage.</p>
           <div className="pg-hero__actions">
-            <Link to="/features" className="lp-btn pg-btn--seal">See available tools<ArrowRight className="h-4 w-4" aria-hidden="true" /></Link>
+            <Button asChild size="lg">
+              <Link to="/features">See available tools<ArrowRight aria-hidden="true" /></Link>
+            </Button>
             <Link to="/help" className="lp-link">Read help</Link>
           </div>
         </div>

@@ -17,7 +17,7 @@ const ThemeToggle = ({ className = '' }: { className?: string }) => {
       size="icon"
       onClick={toggleTheme}
       className={`grid place-items-center p-0 text-muted-foreground hover:text-foreground ${className}`}
-      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+      aria-label={`Switch to ${theme === 'light' ? 'night' : 'light'} mode`}
     >
       <AnimatePresence initial={false}>
         <motion.span

@@ -32,7 +32,7 @@ const Help = () => (
   <div className="pg min-h-dvh">
     <Header />
     <main id="main-content">
-      <section className="pg-hero pg-hero--quiet pg-hero--fill pg-hero--centre" aria-labelledby="help-heading">
+      <section className="pg-hero pg-hero--quiet" aria-labelledby="help-heading">
         <div className="lp-container lp-rows-wrap">
           <div className="pg-sticky">
             <h1 id="help-heading">Help with FinSage</h1>

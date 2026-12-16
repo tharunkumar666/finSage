@@ -230,35 +230,40 @@ const RiskQuiz = () => {
             transition={{ duration: prefersReducedMotion ? 0.15 : 0.42, ease: EASE_OUT }}
           >
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Check className="h-4 w-4 text-primary" aria-hidden="true" />
+              <Check className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Question {questions.length} of {questions.length} answered
             </p>
-            <h1 id="risk-result-title" className="mt-3 font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">
+            <h1 id="risk-result-title" className="mt-3 font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
               Assessment complete
             </h1>
 
-            <dl className="mt-8 border-y border-border py-6">
-              <dt className="text-sm text-muted-foreground">Your risk profile</dt>
-              <dd className="mt-1 font-display text-4xl font-semibold tracking-[-0.035em] text-foreground">{riskLevel}</dd>
-              <dd className="mt-2 text-sm text-muted-foreground tabular-nums">Score: {riskScore}/40</dd>
-            </dl>
+            {/* The result as a pharmacy label on a plastic tray: the one moment this flow ends on. */}
+            <div className="dose-plastic mt-8 p-3 sm:p-4">
+              <dl className="dose-label border border-border shadow-none">
+                <dt className="border-b border-border px-5 py-3 font-body text-sm text-muted-foreground">Your risk profile</dt>
+                <dd className="px-5 pb-6 pt-5 font-display text-4xl tracking-[-0.03em] text-foreground sm:text-5xl">
+                  {riskLevel}
+                </dd>
+                <dd className="dose-label__stub px-5 py-3 text-sm text-foreground">Score: {riskScore}/40</dd>
+              </dl>
+            </div>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               {hasInvestments ? (
-                <Button onClick={handleContinue} className="h-11 rounded-lg px-5 active:translate-y-px">
+                <Button onClick={handleContinue} size="lg">
                   Improve investment
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight aria-hidden="true" />
                 </Button>
               ) : (
-                <Button onClick={handleContinue} className="h-11 rounded-lg px-5 active:translate-y-px">
+                <Button onClick={handleContinue} size="lg">
                   Start investment journey
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight aria-hidden="true" />
                 </Button>
               )}
               <Button
-                variant="outline"
+                variant="secondary"
+                size="lg"
                 onClick={hasInvestments ? handleGoToDashboard : handleStartOver}
-                className="h-11 rounded-lg px-5 hover:bg-secondary hover:text-foreground active:translate-y-px"
               >
                 {hasInvestments ? 'Go to dashboard' : 'Retake assessment'}
               </Button>
@@ -281,12 +286,12 @@ const RiskQuiz = () => {
 
       <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
         <div className="mx-auto max-w-xl">
-          <h1 className="font-display text-2xl font-semibold tracking-[-0.035em] text-foreground sm:text-3xl">Risk assessment</h1>
-          <p className="mt-2 text-base text-muted-foreground">Help us understand your investment preferences</p>
+          <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">Risk assessment</h1>
+          <p className="mt-3 text-base text-muted-foreground">Help us understand your investment preferences</p>
 
-          <div className="mt-8">
-            <p ref={stepLabelRef} tabIndex={-1} className="rounded text-sm font-medium text-foreground tabular-nums focus:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-              Question {currentQuestion + 1} of {questions.length}
+          <div className="mt-10">
+            <p ref={stepLabelRef} tabIndex={-1} className="w-fit rounded-control text-sm font-medium text-foreground focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+              Question <span className="font-figure">{currentQuestion + 1}</span> of <span className="font-figure">{questions.length}</span>
             </p>
             <div
               role="progressbar"
@@ -294,10 +299,10 @@ const RiskQuiz = () => {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(progress)}
-              className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-field)] dark:bg-[var(--color-paper-3)]"
+              className="mt-3 h-2 w-full overflow-hidden rounded-pill bg-muted"
             >
               <div
-                className="h-full w-full origin-left rounded-full bg-accent motion-safe:transition-transform motion-safe:duration-[420ms] motion-safe:ease-[cubic-bezier(0.16,1,0.3,1)]"
+                className="h-full w-full origin-left rounded-pill bg-foreground motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose"
                 style={{ transform: `scaleX(${progress / 100})` }}
               />
             </div>
@@ -312,7 +317,7 @@ const RiskQuiz = () => {
               exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, x: -12 }}
               transition={{ duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT }}
             >
-              <legend className="text-lg font-semibold text-foreground sm:text-xl">
+              <legend className="font-display text-2xl tracking-[-0.03em] text-foreground">
                 {current.question}
               </legend>
 
@@ -326,10 +331,10 @@ const RiskQuiz = () => {
                       onClick={() => handleAnswer(option.score)}
                       disabled={isProcessing}
                       aria-pressed={isPicked}
-                      className={`flex min-h-14 w-full items-center justify-between gap-4 rounded-xl border px-5 py-3 text-left text-base transition-[background-color,border-color,opacity,transform] duration-[120ms] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px disabled:cursor-not-allowed ${
+                      className={`flex min-h-14 w-full items-center justify-between gap-4 rounded-control border px-5 py-3 text-left text-base transition-[background-color,border-color,color,opacity,transform] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px disabled:cursor-not-allowed ${
                         isPicked
-                          ? 'border-[var(--color-accent-ink)] bg-accent font-medium text-accent-foreground'
-                          : 'border-border bg-background text-foreground [@media(hover:hover)]:hover:border-primary [@media(hover:hover)]:hover:bg-secondary disabled:opacity-[0.55] disabled:pointer-events-none'
+                          ? 'border-signal-deep bg-signal-soft font-medium text-signal-on-soft'
+                          : 'border-border bg-card text-foreground [@media(hover:hover)]:hover:border-[var(--color-field-edge)] [@media(hover:hover)]:hover:bg-accent disabled:pointer-events-none disabled:opacity-[0.55]'
                       }`}
                     >
                       <span>{option.text}</span>

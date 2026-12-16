@@ -4,6 +4,7 @@ import { ArrowRight, Info, Plus, Send } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from '@/hooks/use-toast';
 import Header from '@/components/layout/Header';
@@ -49,26 +50,25 @@ const Contact = () => {
             <p className="pg-hero__lead">Find answers about the tools and the information they show.</p>
             <p id="starting-heading" className="pg-links-head">Useful starting points</p>
             <ul className="pg-links" aria-labelledby="starting-heading">
-              <li><Link to="/help">Help Center <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
-              <li><Link to="/features">Explore the tools <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
-              <li><Link to="/privacy">Privacy information <ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
+              <li><Link to="/help"><span>Help Center</span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
+              <li><Link to="/features"><span>Explore the tools</span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
+              <li><Link to="/privacy"><span>Privacy information</span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
             </ul>
           </div>
 
-          <div className="pg-form-panel" role="group" aria-labelledby="form-heading">
+          <div className="pg-form-card" role="group" aria-labelledby="form-heading">
             <p id="form-heading" className="pg-form-title">Contact form preview</p>
             <p className="pg-note">
               <Info className="h-4 w-4" aria-hidden="true" />
               This form is not connected yet. Submitting it will not send your message.
             </p>
-            <form onSubmit={handleSubmit} className="pg-form pg-form--loose mt-8" data-endpoint="">
+            <form onSubmit={handleSubmit} className="pg-form pg-form--loose mt-6" data-endpoint="">
               <div className="pg-form-grid">
                 <div className="pg-field">
                   <Label htmlFor="name">Full name</Label>
                   <Input
                     id="name"
                     autoComplete="name"
-                    className="pg-input"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     required
@@ -80,7 +80,6 @@ const Contact = () => {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className="pg-input"
                     value={formData.email}
                     onChange={(e) => setFormData({...formData, email: e.target.value})}
                     required
@@ -91,7 +90,7 @@ const Contact = () => {
               <div className="pg-field">
                 <Label htmlFor="category">Category</Label>
                 <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
-                  <SelectTrigger id="category" className="pg-select">
+                  <SelectTrigger id="category">
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -108,7 +107,6 @@ const Contact = () => {
                 <Label htmlFor="subject">Subject</Label>
                 <Input
                   id="subject"
-                  className="pg-input"
                   value={formData.subject}
                   onChange={(e) => setFormData({...formData, subject: e.target.value})}
                   required
@@ -120,7 +118,6 @@ const Contact = () => {
                 <Textarea
                   id="message"
                   rows={6}
-                  className="pg-input"
                   value={formData.message}
                   onChange={(e) => setFormData({...formData, message: e.target.value})}
                   placeholder="Tell us how we can help…"
@@ -128,10 +125,10 @@ const Contact = () => {
                 />
               </div>
 
-              <button type="submit" className="lp-btn lp-btn--outline pg-btn--block">
-                <Send className="h-4 w-4" aria-hidden="true" />
+              <Button type="submit" variant="secondary" size="lg" className="mt-2 w-full">
+                <Send aria-hidden="true" />
                 Preview form response
-              </button>
+              </Button>
               <p className="pg-help" role="status" aria-live="polite">{notice}</p>
             </form>
           </div>

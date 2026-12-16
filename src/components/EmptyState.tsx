@@ -14,6 +14,7 @@ interface EmptyStateProps {
 }
 
 // Fades in when a list empties; under reduced motion the still icon replaces the figure.
+// The Hairline figure is drawn in ink (pages.css .pg-empty__figure): the signal green stays for the one primary action.
 const EmptyState = ({ icon: Icon, title, description, actionLabel, actionHref }: EmptyStateProps) => {
   const reduceMotion = useReducedMotion();
 
@@ -27,10 +28,10 @@ const EmptyState = ({ icon: Icon, title, description, actionLabel, actionHref }:
         <Plot className="pg-empty__figure" intensity={0.5} aria-hidden="true" />
       )}
       <div className="pg-empty__text">
-        <h4 className="font-display text-base font-semibold text-foreground">{title}</h4>
-        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+        <h4 className="font-display text-lg font-bold leading-tight tracking-[-0.02em] text-foreground">{title}</h4>
+        <p className="mt-1 max-w-[46ch] text-sm text-muted-foreground">{description}</p>
         {actionLabel && actionHref && (
-          <Button asChild size="sm" className="mt-4 h-10 rounded-lg px-4 text-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0 active:translate-y-px">
+          <Button asChild variant="secondary" className="mt-4">
             <Link to={actionHref}>{actionLabel}</Link>
           </Button>
         )}

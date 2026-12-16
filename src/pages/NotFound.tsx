@@ -1,5 +1,6 @@
 import { useLocation, Link } from 'react-router-dom';
 import { useEffect } from 'react';
+import { Button } from '@/components/ui/button';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
 
@@ -13,15 +14,19 @@ const NotFound = () => {
   return (
     <div className="pg">
       <main id="main-content" className="lp-container pg-lost">
-        <div>
+        <div className="pg-settle">
           <h1>Page not found</h1>
-          <p>The page you’re looking for doesn’t exist or has been moved.</p>
+          <p className="pg-lost__lead">The page you’re looking for doesn’t exist or has been moved.</p>
           <div className="pg-hero__actions">
-            <Link to="/" className="lp-btn pg-btn--seal">Go home</Link>
+            <Button asChild size="lg">
+              <Link to="/">Go home</Link>
+            </Button>
             <Link to="/dashboard" className="lp-link">Dashboard</Link>
           </div>
         </div>
-        <p className="pg-lost__num"><span className="sr-only">Error </span>404</p>
+        <div className="pg-lost__tile dose-plastic">
+          <p className="pg-lost__num"><span className="sr-only">Error </span>404</p>
+        </div>
       </main>
     </div>
   );

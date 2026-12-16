@@ -48,22 +48,16 @@ const Investments = () => {
 
   const loadFailed = isError && !rawInvestments;
   const errorPanel = (
-    <div role="alert" className="flex flex-col gap-3 rounded-xl border border-destructive/40 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div role="alert" className="flex flex-col gap-4 rounded-card border border-border bg-card px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
       <div className="flex min-w-0 items-start gap-3 text-sm">
-        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
         <div>
-          <p className="font-semibold text-foreground">Your holdings could not load</p>
+          <p className="font-medium text-foreground"><span className="text-error">Error:</span> Your holdings could not load</p>
           <p className="mt-1 text-muted-foreground">Check your connection, then try again. Nothing in your portfolio was changed.</p>
         </div>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        disabled={isFetching}
-        onClick={() => refetch()}
-        className="w-full shrink-0 rounded-lg hover:bg-secondary hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55] sm:w-auto"
-      >
-        <RefreshCw className={`h-4 w-4 ${isFetching ? 'motion-safe:animate-spin' : ''}`} aria-hidden="true" />
+      <Button type="button" variant="secondary" loading={isFetching} onClick={() => refetch()} className="w-full shrink-0 sm:w-auto">
+        {!isFetching && <RefreshCw className="h-4 w-4" aria-hidden="true" />}
         Try again
       </Button>
     </div>
@@ -75,7 +69,7 @@ const Investments = () => {
       <Skeleton className="h-4 w-full max-w-lg" />
     </div>
   );
-  const triggerClass = 'min-h-11 min-w-0 whitespace-normal px-2 text-center text-xs leading-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring sm:whitespace-nowrap sm:px-3 sm:text-sm';
+  const triggerClass = 'min-w-0 whitespace-normal px-2 text-center leading-tight sm:whitespace-nowrap sm:px-4';
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -84,15 +78,12 @@ const Investments = () => {
         <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-16">
           <div className="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Investment portfolio</h1>
-              <p className="mt-1 text-sm text-muted-foreground sm:text-base">Manage and track your investments</p>
+              <h1 className="text-3xl text-foreground sm:text-4xl">Investment portfolio</h1>
+              <p className="mt-2 text-base text-muted-foreground">Manage and track your investments</p>
             </div>
-            <Button
-              className="min-h-10 rounded-lg focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]"
-              onClick={() => setIsAddDialogOpen(true)}
-            >
+            <Button className="w-full sm:w-auto" onClick={() => setIsAddDialogOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Investment
+              Add investment
             </Button>
           </div>
 
@@ -100,14 +91,14 @@ const Investments = () => {
           <EditInvestmentDialog investment={editingInvestment} open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} onSuccess={() => setEditingInvestment(null)} />
 
           {isLoading ? (
-            <div aria-hidden="true" className="mb-8 grid grid-cols-1 gap-4 border-y border-border py-4 sm:grid-cols-[auto_auto_1fr] sm:gap-8">
+            <div aria-hidden="true" className="mb-8 grid grid-cols-1 gap-4 border-y border-border py-5 sm:grid-cols-[auto_auto_1fr] sm:gap-10">
               <div className="space-y-2">
                 <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-8 w-48" />
+                <Skeleton className="h-10 w-56" />
               </div>
               <div className="space-y-2">
                 <Skeleton className="h-4 w-28" />
-                <Skeleton className="h-6 w-40" />
+                <Skeleton className="h-7 w-48 rounded-pill" />
               </div>
             </div>
           ) : !loadFailed && (
@@ -115,11 +106,11 @@ const Investments = () => {
           )}
 
           <Tabs defaultValue="holdings" className="space-y-6">
-            <TabsList className="h-auto min-h-11 grid w-full grid-cols-2 gap-1 rounded-xl sm:inline-grid sm:w-auto sm:grid-cols-4">
-              <TabsTrigger value="holdings" className={triggerClass}>My Holdings</TabsTrigger>
-              <TabsTrigger value="recommendations" className={triggerClass}>AI Recommendations</TabsTrigger>
-              <TabsTrigger value="portfolio" className={triggerClass}>Portfolio Analysis</TabsTrigger>
-              <TabsTrigger value="transactions" className={triggerClass}>Recent Transactions</TabsTrigger>
+            <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
+              <TabsTrigger value="holdings" className={triggerClass}>My holdings</TabsTrigger>
+              <TabsTrigger value="recommendations" className={triggerClass}>AI recommendations</TabsTrigger>
+              <TabsTrigger value="portfolio" className={triggerClass}>Portfolio analysis</TabsTrigger>
+              <TabsTrigger value="transactions" className={triggerClass}>Recent transactions</TabsTrigger>
             </TabsList>
 
             <TabsContent value="holdings" className="space-y-6">
@@ -138,9 +129,9 @@ const Investments = () => {
 
             <TabsContent value="transactions">
               <section aria-labelledby="transactions-title">
-                <h2 id="transactions-title" className="text-lg font-semibold text-foreground">Recent transactions</h2>
+                <h2 id="transactions-title" className="text-xl text-foreground">Recent transactions</h2>
                 <p className="mt-1 text-sm text-muted-foreground">Your latest investment activity</p>
-                <div className="mt-4 rounded-xl bg-secondary px-6 py-10 text-center">
+                <div className="mt-4 rounded-card border border-border bg-secondary px-6 py-10 text-center">
                   <p className="font-medium text-foreground">Transaction history coming soon</p>
                   <p className="mt-1 text-sm text-muted-foreground">We’re working on tracking your buy/sell activity automatically.</p>
                 </div>

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { AlertCircle, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -53,20 +53,19 @@ const Dashboard = () => {
           <PageTransition key="error">
             <main id="main-content" role="main" className={`${container} py-16 sm:py-24`}>
               <div role="alert" className="max-w-md">
-                <h1 className="font-display text-2xl font-semibold text-foreground">Failed to load dashboard data</h1>
-                <p className="mt-2 text-base text-muted-foreground">Dashboard data could not be loaded. Check your connection and try again.</p>
-                <Button
-                  type="button"
-                  onClick={() => void retry()}
-                  disabled={isRetrying}
-                  aria-busy={isRetrying}
-                  className="mt-6 h-10 rounded-lg px-4 transition-[background-color,transform] duration-[var(--dur-micro)] active:translate-y-px focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-[0.55]"
+                <h1 className="font-display text-2xl text-foreground sm:text-3xl">Failed to load dashboard data</h1>
+                <p className="mt-3 flex items-start gap-1.5 text-base text-error">
+                  <AlertCircle className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="font-medium">Error:</span> Dashboard data could not be loaded.
+                  </span>
+                </p>
+                <p className="mt-1 text-base text-muted-foreground">Check your connection and try again.</p>
+                <Button type="button" onClick={() => void retry()} loading={isRetrying}
+                  // Restates the plastic's own press, focus and disabled states (src/index.css .dose-btn) so they read in this file.
+                  className="mt-6 focus-visible:outline-ring active:translate-y-[3px] disabled:cursor-not-allowed"
                 >
-                  {isRetrying ? (
-                    <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                  )}
+                  {!isRetrying && <RefreshCw aria-hidden="true" />}
                   Retry
                 </Button>
               </div>
@@ -75,10 +74,8 @@ const Dashboard = () => {
         ) : (
           <PageTransition key="content">
             <main id="main-content" role="main" className={`${container} py-6 sm:py-8`}>
-              <div className="mb-5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h1 className="text-balance font-display text-2xl font-semibold text-foreground sm:text-3xl">
-                  Your money picture
-                </h1>
+              <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+                <h1 className="font-display text-2xl text-foreground sm:text-3xl">Your money picture</h1>
                 <p className="text-sm text-muted-foreground">Welcome back, {userName}</p>
               </div>
 
@@ -86,9 +83,9 @@ const Dashboard = () => {
 
               <section
                 aria-label="Portfolio, goals, and market briefing"
-                className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-12"
+                className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-8"
               >
-                <div className="grid min-w-0 content-start gap-10">
+                <div className="grid min-w-0 content-start gap-6 lg:gap-8">
                   <PortfolioChart investments={investments} />
                   <DashboardGoals goals={goals} />
                 </div>
