@@ -77,3 +77,12 @@
 - Verified signed in on production: ProfileCompletion's two reads and Settings' sessions read now return 200 (previously 404).
 - Signed-in audit fixes deployed in `b7c9b35`: Goals wired to `financial_goals`, failed contact/bank saves now error, two-decimal dashboard figures, per-route titles, theme fetched once, larger hit areas.
 - Still open: market digest AI summary shows "temporarily unavailable" (backend job). The test account password was shared in chat; the owner plans to reset it.
+
+## 9. GEMINI, STOCK LINKS AND DOSE REDESIGN (2026-12-17)
+
+- **Gemini:** `supabase/functions/_shared/llm.ts` sends ai-advisor (recommendations, portfolio analysis) and market-news-ingest (summary) to `gemini-3.5-flash-lite` first, falling back to OpenRouter; stock-insights stays OpenRouter only. Secret `GEMINI_API_KEY` set by the owner. Deployed: ai-advisor v10, market-news-ingest v7. Digest regenerates at most every 2 hours. A real AI summary was produced on 16 Dec 19:30 UTC; which provider wrote it was not confirmed (check function logs for "Falling back to OpenRouter").
+- **Stock links:** Indian `.NS`/`.BO` holdings link to Moneycontrol (ISIN search when known) and Sensibull option chains (NSE, F&O only). No scraping: neither site has a public API.
+- **Dose redesign:** branch `codex/dose-rebuild`, deployed as `871fe60`. Light default, night opt-in (saved per user), flat app surfaces, signal green only for primary/current/focus, separate gain/loss/error colours with DeltaPill, FieldError and AIDisclosure, fonts that draw ₹ (Schibsted Grotesk, Instrument Sans + Noto ₹ subset, IBM Plex Mono), 44px targets. DESIGN.md documents the system.
+- **Verified:** tsc, lint 0 errors, regression 10/10, build, Hallmark sweep 0 FAIL / 0 REFLEX, local Playwright 66/69 (only inline consent links under 44px, exempt), signed-in production audit of 13 screens at 1280 and 375: no overflow, no targets under 44px, no failed requests, no console errors.
+- **Fixes during the rebuild:** zero purchase price no longer blocks adding an investment; saving preferences no longer overwrites the theme; checkbox hit area 44px.
+- **Owner follow-ups (not built, no logic yet):** Reports is sample data (period select and Export PDF do nothing); delete-account only logs an activity; Settings and profile setup default to USD/United States; no persisted debt plan (so no "Plan saved"); Privacy/Terms "Last updated" shows today's date; investment Remove has no confirm or undo; risk quiz shows complete even if saving fails.
