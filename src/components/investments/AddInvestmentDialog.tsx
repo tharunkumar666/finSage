@@ -1,3 +1,4 @@
+import IndiaStockLinks from './IndiaStockLinks';
 import { useState } from 'react';
 import { ArrowUpRight, RefreshCw, Sparkles } from 'lucide-react';
 import { z } from 'zod';
@@ -145,6 +146,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
                 >
                   Verify {stockInsights.symbol} on Google Finance <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
+                <IndiaStockLinks symbol={stockInsights.symbol} />
                 {stockInsights.insights && (
                   <Button type="button" variant="link" size="sm" className="mt-2 ml-3 h-auto p-0 text-primary focus-visible:ring-2 focus-visible:ring-ring active:translate-y-px disabled:cursor-not-allowed disabled:opacity-[0.55]" onClick={() => fetchStockInsights(newInvestment.symbol)} disabled={isFetchingInsights}>
                     {isFetchingInsights ? 'Loading…' : 'View AI Insights'}
