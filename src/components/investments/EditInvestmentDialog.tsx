@@ -90,18 +90,20 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
     }
   };
 
-  const field = (key: FieldKey) => {
+  const field = (key: FieldKey, help?: string) => {
     const id = fieldIds[key];
     const error = fieldErrors[key];
     return {
-      input: { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : undefined },
-      message: <FieldError id={`${id}-error`} className="mt-1.5">{error}</FieldError>,
+      input: { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': error ? `${id}-error` : help ? `${id}-help` : undefined },
+      message: error || !help
+        ? <FieldError id={`${id}-error`} className="mt-1.5">{error}</FieldError>
+        : <p id={`${id}-help`} className="mt-1.5 text-sm text-muted-foreground">{help}</p>,
     };
   };
   const nameField = field('name');
   const symbolField = field('symbol');
   const sharesField = field('shares');
-  const priceField = field('currentPrice');
+  const priceField = field('currentPrice', 'Listed stocks update automatically at 12:00 and 00:00 IST.');
   const purchasePriceField = field('purchasePrice');
   const purchaseDateField = field('purchaseDate');
 
