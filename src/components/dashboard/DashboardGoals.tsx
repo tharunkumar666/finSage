@@ -15,15 +15,13 @@ const formatRupees = new Intl.NumberFormat('en-IN', { style: 'currency', currenc
 const DashboardGoals = ({ goals }: DashboardGoalsProps) => {
   if (goals.length === 0) {
     return (
-      <section aria-labelledby="goals-heading">
+      <section aria-labelledby="goals-heading" className="dose-plastic dose-plastic--goals grid content-start justify-items-start gap-2 p-4 sm:p-6">
         <h2 id="goals-heading" className="font-display text-xl text-foreground">Financial goals</h2>
-        <div className="dose-plastic dose-plastic--goals mt-4 grid justify-items-start gap-2 px-5 py-6 sm:px-6">
-          <h3 className="font-display text-lg text-foreground">No goals set yet</h3>
-          <p className="max-w-prose text-sm text-foreground">Define your financial goals and track your progress.</p>
-          <Button asChild className="mt-2">
-            <Link to="/goals">Set a goal</Link>
-          </Button>
-        </div>
+        <h3 className="mt-3 font-display text-lg text-foreground">No goals set yet</h3>
+        <p className="max-w-prose text-sm text-foreground">Define your financial goals and track your progress.</p>
+        <Button asChild className="mt-2">
+          <Link to="/goals">Set a goal</Link>
+        </Button>
       </section>
     );
   }

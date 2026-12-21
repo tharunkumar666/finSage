@@ -21,7 +21,6 @@ const formatAxisValue = (value: number) =>
 // Bars are neutral ink-green (the quiet text token): one series, so no hue is needed, and the signal stays reserved.
 const barFill = 'var(--color-muted)';
 const valueTick = { fontSize: 14, fill: 'var(--color-muted)', fontFamily: 'var(--font-figure)' };
-const nameTick = { fontSize: 14, fill: 'var(--color-ink)', fontFamily: 'var(--font-body)' };
 
 const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
   if (!active || !payload?.length) return null;
@@ -37,15 +36,13 @@ const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
 const PortfolioChart = ({ investments }: PortfolioChartProps) => {
   if (investments.length === 0) {
     return (
-      <section aria-labelledby="holdings-heading">
+      <section aria-labelledby="holdings-heading" className="dose-plastic dose-plastic--investments grid content-start justify-items-start gap-2 p-4 sm:p-6">
         <h2 id="holdings-heading" className="font-display text-xl text-foreground">Holdings by value</h2>
-        <div className="dose-plastic dose-plastic--investments mt-4 grid justify-items-start gap-2 px-5 py-6 sm:px-6">
-          <h3 className="font-display text-lg text-foreground">No investments yet</h3>
-          <p className="max-w-prose text-sm text-foreground">Start building your portfolio by adding your first investment.</p>
-          <Button asChild className="mt-2">
-            <Link to="/investments">Add investment</Link>
-          </Button>
-        </div>
+        <h3 className="mt-3 font-display text-lg text-foreground">No investments yet</h3>
+        <p className="max-w-prose text-sm text-foreground">Start building your portfolio by adding your first investment.</p>
+        <Button asChild className="mt-2">
+          <Link to="/investments">Add investment</Link>
+        </Button>
       </section>
     );
   }
@@ -58,7 +55,6 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
     .sort((left, right) => right.value - left.value)
     .slice(0, 8);
   const portfolioValue = investments.reduce((sum, investment) => sum + Number(investment.shares) * Number(investment.current_price), 0);
-  const chartHeight = Math.max(190, Math.min(chartData.length * 40 + 36, 340));
 
   return (
     <section aria-labelledby="holdings-heading" className="rounded-card border border-border bg-card p-4 sm:p-6">
@@ -69,28 +65,21 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
         </div>
         <p className="shrink-0 font-figure text-lg font-medium text-foreground">{formatCurrency.format(portfolioValue)}</p>
       </div>
-      <div className="mt-5" aria-hidden="true" style={{ height: chartHeight }}>
+      {/* Names stay off the axis: hover, tap or the arrow keys show a bar's name and value.
+          The highlight is CSS because recharts' activeBar remounts the bar mid-tap, which cancels the tap on phones. */}
+      <div className="mt-5 h-60 [&_.recharts-bar-rectangle:hover_path]:fill-foreground [&_svg:focus-visible]:rounded-control [&_svg:focus-visible]:outline [&_svg:focus-visible]:outline-2 [&_svg:focus-visible]:outline-ring [&_svg]:outline-none">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData} layout="vertical" margin={{ top: 6, right: 16, left: 0, bottom: 4 }}>
-            <CartesianGrid horizontal={false} stroke="var(--color-rule)" />
-            <XAxis
-              type="number"
-              domain={[0, 'dataMax']}
-              tick={valueTick}
-              tickFormatter={formatAxisValue}
-              axisLine={false}
-              tickLine={false}
-            />
-            <YAxis
-              type="category"
-              dataKey="name"
-              width={104}
-              tick={nameTick}
-              axisLine={false}
-              tickLine={false}
-            />
+          <BarChart
+            accessibilityLayer
+            aria-label="Holdings by value. Use the arrow keys to read each bar."
+            data={chartData}
+            margin={{ top: 12, right: 4, left: 0, bottom: 12 }}
+          >
+            <CartesianGrid vertical={false} stroke="var(--color-rule)" />
+            <XAxis dataKey="name" tick={false} tickLine={false} height={1} stroke="var(--color-muted)" />
+            <YAxis width={64} interval={0} tick={valueTick} tickFormatter={formatAxisValue} axisLine={false} tickLine={false} />
             <Tooltip content={<CustomTooltip />} cursor={false} isAnimationActive={false} />
-            <Bar dataKey="value" fill={barFill} radius={[0, 4, 4, 0]} maxBarSize={22} isAnimationActive={false} />
+            <Bar dataKey="value" fill={barFill} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false} />
           </BarChart>
         </ResponsiveContainer>
       </div>

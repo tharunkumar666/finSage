@@ -83,9 +83,9 @@ const Dashboard = () => {
 
               <section
                 aria-label="Portfolio, goals, and market briefing"
-                className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-8"
+                className="mt-8 grid gap-6 lg:gap-8"
               >
-                <div className="grid min-w-0 content-start gap-6 lg:gap-8">
+                <div className="grid gap-6 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
                   <PortfolioChart investments={investments} />
                   <DashboardGoals goals={goals} />
                 </div>

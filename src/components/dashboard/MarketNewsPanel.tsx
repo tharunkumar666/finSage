@@ -16,6 +16,9 @@ interface MarketDigest {
 const digestCacheKey = 'finsage:market-digest:v1';
 const digestCacheLifetime = 24 * 60 * 60 * 1000;
 
+// The model often opens with "Here is a concise summary of…:", which only repeats the heading above it.
+const withoutLeadIn = (summary: string) => summary.replace(/^\s*here(?: is|’s|'s| are)\b[^\n]*:\s*\n+/i, '');
+
 function readCachedDigest(): MarketDigest | undefined {
   try {
     const cached = JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null;
@@ -135,7 +138,8 @@ const MarketNewsPanel = () => {
         </Button>
       </div>
 
-      <section aria-label="AI market summary" className="mt-5">
+      <div className="mt-5 grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
+      <section aria-label="AI market summary">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-base text-foreground">Market summary</h3>
           {updatedLabel && <span className="text-sm text-muted-foreground">Updated <span className="font-figure">{updatedLabel}</span></span>}
@@ -143,7 +147,7 @@ const MarketNewsPanel = () => {
         {digest?.summary ? (
           <div className={fadeIn}>
             <div className="rounded-control bg-secondary p-4">
-              <AIResponseContent content={digest.summary} />
+              <AIResponseContent content={withoutLeadIn(digest.summary)} />
             </div>
             <AIDisclosure className="mt-2" />
           </div>
@@ -160,7 +164,7 @@ const MarketNewsPanel = () => {
         <p className="mt-3 text-sm leading-5 text-muted-foreground">Saved on this device for up to 24 hours. Refresh any time for the latest summary. News context only; not investment advice.</p>
       </section>
 
-      <div className="mt-5 space-y-3 border-t border-border pt-4">
+      <div className="space-y-3 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
         <h3 className="text-base text-foreground">Headlines</h3>
         {digestQuery.isError && digest?.summary && <p role="status" className="text-sm text-muted-foreground">Showing your saved summary while the latest version is unavailable.</p>}
         {digestQuery.isError && !digest?.summary && <FieldError role="alert">The market summary could not be loaded.</FieldError>}
@@ -209,6 +213,7 @@ const MarketNewsPanel = () => {
             ))}
           </ul>
         )}
+      </div>
       </div>
     </section>
   );
