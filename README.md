@@ -20,37 +20,45 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 
 ## Architecture
 
+**When someone uses the app**
+
 ```mermaid
 flowchart LR
-    U[Browser] --> W[React + Vite app on Vercel]
+    W[React + Vite app on Vercel]
+    A[Supabase Auth: accounts and sessions]
+    D[(PostgreSQL with RLS)]
+    E[User Edge Functions]
+    Y[Yahoo Finance: search, prices, exchange rates]
+    M[AMFI: Indian fund search and prices]
+    G[Gemini or OpenRouter: AI explanations]
 
-    subgraph SB[Supabase, Sydney]
-        A[Auth: accounts and sessions]
-        D[(PostgreSQL with RLS)]
-        E[User Edge Functions]
-        J[Scheduled Edge Functions]
-        C[pg_cron schedules]
-    end
-
-    W -->|Sign in, sign out| A
-    W -->|Own rows, own devices| D
+    W -->|Sign in and out| A
+    W -->|Own rows and devices| D
     W -->|Signed-in calls| E
-    A -->|Deleting an account removes its rows| D
-    D -->|Triggers write activity history| D
-    E -->|Check session, delete account| A
-    E -->|Rate limits| D
-    C -->|HMAC-signed calls| J
-    J -->|Prices, headlines, summary, stock list| D
-
-    E --> G[Gemini, OpenRouter fallback]
-    J -->|Market summary| G
-    E -->|Search, prices, exchange rates| Y[Yahoo Finance]
-    J -->|Prices, exchange rates, headlines| Y
-    E -->|Fund search and NAV| M[AMFI]
-    J -->|Fund NAV| M
-    J -->|Headlines| N[Google News]
-    J -->|Stock lists| X[NSE and BSE]
+    E --> Y
+    E --> M
+    E --> G
 ```
+
+Edge Functions check the session with Supabase Auth and count each person's requests in the database. Database triggers write the activity history. Deleting an account in Auth removes all of its rows.
+
+**What runs on a schedule**
+
+```mermaid
+flowchart LR
+    C[pg_cron] -->|Every 15 min| N[market-news-ingest]
+    C -->|12:00 and 00:00 IST| P[portfolio-price-refresh]
+    C -->|Every 12 h| S[stock-universe-sync]
+    NS[Google News and Yahoo headlines] --> N
+    AI[Gemini or OpenRouter: summary] --> N
+    PS[Yahoo and AMFI prices] --> P
+    X[NSE and BSE lists] --> S
+    N --> D[(PostgreSQL)]
+    P --> D
+    S --> D
+```
+
+Each scheduled call is signed with a shared secret (HMAC), and the functions refuse anything unsigned.
 
 | Edge Function | Called by | What it does |
 | --- | --- | --- |

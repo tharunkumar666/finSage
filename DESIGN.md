@@ -116,6 +116,7 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 
 - `InstrumentSearch` (`src/components/investments`): the only way to pick a stock, ETF or fund. A labelled combobox; results show a name, a type and a plain exchange name. Never show a stored code (`.NS`, `MF:`, `OWN:`): use `symbolLine` or `holdingLabel` from `src/lib/symbols.ts`.
 - `GoalQuestionCard` (`src/components/goals`): one question at a time on a flat card, answers as secondary buttons, "Not now" and "Don’t ask again" below a rule. Focus moves to the next question after an answer. A button that changes a goal says what it changes.
+- `ConfirmRemoveDialog` (`src/components`): asks before an investment or debt is removed. Names the item, offers "Keep it", and stays open if removing fails.
 - History entries: a plain title, then a bulleted list of that day's changes. Never show internal action names or raw data.
 
 ## Shell (do not rebuild in screens)
