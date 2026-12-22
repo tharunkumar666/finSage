@@ -7,6 +7,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { useAuth } from '@/contexts/AuthContext';
+import { TERMS_VERSION } from '@/lib/legal';
 import Brand from '@/components/Brand';
 import '@/styles/pages.css';
 
@@ -46,7 +47,7 @@ const Register = () => {
     email: !v.email.trim() ? 'Enter your email address.' : EMAIL_PATTERN.test(v.email.trim()) ? '' : 'That email looks incomplete. Write it as name@example.com.',
     password: v.password ? '' : 'Create a password.',
     confirmPassword: v.password !== v.confirmPassword ? 'Passwords don’t match. Please check your passwords.' : '',
-    terms: v.acceptTerms ? '' : 'Please accept the terms to continue.',
+    terms: v.acceptTerms ? '' : 'Please confirm this to create an account.',
   });
 
   // A field that is showing an error re-checks on every change; clean fields wait for submit.
@@ -68,7 +69,7 @@ const Register = () => {
       return;
     }
     setLoading(true);
-    const { error } = await signUp(email, password, { name });
+    const { error } = await signUp(email, password, { name, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), confirmed_adult: true });
     if (!error) navigate('/profile-completion');
     else {
       setFormError(error.message);
@@ -182,8 +183,8 @@ const Register = () => {
                     className="mt-0.5 after:-inset-[13px]" aria-required="true"
                     aria-invalid={errors.terms ? true : undefined} aria-describedby="terms-help" />
                   <Label htmlFor="terms">
-                    I accept the{' '}
-                    <Link to="/terms">Terms of Service</Link>{' '}and{' '}
+                    I am 18 or older, I accept the{' '}
+                    <Link to="/terms">Terms of Service</Link>, and I agree to FinSage using and storing my information, including financial details and storage outside India, as set out in the{' '}
                     <Link to="/privacy">Privacy Policy</Link>
                   </Label>
                 </div>

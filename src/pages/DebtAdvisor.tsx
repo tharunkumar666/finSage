@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import PageTransition from '@/components/PageTransition';
 import { useDebts, useCreateDebt, useUpdateDebt, useDeleteDebt } from '@/hooks/useDebts';
 import { useDebtPlan, type DebtPlan } from '@/hooks/useDebtPlan';
@@ -60,6 +61,8 @@ const DebtAdvisor = () => {
   const [newDebt, setNewDebt] = useState<DebtDraft>(emptyDraft);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [removing, setRemoving] = useState<Debt | null>(null);
+  const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const reduceMotion = useReducedMotion();
   const addFormShake = useAnimationControls();
@@ -153,9 +156,11 @@ const DebtAdvisor = () => {
     }
   };
 
-  const removeDebt = async (id: string) => {
+  const removeDebt = async () => {
+    if (!removing) return;
     try {
-      await deleteDebt.mutateAsync(id);
+      await deleteDebt.mutateAsync(removing.id);
+      setIsRemoveOpen(false);
       toast({ title: 'Debt removed', description: 'The payoff plan has been recalculated.' });
     } catch {
       toast({ title: 'Could not remove debt', description: 'Check your connection and try again.', variant: 'destructive' });
@@ -313,7 +318,7 @@ const DebtAdvisor = () => {
                                         <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Options for ${debt.name}`}>Options</Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem onClick={() => openEdit(savedDebt)}>Edit debt</DropdownMenuItem>
-                                          <DropdownMenuItem className="text-error focus:text-error" onClick={() => void removeDebt(debt.id)}>Remove debt</DropdownMenuItem>
+                                          <DropdownMenuItem className="text-error focus:text-error" onClick={() => { setRemoving(savedDebt); setIsRemoveOpen(true); }}>Remove debt…</DropdownMenuItem>
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                     </td>
@@ -413,6 +418,9 @@ const DebtAdvisor = () => {
           </motion.form>}
         </DialogContent>
       </Dialog>
+      <ConfirmRemoveDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen} name={removing?.name} busy={deleteDebt.isPending}
+        description="It will be deleted from your payoff plan and reports. This cannot be undone, but you can add it again."
+        action="Remove debt" onConfirm={() => void removeDebt()} />
       <Footer />
     </div>
   );

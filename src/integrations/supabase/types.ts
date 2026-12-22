@@ -532,6 +532,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      list_my_sessions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          signed_in_at: string
+          last_active: string
+          user_agent: string | null
+          is_current: boolean
+        }[]
+      }
+      end_my_session: {
+        Args: { p_session_id: string }
+        Returns: boolean
+      }
       log_activity: {
         Args: {
           p_action: string

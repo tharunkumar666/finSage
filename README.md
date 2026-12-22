@@ -16,7 +16,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
 - **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
 - **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, with each day's changes gathered into one entry per area, written by the database so entries can't be made up from the browser.
-- **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, and permanent account deletion confirmed with your password.
+- **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, a list of signed-in devices with sign-out, and permanent account deletion confirmed with your password. For people aged 18 or over.
 
 ## Architecture
 
@@ -70,7 +70,8 @@ Every table has row-level security.
 | --- | --- |
 | `profiles`, `user_preferences`, `notification_preferences`, `emergency_contacts`, `bank_accounts` | The owner. Bank accounts hold only the last four digits |
 | `investments`, `investment_plans`, `debts`, `debt_plans`, `financial_goals`, `goal_question_answers` | The owner |
-| `activity_history`, `login_sessions` | The owner can read; only the server writes |
+| `activity_history` | The owner can read; only the server writes |
+| `login_sessions` | Unused. Settings lists devices from Supabase's own session records through `list_my_sessions` and `end_my_session`, without IP addresses |
 | `market_news`, `market_news_digest`, `market_stock_universe` | Shared market data, written by scheduled functions |
 | `rate_limits`, `system_rate_limits`, `market_stock_sync_runs` | Server only |
 
@@ -101,7 +102,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history and account tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account and legal-page tests
 - `npm run build`
 
 ## Deploy
@@ -129,7 +130,7 @@ Checks:
 ## Not yet built
 
 - Premium subscriptions and payments
-- A list of signed-in devices (the Settings section exists, but nothing fills it yet)
+- A working contact form
 
 ## Licence
 

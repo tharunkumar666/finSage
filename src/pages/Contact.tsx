@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { toast } from '@/hooks/use-toast';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import GrievanceContact from '@/components/legal/GrievanceContact';
 import PageTransition from '@/components/PageTransition';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
@@ -54,6 +55,9 @@ const Contact = () => {
               <li><Link to="/features"><span>Explore the tools</span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
               <li><Link to="/privacy"><span>Privacy information</span><ArrowRight className="h-4 w-4" aria-hidden="true" /></Link></li>
             </ul>
+            <p id="grievance-heading" className="pg-links-head">Privacy requests and complaints</p>
+            <GrievanceContact />
+            <p>We reply within one month.</p>
           </div>
 
           <div className="pg-form-card" role="group" aria-labelledby="form-heading">

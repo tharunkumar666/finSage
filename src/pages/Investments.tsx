@@ -11,7 +11,7 @@ import InvestmentHoldings from '@/components/investments/InvestmentHoldings';
 import AddInvestmentDialog from '@/components/investments/AddInvestmentDialog';
 import EditInvestmentDialog from '@/components/investments/EditInvestmentDialog';
 import InvestmentRecommendations from '@/components/investments/InvestmentRecommendations';
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import { useInvestments, useDeleteInvestment } from '@/hooks/useInvestments';
 import { useToast } from '@/hooks/use-toast';
 import type { InvestmentWithMetrics } from '@/types';
@@ -119,7 +119,7 @@ const Investments = () => {
           <Tabs defaultValue="holdings" className="space-y-6">
             <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
               <TabsTrigger value="holdings" className={triggerClass}>My holdings</TabsTrigger>
-              <TabsTrigger value="recommendations" className={triggerClass}>AI recommendations</TabsTrigger>
+              <TabsTrigger value="recommendations" className={triggerClass}>AI portfolio review</TabsTrigger>
               <TabsTrigger value="portfolio" className={triggerClass}>Portfolio analysis</TabsTrigger>
               <TabsTrigger value="transactions" className={triggerClass}>Recent transactions</TabsTrigger>
             </TabsList>
@@ -151,20 +151,9 @@ const Investments = () => {
           </Tabs>
         </main>
       </PageTransition>
-      <AlertDialog open={isRemoveOpen} onOpenChange={(open) => { if (!deleteMutation.isPending) setIsRemoveOpen(open); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle className="break-words font-display text-xl">Remove {removing?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              It will be deleted from your portfolio and reports. This cannot be undone, but you can add it again.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
-            <AlertDialogCancel disabled={deleteMutation.isPending}>Keep it</AlertDialogCancel>
-            <Button type="button" variant="destructive" loading={deleteMutation.isPending} onClick={() => void removeInvestment()}>Remove investment</Button>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmRemoveDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen} name={removing?.name} busy={deleteMutation.isPending}
+        description="It will be deleted from your portfolio and reports. This cannot be undone, but you can add it again."
+        action="Remove investment" onConfirm={() => void removeInvestment()} />
       <Footer />
     </div>
   );

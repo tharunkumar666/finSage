@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { Settings as SettingsIcon, Bell, Shield, Check, User, Smartphone, Monitor, Moon, Sun } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, Shield, Check, User, Moon, Sun } from 'lucide-react';
 import { z } from 'zod';
 import { useAnimate, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -20,6 +20,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog';
+import SignedInDevices from '@/components/settings/SignedInDevices';
 import PageTransition from '@/components/PageTransition';
 
 interface UserProfile {
@@ -48,15 +49,6 @@ interface NotificationPreferences {
   newsletters?: boolean;
   email_frequency?: string;
   push_frequency?: string;
-}
-
-interface LoginSession {
-  id: string;
-  is_current?: boolean;
-  device_info?: string;
-  ip_address?: string;
-  location?: string;
-  last_active: string;
 }
 
 // The left index collapses into a sideways-scrolling tab row under 60rem.
@@ -120,7 +112,6 @@ const Settings = () => {
   const [profile, setProfile] = useState<UserProfile>({ country: 'India', currency: 'INR' });
   const [preferences, setPreferences] = useState<UserPreferences>({});
   const [notifications, setNotifications] = useState<NotificationPreferences>({});
-  const [loginSessions, setLoginSessions] = useState<LoginSession[]>([]);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
   const [passwordFormData, setPasswordFormData] = useState({
     currentPassword: '',
@@ -132,17 +123,15 @@ const Settings = () => {
     queryKey: ['settings-data', user?.id],
     queryFn: async () => {
       if (!user) return null;
-      const [profileRes, prefsRes, notifsRes, sessionsRes] = await Promise.all([
+      const [profileRes, prefsRes, notifsRes] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', user.id).single(),
         supabase.from('user_preferences').select('*').eq('user_id', user.id).single(),
         supabase.from('notification_preferences').select('*').eq('user_id', user.id).single(),
-        supabase.from('login_sessions').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
       ]);
       return {
         profile: profileRes.data as UserProfile | null,
         preferences: prefsRes.data as UserPreferences | null,
         notifications: notifsRes.data as NotificationPreferences | null,
-        sessions: (sessionsRes.data ?? []) as LoginSession[],
       };
     },
     enabled: !!user,
@@ -154,7 +143,6 @@ const Settings = () => {
       if (userData.profile) setProfile({ ...userData.profile, country: userData.profile.country || 'India', currency: userData.profile.currency || 'INR' });
       if (userData.preferences) setPreferences(userData.preferences);
       if (userData.notifications) setNotifications(userData.notifications);
-      setLoginSessions(userData.sessions);
     }
   }, [userData]);
 
@@ -323,7 +311,8 @@ const Settings = () => {
 
   const logoutAllOtherDevices = async () => {
     try {
-      await supabase.auth.signOut({ scope: 'others' });
+      const { error } = await supabase.auth.signOut({ scope: 'others' });
+      if (error) throw error;
       
       await supabase.rpc('log_activity', {
         p_user_id: user?.id,
@@ -337,7 +326,7 @@ const Settings = () => {
         description: "Logged out from all other devices",
       });
       
-      queryClient.invalidateQueries({ queryKey: ['settings-data'] });
+      queryClient.invalidateQueries({ queryKey: ['sessions'] });
     } catch (error) {
       toast({
         title: "Error",
@@ -356,7 +345,6 @@ const Settings = () => {
     !/[^A-Za-z0-9]/.test(newPasswordValue)
   );
   const confirmMismatch = passwordFormData.confirmPassword.length > 0 && passwordFormData.newPassword !== passwordFormData.confirmPassword;
-  const otherSessions = loginSessions.filter(session => !session.is_current);
 
   const triggerClass = 'min-h-11 shrink-0 justify-start gap-2.5 rounded-control px-3 text-sm font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-signal-soft data-[state=active]:text-signal-on-soft data-[state=active]:shadow-none data-[state=active]:hover:bg-signal-soft motion-reduce:transition-none';
 
@@ -571,43 +559,8 @@ const Settings = () => {
                     </Button>
                   }
                 >
-                  <SettingsGroup id="login-sessions" title="Login sessions" description="Manage your active sessions and devices.">
-                    <ul className="divide-y divide-border">
-                      <li className="flex items-start justify-between gap-4 py-3">
-                        <div className="flex min-w-0 items-start gap-3">
-                          <Monitor className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-foreground">Current session</p>
-                            <p className="text-sm text-muted-foreground">
-                              {navigator.userAgent.includes('Chrome') ? 'Chrome' : 'Browser'}, {navigator.platform}
-                            </p>
-                            <p className="mt-0.5 text-sm text-muted-foreground">Active now</p>
-                          </div>
-                        </div>
-                        <Badge variant="outline" className="shrink-0">
-                          Current
-                        </Badge>
-                      </li>
-
-                      {otherSessions.map((session) => (
-                        <li key={session.id} className="flex items-start gap-3 py-3">
-                          <Smartphone className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium text-foreground">{session.device_info || 'Unknown device'}</p>
-                            <p className="break-words text-sm text-muted-foreground">
-                              IP: <span className="font-figure">{session.ip_address || 'Unknown'}</span>, Location: {session.location || 'Unknown'}
-                            </p>
-                            <p className="mt-0.5 text-sm text-muted-foreground">
-                              Last active: <span className="font-figure">{new Date(session.last_active).toLocaleString()}</span>
-                            </p>
-                          </div>
-                        </li>
-                      ))}
-
-                      {otherSessions.length === 0 && (
-                        <li className="py-3 text-sm text-muted-foreground">No other sessions are listed for your account.</li>
-                      )}
-                    </ul>
+                  <SettingsGroup id="login-sessions" title="Signed-in devices" description="If you don’t recognise one, sign it out and change your password.">
+                    <SignedInDevices />
                   </SettingsGroup>
                 </SettingsRegion>
               </TabsContent>

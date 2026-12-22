@@ -43,8 +43,9 @@ test('the risk quiz is complete only after the result is saved', () => {
 });
 
 test('Privacy and Terms show a fixed date', () => {
+  assert.match(read('src/lib/legal.ts'), /LAST_UPDATED = '\d+ \w+ \d{4}'/);
   for (const page of ['Privacy', 'Terms']) {
-    assert.match(read(`src/pages/${page}.tsx`), /LAST_UPDATED = '\d+ \w+ \d{4}'/);
+    assert.match(read(`src/pages/${page}.tsx`), /Last updated: \{LAST_UPDATED\}/);
     assert.doesNotMatch(read(`src/pages/${page}.tsx`), /new Date\(/);
   }
 });
