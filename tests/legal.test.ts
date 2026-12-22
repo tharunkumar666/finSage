@@ -41,3 +41,10 @@ test('Privacy and Terms cover what Indian law asks an app like this to say', () 
 test('removing an investment or a debt asks first', () => {
   for (const page of ['Investments', 'DebtAdvisor']) assert.match(read(`src/pages/${page}.tsx`), /<ConfirmRemoveDialog/);
 });
+
+test('a contact address is published for complaints, and the licence is stated the same everywhere', () => {
+  assert.match(read('src/lib/legal.ts'), /SUPPORT_EMAIL = '[^'@\s]+@[^'@\s]+\.[^'@\s]+'/);
+  assert.match(read('LICENSE'), /Apache License\s+Version 2\.0/);
+  assert.equal(JSON.parse(read('package.json')).license, 'Apache-2.0');
+  assert.doesNotMatch(read('README.md'), /all rights reserved/i);
+});

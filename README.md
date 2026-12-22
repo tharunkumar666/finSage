@@ -134,4 +134,6 @@ Checks:
 
 ## Licence
 
-Copyright (c) 2025-2026 Tharun Kumar M. All rights reserved. The code is public to view, but you may not copy, modify, host or distribute it without written permission. See [LICENSE](LICENSE).
+FinSage is open source under the [Apache License 2.0](LICENSE). You may use, change and share the code, including commercially, if you keep the copyright and licence notices and say what you changed. It comes without any warranty. The licence does not cover the FinSage name or logo; see [NOTICE](NOTICE).
+
+Copyright 2025-2026 Tharun Kumar M.

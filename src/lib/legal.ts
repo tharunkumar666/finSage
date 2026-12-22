@@ -4,4 +4,4 @@ export const LAST_UPDATED = '22 December 2026';
 export const TERMS_VERSION = '2026-12-22';
 export const GRIEVANCE_OFFICER = 'Tharun Kumar M';
 /** The public address for privacy requests and complaints. While empty, the pages say it is not available yet. */
-export const SUPPORT_EMAIL = '';
+export const SUPPORT_EMAIL = 'pavankumarkr0717@gmail.com';
