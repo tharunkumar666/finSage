@@ -15,6 +15,8 @@ const formatCurrency = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 2,
 });
 
+const formatUpdated = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
 const formatAxisValue = (value: number) =>
   `₹${new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}`;
 
@@ -55,13 +57,16 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
     .sort((left, right) => right.value - left.value)
     .slice(0, 8);
   const portfolioValue = investments.reduce((sum, investment) => sum + Number(investment.shares) * Number(investment.current_price), 0);
+  const lastUpdated = investments.map((investment) => investment.updated_at).filter((stamp): stamp is string => Boolean(stamp)).sort().at(-1);
 
   return (
     <section aria-labelledby="holdings-heading" className="rounded-card border border-border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div>
           <h2 id="holdings-heading" className="font-display text-xl text-foreground">Holdings by value</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{chartData.length === 1 ? 'Current portfolio holding' : `Top ${chartData.length} holdings`}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{chartData.length === 1 ? 'Current portfolio holding' : `Top ${chartData.length} holdings`}
+            {lastUpdated && <> · prices as of {formatUpdated.format(new Date(lastUpdated))}</>}
+          </p>
         </div>
         <p className="shrink-0 font-figure text-lg font-medium text-foreground">{formatCurrency.format(portfolioValue)}</p>
       </div>

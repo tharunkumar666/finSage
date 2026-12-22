@@ -149,7 +149,7 @@ const Reports = () => {
             <p className="mt-3 text-base text-muted-foreground">Built from the holdings and debts in your account.</p>
             {portfolio.lastUpdated && (
               <p className="mt-1 text-sm text-muted-foreground">
-                Holdings last updated {dateFormat.format(new Date(portfolio.lastUpdated))}
+                Prices as of {dateFormat.format(new Date(portfolio.lastUpdated))}
               </p>
             )}
           </div>
