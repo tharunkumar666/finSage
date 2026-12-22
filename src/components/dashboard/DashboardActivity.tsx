@@ -51,6 +51,7 @@ const DashboardActivity = ({ activities, isLoading = false, isError = false, onR
               <li key={activity.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="break-words text-sm font-medium leading-5 text-foreground">{activityText(activity.description)}</p>
+                  {activity.details.length > 0 && <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{activity.details.join(', ')}</p>}
                   <p className="mt-1 font-figure text-sm text-muted-foreground">
                     {activity.created_at ? new Date(activity.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
                   </p>

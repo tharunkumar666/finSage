@@ -43,6 +43,8 @@ export interface ActivityLog {
   id: string;
   description: string;
   category: string;
+  /** Everything changed in this area that day, oldest first. */
+  details: string[];
   created_at: string;
 }
 

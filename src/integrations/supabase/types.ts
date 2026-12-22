@@ -19,7 +19,9 @@ export type Database = {
           action: string
           category: string
           created_at: string | null
+          day: string | null
           description: string
+          details: string[]
           id: string
           metadata: Json | null
           user_id: string
@@ -28,7 +30,9 @@ export type Database = {
           action: string
           category: string
           created_at?: string | null
+          day?: string | null
           description: string
+          details?: string[]
           id?: string
           metadata?: Json | null
           user_id: string
@@ -37,7 +41,9 @@ export type Database = {
           action?: string
           category?: string
           created_at?: string | null
+          day?: string | null
           description?: string
+          details?: string[]
           id?: string
           metadata?: Json | null
           user_id?: string

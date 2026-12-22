@@ -19,6 +19,7 @@ interface ActivityItem {
   id: string;
   description: string;
   category: string;
+  details: string[];
   created_at: string;
 }
 
@@ -91,7 +92,7 @@ const History = () => {
   };
 
   const filteredActivities = activities.filter(activity => {
-    const matchesSearch = `${activityText(activity.description)} ${categoryLabel(activity.category)}`.toLowerCase().includes(searchTerm.trim().toLowerCase());
+    const matchesSearch = `${activityText(activity.description)} ${categoryLabel(activity.category)} ${activity.details.join(' ')}`.toLowerCase().includes(searchTerm.trim().toLowerCase());
     const matchesCategory = categoryFilter === 'all' || activity.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
@@ -231,6 +232,11 @@ const History = () => {
                               {timeAgo(activity.created_at)}
                             </time>
                           </div>
+                          {activity.details.length > 0 && (
+                            <ul className="mt-2 list-disc space-y-1 pl-5 text-base text-foreground marker:text-muted-foreground" aria-label="Changes">
+                              {activity.details.map((detail) => <li key={detail} className="break-words">{detail}</li>)}
+                            </ul>
+                          )}
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span className="inline-flex items-center rounded-pill bg-secondary px-2.5 py-0.5 text-sm text-foreground">
                               {categoryLabel(activity.category)}

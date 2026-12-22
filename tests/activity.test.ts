@@ -38,3 +38,11 @@ test('the app reports only sign-in and account events, and never page views', ()
   assert.ok(sent.length >= 5);
   for (const action of sent) assert.ok(allowed.includes(action), `${action} would be ignored by the database`);
 });
+
+test('a day of changes in one area is one entry that lists them all', () => {
+  const sql = read('supabase/migrations/20261222200000_daily_activity_entries.sql');
+  assert.match(sql, /UNIQUE INDEX .* \(user_id, category, day\)/);
+  assert.match(sql, /AT TIME ZONE 'Asia\/Kolkata'/);
+  assert.match(ACTIVITY_COLUMNS, /details/);
+  assert.match(sql, /GRANT SELECT \(details\)/);
+});

@@ -1,5 +1,5 @@
 /** What people may see of an activity entry. Internal codes and metadata stay in the database. */
-export const ACTIVITY_COLUMNS = 'id, description, category, created_at';
+export const ACTIVITY_COLUMNS = 'id, description, category, details, created_at';
 
 export const ACTIVITY_CATEGORIES: Record<string, string> = {
   authentication: 'Sign-in and security',
