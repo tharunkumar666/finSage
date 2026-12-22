@@ -98,6 +98,7 @@ const Privacy = () => {
               <li><strong>Supabase:</strong> sign-in, database and server functions.</li>
               <li><strong>Vercel:</strong> hosting for the website.</li>
               <li><strong>Google Gemini and OpenRouter:</strong> AI explanations, only when you ask for one. A portfolio review sends your holdings as percentages, without their names. It includes your risk profile only if you turn that on in Settings. Stock notes send details of the stock you picked, and the budget if you enter one. We do not send your name or email. Each provider handles requests under its own terms.</li>
+              <li><strong>Gmail (Google):</strong> delivers account emails, such as confirming your address or resetting your password. It handles your email address and the message.</li>
               <li><strong>Resend:</strong> delivers messages from our Contact form to our inbox. It handles the name, email address and message you type there.</li>
               <li><strong>Yahoo Finance:</strong> stock prices, exchange rates and headlines. It receives the name or code being looked up, not who you are.</li>
               <li><strong>AMFI and Google News:</strong> Indian mutual fund prices and headlines. We download these without sending any of your information.</li>
