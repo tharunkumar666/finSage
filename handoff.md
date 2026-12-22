@@ -4,13 +4,14 @@
 
 - **Live:** `main` deploys to Vercel project `fin-sage` (https://fin-sage-olive.vercel.app). Last app change: `1fd410c`. Database and functions: Supabase `Finsagev1` (`ersufspjnyabtdswqusb`).
 - **Architecture, data map and flows:** see [README.md](README.md#architecture). Design rules: [DESIGN.md](DESIGN.md).
-- **Functions (all active):** ai-advisor v10, stock-insights v8, financial-data v6, instrument-search v1, market-news-ingest v9, stock-universe-sync v4, portfolio-price-refresh v3.
+- **Functions (all active):** ai-advisor v10, stock-insights v8, financial-data v6, instrument-search v1, delete-account v1, market-news-ingest v9, stock-universe-sync v4, portfolio-price-refresh v3.
 - **Schedules (all active, UTC):** `finsage-market-news-15m` `*/15 * * * *`; `finsage-portfolio-prices-ist-noon-midnight` `30 6,18 * * *`; `finsage-stock-universe-12h` `0 */12 * * *`.
-- **Migrations:** applied by hand through `20261222200000`. Never run `supabase db push`; apply one file at a time with `supabase db query`.
-- **Checks:** typecheck, lint (0 errors, 10 old warnings), 46 regression tests and the build pass. The Hallmark sweep reports 1 FAIL: the Google price link in `AddInvestmentDialog.tsx` was reworded, not removed.
+- **Migrations:** applied by hand through `20261222210000`. Never run `supabase db push`; apply one file at a time with `supabase db query`.
+- **Checks:** typecheck, lint (0 errors, 10 old warnings), 51 regression tests and the build pass. The Hallmark sweep reports 1 FAIL: the Google price link in `AddInvestmentDialog.tsx` was reworded, not removed.
 - **Not yet proven live:** a scheduled price update for a mutual fund (none is saved yet), and a trigger-written history entry from a real signed-in change (tested only in a rolled-back transaction).
 - **Watch:** up to 96 AI summaries a day; the Gemini and OpenRouter free limits were not checked.
-- **Still open:** account deletion only records a request; no saved debt plan; Settings and profile setup default to USD/United States; Privacy and Terms show today's date as "Last updated"; removing an investment has no confirmation; the risk quiz shows complete even if saving fails; nothing writes `login_sessions`; the shared test password should be reset.
+- **Account deletion:** `delete-account` re-checks the password, then calls `auth.admin.deleteUser`; all user tables cascade (tested in a rolled-back transaction) and `rate_limits` is cleared separately. Any new table with a `user_id` must reference `auth.users(id) ON DELETE CASCADE`; `tests/account.test.ts` checks this. A real deletion on the live site has not been run.
+- **Still open:** nothing writes `login_sessions`, so the Settings device list stays empty (real sessions are in `auth.sessions`); removing a debt has no confirmation; Privacy and Terms have not had a legal review. When their text changes, update `LAST_UPDATED` in each page.
 
 Sections 1 to 10 below are a dated record. Where they disagree with this section or Section 11, these are current.
 

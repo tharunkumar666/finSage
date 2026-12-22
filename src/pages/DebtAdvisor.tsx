@@ -13,6 +13,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
 import { useDebts, useCreateDebt, useUpdateDebt, useDeleteDebt } from '@/hooks/useDebts';
+import { useDebtPlan, type DebtPlan } from '@/hooks/useDebtPlan';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { calculatePayoffPlan, type PayoffStrategy } from '@/lib/payoffPlan';
@@ -49,8 +50,13 @@ const DebtAdvisor = () => {
   const createDebt = useCreateDebt();
   const updateDebt = useUpdateDebt();
   const deleteDebt = useDeleteDebt();
-  const [strategy, setStrategy] = useState<PayoffStrategy>('avalanche');
-  const [extraPayment, setExtraPayment] = useState(200);
+  const { saved: savedPlan, save: savePlan } = useDebtPlan();
+  // Choices made in this visit; until then the saved plan applies.
+  const [draftPlan, setDraftPlan] = useState<DebtPlan | null>(null);
+  const { strategy, extraPayment }: DebtPlan = draftPlan ?? savedPlan.data ?? { strategy: 'avalanche', extraPayment: 200 };
+  const setStrategy = (next: PayoffStrategy) => setDraftPlan({ strategy: next, extraPayment });
+  const setExtraPayment = (next: number) => setDraftPlan({ strategy, extraPayment: next });
+  const planIsSaved = savedPlan.data?.strategy === strategy && savedPlan.data.extraPayment === extraPayment;
   const [newDebt, setNewDebt] = useState<DebtDraft>(emptyDraft);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
@@ -156,6 +162,16 @@ const DebtAdvisor = () => {
     }
   };
 
+  const keepPlan = async () => {
+    try {
+      await savePlan.mutateAsync({ strategy, extraPayment });
+      setDraftPlan(null);
+      toast({ title: 'Plan saved', description: 'It will be here next time you open this page.' });
+    } catch {
+      toast({ title: 'Plan not saved', description: 'Check your connection and try again.', variant: 'destructive' });
+    }
+  };
+
   const openEdit = (debt: Debt) => {
     setFieldErrors(({ editName, editBalance, editRate, editMinimum, ...rest }) => rest);
     setEditingDebt(debt);
@@ -189,7 +205,7 @@ const DebtAdvisor = () => {
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
-            {isLoading ? (
+            {isLoading || savedPlan.isLoading ? (
               <motion.div key="loading" {...arrive} aria-busy="true">
                 <p role="status" className="sr-only">Loading your saved debts…</p>
                 <LedgerSkeleton />
@@ -351,6 +367,15 @@ const DebtAdvisor = () => {
                       <Input id="extraPayment" type="number" inputMode="decimal" min="0" step="100" className={`scroll-mt-24 ${fieldClass}`} aria-describedby="extraPayment-help" value={extraPayment} onChange={(event) => setExtraPayment(Math.max(0, Number(event.target.value) || 0))} />
                       <p id="extraPayment-help" className="text-sm leading-5 text-muted-foreground">Added to your minimum payments and rolled forward as balances clear.</p>
                     </div>
+                    <Button type="button" className="mt-4 w-full" variant="secondary" loading={savePlan.isPending} disabled={planIsSaved} onClick={() => void keepPlan()}>
+                      {planIsSaved ? 'Plan saved' : 'Save plan'}
+                    </Button>
+                    <p role="status" className="mt-2 min-h-5 text-sm leading-5 text-muted-foreground">
+                      {savedPlan.isError ? 'Your saved plan could not be loaded. Saving now replaces it.'
+                        : planIsSaved && savedPlan.data ? <>Saved <span className="font-figure">{new Date(savedPlan.data.savedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</span></>
+                        : savedPlan.data ? 'You have changes that are not saved.'
+                        : 'Save your choices to see the same plan next time.'}
+                    </p>
                   </section>
 
                   <section id="add-debt" aria-labelledby="add-title" className="scroll-mt-24 rounded-card border border-border bg-card p-5 sm:p-6">

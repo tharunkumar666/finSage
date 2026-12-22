@@ -42,8 +42,8 @@ const Profile = () => {
   const [profileData, setProfileData] = useState({
     name: '',
     email: '',
-    country: '',
-    currency: 'USD',
+    country: 'India',
+    currency: 'INR',
     risk_profile: 'Not Assessed',
     avatar_url: ''
   });
@@ -59,8 +59,8 @@ const Profile = () => {
     setProfileData({
       name: user.user_metadata?.name || '',
       email: user.email || '',
-      country: '',
-      currency: 'USD',
+      country: 'India',
+      currency: 'INR',
       risk_profile: 'Not Assessed',
       avatar_url: user.user_metadata?.avatar_url || ''
     });
@@ -76,8 +76,8 @@ const Profile = () => {
         setProfileData({
           name: data.name || '',
           email: user.email || data.email || '',
-          country: data.country || '',
-          currency: data.currency || 'USD',
+          country: data.country || 'India',
+          currency: data.currency || 'INR',
           risk_profile: data.risk_profile || 'Not Assessed',
           avatar_url: data.avatar_url || ''
         });

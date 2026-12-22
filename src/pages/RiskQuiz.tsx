@@ -2,17 +2,20 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ArrowRight } from 'lucide-react';
+import { AlertCircle, Check, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 const RiskQuiz = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const prefersReducedMotion = useReducedMotion();
+  const outcomeRef = useRef<HTMLHeadingElement>(null);
   const stepLabelRef = useRef<HTMLParagraphElement>(null);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
@@ -20,6 +23,8 @@ const RiskQuiz = () => {
   const [riskScore, setRiskScore] = useState(0);
   const [riskLevel, setRiskLevel] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [hasInvestments, setHasInvestments] = useState(false);
 
   useEffect(() => {
@@ -176,26 +181,33 @@ const RiskQuiz = () => {
     setRiskScore(totalScore);
     setRiskLevel(level);
 
-    // Update user profile with risk assessment
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        await supabase
-          .from('profiles')
-          .update({ risk_profile: level })
-          .eq('user_id', user.id);
-      }
-    } catch (error) {
-      console.error('Error updating risk profile:', error);
-    }
+    await saveResult(level);
+  };
 
-    setIsCompleted(true);
+  // The assessment is complete only once the result is really saved.
+  const saveResult = async (level: string) => {
+    setIsSaving(true);
+    try {
+      if (!user) throw new Error('Not signed in');
+      const { error } = await supabase
+        .from('profiles')
+        .upsert({ user_id: user.id, risk_profile: level }, { onConflict: 'user_id' });
+      if (error) throw error;
+      setSaveFailed(false);
+      setIsCompleted(true);
+    } catch (error) {
+      console.error('Error saving risk profile:', error);
+      setSaveFailed(true);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const handleStartOver = () => {
     setCurrentQuestion(0);
     setAnswers([]);
     setIsCompleted(false);
+    setSaveFailed(false);
     setRiskScore(0);
     setRiskLevel('');
     setIsProcessing(false);
@@ -211,10 +223,39 @@ const RiskQuiz = () => {
 
   const progress = ((currentQuestion + 1) / questions.length) * 100;
 
+  // The last answer sits low on a phone: bring the outcome into view and tell screen readers.
+  useEffect(() => {
+    if (!saveFailed && !isCompleted) return;
+    window.scrollTo(0, 0);
+    outcomeRef.current?.focus({ preventScroll: true });
+  }, [saveFailed, isCompleted]);
+
   // Keep keyboard focus in the flow when the answered question unmounts.
   useEffect(() => {
     if (currentQuestion > 0) stepLabelRef.current?.focus();
   }, [currentQuestion]);
+
+  if (saveFailed) {
+    return (
+      <div className="min-h-screen bg-background pb-20 md:pb-0">
+        <Header />
+        <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
+          <section aria-labelledby="risk-unsaved-title" className="mx-auto max-w-xl">
+            <h1 id="risk-unsaved-title" ref={outcomeRef} tabIndex={-1} className="outline-none font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">Your result isn’t saved</h1>
+            <p role="alert" className="mt-4 flex items-start gap-2 text-base text-foreground">
+              <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-error" aria-hidden="true" />
+              <span><span className="font-medium text-error">Error:</span> we couldn’t save your risk profile, so your account hasn’t changed. Check your connection and try again. Your answers are still here.</span>
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Button size="lg" loading={isSaving} onClick={() => void saveResult(riskLevel)}>Try saving again</Button>
+              <Button size="lg" variant="secondary" disabled={isSaving} onClick={handleStartOver}>Start over</Button>
+            </div>
+          </section>
+        </main>
+        <Footer />
+      </div>
+    );
+  }
 
   if (isCompleted) {
     return (
@@ -233,7 +274,7 @@ const RiskQuiz = () => {
               <Check className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
               Question {questions.length} of {questions.length} answered
             </p>
-            <h1 id="risk-result-title" className="mt-3 font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
+            <h1 id="risk-result-title" ref={outcomeRef} tabIndex={-1} className="outline-none mt-3 font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
               Assessment complete
             </h1>
 

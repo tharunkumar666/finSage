@@ -35,7 +35,7 @@ test('the app reports only sign-in and account events, and never page views', ()
   const allowed = [...read('supabase/migrations/20261222190000_record_real_activity.sql').matchAll(/WHEN '([a-z_]+)' THEN what := '/g)].map((match) => match[1]);
   assert.ok(allowed.includes('user_login') && !allowed.some((action) => action.endsWith('_viewed')));
   const sent = sources('src').flatMap((path) => [...read(path).matchAll(/(?:p_action: |logActivity\([^,]+, )'([a-z_]+)'/g)].map((match) => match[1]));
-  assert.ok(sent.length >= 5);
+  assert.ok(sent.length >= 4);
   for (const action of sent) assert.ok(allowed.includes(action), `${action} would be ignored by the database`);
 });
 

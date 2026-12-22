@@ -86,6 +86,27 @@ export type Database = {
         }
         Relationships: []
       }
+      debt_plans: {
+        Row: {
+          extra_payment: number
+          strategy: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          extra_payment?: number
+          strategy: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          extra_payment?: number
+          strategy?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       debts: {
         Row: {
           balance: number

@@ -1,6 +1,6 @@
 
 import { useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
-import { Settings as SettingsIcon, Bell, Shield, Check, User, Trash2, Smartphone, Monitor, Moon, Sun } from 'lucide-react';
+import { Settings as SettingsIcon, Bell, Shield, Check, User, Smartphone, Monitor, Moon, Sun } from 'lucide-react';
 import { z } from 'zod';
 import { useAnimate, useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -11,9 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
 import { FieldError } from '@/components/ui/field-error';
-import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -21,6 +19,7 @@ import { toast } from '@/hooks/use-toast';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog';
 import PageTransition from '@/components/PageTransition';
 
 interface UserProfile {
@@ -118,7 +117,7 @@ const Settings = () => {
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-  const [profile, setProfile] = useState<UserProfile>({});
+  const [profile, setProfile] = useState<UserProfile>({ country: 'India', currency: 'INR' });
   const [preferences, setPreferences] = useState<UserPreferences>({});
   const [notifications, setNotifications] = useState<NotificationPreferences>({});
   const [loginSessions, setLoginSessions] = useState<LoginSession[]>([]);
@@ -152,7 +151,7 @@ const Settings = () => {
 
   useEffect(() => {
     if (userData) {
-      if (userData.profile) setProfile(userData.profile);
+      if (userData.profile) setProfile({ ...userData.profile, country: userData.profile.country || 'India', currency: userData.profile.currency || 'INR' });
       if (userData.preferences) setPreferences(userData.preferences);
       if (userData.notifications) setNotifications(userData.notifications);
       setLoginSessions(userData.sessions);
@@ -322,32 +321,6 @@ const Settings = () => {
     setLoading(false);
   };
 
-  const deleteAccount = async () => {
-    if (!user) return;
-
-    try {
-      const { error } = await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'account_deletion_requested',
-        p_description: 'User requested account deletion',
-        p_category: 'account'
-      });
-      // This entry is the request itself, so a failure must not look like success.
-      if (error) throw error;
-
-      toast({
-        title: "Account deletion requested",
-        description: "Your account deletion request has been submitted. You will receive an email with further instructions.",
-      });
-    } catch (error) {
-      toast({
-        title: "Error",
-        description: "Failed to request account deletion",
-        variant: "destructive"
-      });
-    }
-  };
-
   const logoutAllOtherDevices = async () => {
     try {
       await supabase.auth.signOut({ scope: 'others' });
@@ -448,17 +421,17 @@ const Settings = () => {
                     <SettingRow htmlFor="currency" label="Currency">
                       <Select
                         name="currency"
-                        value={profile.currency || 'USD'}
+                        value={profile.currency}
                         onValueChange={(value) => setProfile({...profile, currency: value})}
                       >
                         <SelectTrigger id="currency">
                           <SelectValue placeholder="Select currency" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
                           <SelectItem value="USD">US Dollar (USD)</SelectItem>
                           <SelectItem value="EUR">Euro (EUR)</SelectItem>
                           <SelectItem value="GBP">British Pound (GBP)</SelectItem>
-                          <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
                           <SelectItem value="AUD">Australian Dollar (AUD)</SelectItem>
                           <SelectItem value="CAD">Canadian Dollar (CAD)</SelectItem>
                           <SelectItem value="JPY">Japanese Yen (JPY)</SelectItem>
@@ -468,20 +441,20 @@ const Settings = () => {
                     <SettingRow htmlFor="country" label="Country">
                       <Select
                         name="country"
-                        value={profile.country || 'United States'}
+                        value={profile.country}
                         onValueChange={(value) => setProfile({...profile, country: value})}
                       >
                         <SelectTrigger id="country">
                           <SelectValue placeholder="Select country" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="India">India</SelectItem>
                           <SelectItem value="United States">United States</SelectItem>
                           <SelectItem value="Canada">Canada</SelectItem>
                           <SelectItem value="United Kingdom">United Kingdom</SelectItem>
                           <SelectItem value="Australia">Australia</SelectItem>
                           <SelectItem value="Germany">Germany</SelectItem>
                           <SelectItem value="France">France</SelectItem>
-                          <SelectItem value="India">India</SelectItem>
                         </SelectContent>
                       </Select>
                     </SettingRow>
@@ -494,31 +467,7 @@ const Settings = () => {
                       <p className="text-sm text-muted-foreground">
                         This action cannot be undone. All your data will be permanently deleted.
                       </p>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button type="button" variant="destructive" className="w-full shrink-0 sm:w-auto">
-                            <Trash2 aria-hidden="true" />
-                            Delete account…
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle className="font-display text-xl">Are you absolutely sure?</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              This action cannot be undone. This will permanently delete your account
-                              and remove your data from our servers.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter className="gap-2 sm:gap-0">
-                            <AlertDialogCancel>Cancel</AlertDialogCancel>
-                            <AlertDialogPrimitive.Action asChild>
-                              <Button type="button" variant="destructive" onClick={deleteAccount}>
-                                Delete account
-                              </Button>
-                            </AlertDialogPrimitive.Action>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
+                      <DeleteAccountDialog />
                     </div>
                   </SettingsGroup>
                 </SettingsRegion>

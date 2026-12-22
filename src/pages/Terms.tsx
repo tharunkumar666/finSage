@@ -4,6 +4,8 @@ import Footer from '@/components/layout/Footer';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
 
+const LAST_UPDATED = '22 December 2026';
+
 const sections = [
   { id: 'acceptance', title: '1. Acceptance of Terms' },
   { id: 'description', title: '2. Description of Service' },
@@ -11,6 +13,7 @@ const sections = [
   { id: 'acceptable-use', title: '4. Acceptable Use' },
   { id: 'disclaimers', title: '5. Disclaimers' },
   { id: 'liability', title: '6. Limitation of Liability' },
+  { id: 'changes', title: '7. Changes and Contact' },
 ];
 
 const sectionIds = sections.map((s) => s.id);
@@ -46,7 +49,7 @@ const Terms = () => {
       <main id="main-content" className="lp-container pg-doc">
         <header className="pg-doc__head">
           <h1>Terms of Service</h1>
-          <p>Last updated: {new Date().toLocaleDateString('en-IN', { year: 'numeric', month: 'long', day: 'numeric' })}</p>
+          <p>Last updated: {LAST_UPDATED}</p>
         </header>
 
         <nav className="pg-doc__toc" aria-label="Terms of Service sections">
@@ -69,11 +72,13 @@ const Terms = () => {
           <section id="description" aria-labelledby="description-h">
             <h2 id="description-h">2. Description of Service</h2>
             <p>FinSage is a personal-finance workspace for students and early-career people. It includes investment and debt tracking, savings goals, calculators, market headlines, and optional AI-generated educational summaries.</p>
+            <p>Prices, exchange rates and headlines come from outside sources. They can be delayed, wrong or unavailable, so check them before you act. Payoff dates and other projections are estimates based on what you enter.</p>
           </section>
 
           <section id="accounts" aria-labelledby="accounts-h">
             <h2 id="accounts-h">3. User Accounts</h2>
             <p>You are responsible for maintaining the confidentiality of your account credentials. You must provide accurate information during registration and keep your account details up to date.</p>
+            <p>You can delete your account at any time in Settings. Deletion happens straight away and cannot be undone.</p>
           </section>
 
           <section id="acceptable-use" aria-labelledby="acceptable-use-h">
@@ -89,6 +94,12 @@ const Terms = () => {
           <section id="liability" aria-labelledby="liability-h">
             <h2 id="liability-h">6. Limitation of Liability</h2>
             <p>FinSage and its creators shall not be liable for any financial losses, damages, or adverse outcomes resulting from the use of this platform or reliance on its AI-generated insights. Use the service at your own risk.</p>
+          </section>
+
+          <section id="changes" aria-labelledby="changes-h">
+            <h2 id="changes-h">7. Changes and Contact</h2>
+            <p>We may change the service or these terms. When the terms change, we will update this page and the date at the top.</p>
+            <p>For questions, please use our <a href="/contact">Contact page</a>.</p>
           </section>
         </article>
       </main>

@@ -12,11 +12,11 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
-- **Debt payoff:** avalanche and snowball plans with month-by-month projections.
+- **Debt payoff:** avalanche and snowball plans with month-by-month projections. Your chosen order and extra amount can be saved.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
 - **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
 - **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, with each day's changes gathered into one entry per area, written by the database so entries can't be made up from the browser.
-- **Account:** Supabase sign-in, profile, preferences, and a light theme with an optional night theme.
+- **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, and permanent account deletion confirmed with your password.
 
 ## Architecture
 
@@ -44,6 +44,7 @@ flowchart LR
 | `ai-advisor` | Signed-in user | Portfolio analysis and recommendations (Gemini first) |
 | `stock-insights` | Signed-in user | Validates a symbol and returns price and insights |
 | `instrument-search` | Signed-in user | Finds stocks, ETFs and mutual funds by name and prices the chosen one |
+| `delete-account` | Signed-in user | Checks the password, then permanently deletes the caller's account and data |
 | `financial-data` | Signed-in user | Price history |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
@@ -59,6 +60,8 @@ User functions check the user's session, validate input and apply per-user rate 
 - **Goal questions:** fixed rules in the browser pick one question at a time from your goals. No AI is involved, and a goal changes only when you confirm.
 - **Activity history:** database triggers record real changes, gathered into one entry per area per day (Indian time). The browser can only report sign-in and account events by name; it cannot choose the wording or read internal codes.
 
+- **Deleting an account:** `delete-account` takes the account from the verified session, never from the request. Every table with personal data cascades from the sign-in record, so one delete removes everything together.
+
 ### Data
 
 Every table has row-level security.
@@ -66,7 +69,7 @@ Every table has row-level security.
 | Tables | Who can reach them |
 | --- | --- |
 | `profiles`, `user_preferences`, `notification_preferences`, `emergency_contacts`, `bank_accounts` | The owner. Bank accounts hold only the last four digits |
-| `investments`, `investment_plans`, `debts`, `financial_goals`, `goal_question_answers` | The owner |
+| `investments`, `investment_plans`, `debts`, `debt_plans`, `financial_goals`, `goal_question_answers` | The owner |
 | `activity_history`, `login_sessions` | The owner can read; only the server writes |
 | `market_news`, `market_news_digest`, `market_stock_universe` | Shared market data, written by scheduled functions |
 | `rate_limits`, `system_rate_limits`, `market_stock_sync_runs` | Server only |
@@ -98,7 +101,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question and activity-history tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history and account tests
 - `npm run build`
 
 ## Deploy
@@ -126,8 +129,7 @@ Checks:
 ## Not yet built
 
 - Premium subscriptions and payments
-- Account deletion (the Settings option currently only records the request)
-- A saved debt plan
+- A list of signed-in devices (the Settings section exists, but nothing fills it yet)
 
 ## Licence
 

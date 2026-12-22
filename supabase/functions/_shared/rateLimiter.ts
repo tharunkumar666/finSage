@@ -15,6 +15,7 @@ const TIER_LIMITS: Record<string, { free: RateLimitConfig; premium: RateLimitCon
   'stock-insights': { free: { perMinute: 5, daily: 10 }, premium: { perMinute: 15, daily: 100 } },
   'financial-data': { free: { perMinute: 10, daily: 50 }, premium: { perMinute: 30, daily: 200 } },
   'instrument-search': { free: { perMinute: 30, daily: 300 }, premium: { perMinute: 60, daily: 1000 } },
+  'delete-account': { free: { perMinute: 5, daily: 20 }, premium: { perMinute: 5, daily: 20 } },
 };
 
 export function getLimitsForEndpoint(endpoint: string, isPremium = false): RateLimitConfig {

@@ -49,8 +49,8 @@ const ProfileCompletion = () => {
     name: '',
     phone: '',
     dateOfBirth: '',
-    country: '',
-    currency: '',
+    country: 'India',
+    currency: 'INR',
   });
   
   const [emergencyContact, setEmergencyContact] = useState({
@@ -100,8 +100,8 @@ const ProfileCompletion = () => {
           name: profile.name || '',
           phone: '', // Profile table doesn't have phone field
           dateOfBirth: '', // Profile table doesn't have date_of_birth field
-          country: profile.country || '',
-          currency: profile.currency || 'USD'
+          country: profile.country || 'India',
+          currency: profile.currency || 'INR'
         });
         setCompletionSteps(prev => ({ 
           ...prev, 
@@ -485,13 +485,13 @@ const ProfileCompletion = () => {
                             <SelectValue placeholder="Select country" />
                           </SelectTrigger>
                           <SelectContent>
+                            <SelectItem value="India">India</SelectItem>
                             <SelectItem value="United States">United States</SelectItem>
                             <SelectItem value="Canada">Canada</SelectItem>
                             <SelectItem value="United Kingdom">United Kingdom</SelectItem>
                             <SelectItem value="Australia">Australia</SelectItem>
                             <SelectItem value="Germany">Germany</SelectItem>
                             <SelectItem value="France">France</SelectItem>
-                            <SelectItem value="India">India</SelectItem>
                           </SelectContent>
                         </Select>
                         <p className="min-h-5" aria-hidden="true" />
@@ -505,12 +505,12 @@ const ProfileCompletion = () => {
                           <SelectValue placeholder="Select currency" />
                         </SelectTrigger>
                         <SelectContent>
+                          <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
                           <SelectItem value="USD">US Dollar (USD)</SelectItem>
                           <SelectItem value="EUR">Euro (EUR)</SelectItem>
                           <SelectItem value="GBP">British Pound (GBP)</SelectItem>
                           <SelectItem value="CAD">Canadian Dollar (CAD)</SelectItem>
                           <SelectItem value="AUD">Australian Dollar (AUD)</SelectItem>
-                          <SelectItem value="INR">Indian Rupee (INR)</SelectItem>
                         </SelectContent>
                       </Select>
                       <p className="min-h-5" aria-hidden="true" />

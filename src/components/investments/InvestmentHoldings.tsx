@@ -122,7 +122,7 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                           className="min-h-11 text-error focus:bg-error-soft focus:text-error"
                         >
                           <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
-                          Remove
+                          Remove…
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>

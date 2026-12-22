@@ -29,7 +29,7 @@ export async function getInstrumentQuote(symbol: string): Promise<InstrumentQuot
   return data as InstrumentQuote;
 }
 
-async function getFunctionErrorMessage(error: Error & { context?: unknown }): Promise<string> {
+export async function getFunctionErrorMessage(error: Error & { context?: unknown }): Promise<string> {
   if (error.context instanceof Response) {
     try {
       const body = await error.context.clone().json();

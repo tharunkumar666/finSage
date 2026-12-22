@@ -11,6 +11,7 @@ import InvestmentHoldings from '@/components/investments/InvestmentHoldings';
 import AddInvestmentDialog from '@/components/investments/AddInvestmentDialog';
 import EditInvestmentDialog from '@/components/investments/EditInvestmentDialog';
 import InvestmentRecommendations from '@/components/investments/InvestmentRecommendations';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { useInvestments, useDeleteInvestment } from '@/hooks/useInvestments';
 import { useToast } from '@/hooks/use-toast';
 import type { InvestmentWithMetrics } from '@/types';
@@ -20,6 +21,9 @@ const Investments = () => {
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingInvestment, setEditingInvestment] = useState<InvestmentWithMetrics | null>(null);
+
+  const [removing, setRemoving] = useState<InvestmentWithMetrics | null>(null);
+  const [isRemoveOpen, setIsRemoveOpen] = useState(false);
 
   const { data: rawInvestments, isLoading, isError, isFetching, refetch } = useInvestments();
   const deleteMutation = useDeleteInvestment();
@@ -32,12 +36,19 @@ const Investments = () => {
     return { ...inv, totalValue, gainLoss, gainLossPercent };
   });
 
-  const removeInvestment = async (id: string) => {
+  const askToRemove = (id: string) => {
+    setRemoving(userInvestments.find((investment) => investment.id === id) ?? null);
+    setIsRemoveOpen(true);
+  };
+
+  const removeInvestment = async () => {
+    if (!removing) return;
     try {
-      await deleteMutation.mutateAsync(id);
+      await deleteMutation.mutateAsync(removing.id);
+      setIsRemoveOpen(false);
       toast({ title: 'Investment removed', description: 'Your investment has been successfully removed.' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to remove investment', variant: 'destructive' });
+      toast({ title: 'Error', description: 'The investment was not removed. Check your connection and try again.', variant: 'destructive' });
     }
   };
 
@@ -115,7 +126,7 @@ const Investments = () => {
 
             <TabsContent value="holdings" className="space-y-6">
               {loadFailed ? errorPanel : (
-                <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={removeInvestment} />
+                <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={askToRemove} />
               )}
             </TabsContent>
 
@@ -140,6 +151,20 @@ const Investments = () => {
           </Tabs>
         </main>
       </PageTransition>
+      <AlertDialog open={isRemoveOpen} onOpenChange={(open) => { if (!deleteMutation.isPending) setIsRemoveOpen(open); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="break-words font-display text-xl">Remove {removing?.name}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It will be deleted from your portfolio and reports. This cannot be undone, but you can add it again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2 sm:gap-0">
+            <AlertDialogCancel disabled={deleteMutation.isPending}>Keep it</AlertDialogCancel>
+            <Button type="button" variant="destructive" loading={deleteMutation.isPending} onClick={() => void removeInvestment()}>Remove investment</Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <Footer />
     </div>
   );
