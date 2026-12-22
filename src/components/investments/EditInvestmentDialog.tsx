@@ -11,7 +11,7 @@ import type { InvestmentWithMetrics } from '@/types';
 
 const investmentSchema = z.object({
   name: z.string().trim().min(1, 'Investment name is required').max(100, 'Name must be less than 100 characters'),
-  symbol: z.string().trim().min(1, 'Symbol is required').max(10, 'Symbol must be less than 10 characters'),
+  symbol: z.string().trim().min(1, 'Symbol is required').max(20, 'Symbol must be 20 characters or fewer'),
   shares: z.number().positive('Shares must be greater than 0'),
   currentPrice: z.number().positive('Price must be greater than 0'),
   // 0 or blank means "not entered", so the current price is used instead.

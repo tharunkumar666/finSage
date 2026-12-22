@@ -98,3 +98,10 @@
 - **Checks:** tsc OK, lint 0 errors (10 old warnings), regression 20/20, build OK, Hallmark sweep 0 FAIL / 0 REFLEX.
 - **Known data issue:** the owner's TCS.NS holding is saved at ₹309.10; Yahoo gives ~₹2,513. The first run will change the dashboard value sharply.
 - **Price source:** Yahoo's chart endpoint is unofficial. Google Finance and Moneycontrol have no public price API; do not scrape them. If Yahoo stops working, use a paid market-data provider.
+
+## 11. PRICE JOB FIX AND WORLD MARKETS (2026-12-22)
+
+- **Fault:** the first scheduled run (22 Dec 06:30 UTC) updated nothing. `check_system_rate_limit` only allows the two `market-news-ingest_*` endpoint names, so `portfolio-price-refresh` got an error and returned 503. The check was removed from that function (signed calls only, safe to repeat). `cron.job_run_details` says "succeeded" even when the function fails; check `net._http_response` (kept about 6 hours) instead.
+- **Rupee conversion:** `supabase/functions/_shared/quotes.ts` converts Yahoo quotes to INR (including pence and other minor units) for the price job and `stock-insights`. A missing price or rate leaves the holding untouched.
+- **News every 15 minutes:** migration `20261222160000` allows `market-news-ingest_15m` and 96 runs a day; cron job renamed `finsage-market-news-15m`. The AI summary is still rewritten at most every 2 hours.
+- **World news:** `market-news-ingest` reads six regional Google News searches and 13 company feeds; the AI summary gets an equal share of headlines per region.

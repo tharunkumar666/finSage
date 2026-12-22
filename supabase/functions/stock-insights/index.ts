@@ -6,6 +6,7 @@ import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 import { stockInsightsSchema } from '../_shared/validators.ts';
 import { completeWithOpenRouter } from '../_shared/openRouter.ts';
+import { createRupeeRates } from '../_shared/quotes.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
 // Popular Indian stock symbols mapping for validation
@@ -46,7 +47,7 @@ async function fetchStockData(symbol: string) {
 
   for (const sym of symbolsToTry) {
     try {
-      const stockUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${sym}?interval=1d&range=5d`;
+      const stockUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d`;
       const stockResponse = await fetch(stockUrl, {
         headers: { 'User-Agent': 'Mozilla/5.0' },
       });
@@ -104,7 +105,7 @@ serve(async (req) => {
     const stockResult = await fetchStockData(symbol.toUpperCase());
 
     if (!stockResult) {
-      return errorResponse(400, `Stock symbol "${symbol}" not found. For Indian stocks, try: RELIANCE, TCS, INFY, HDFCBANK, SBIN, ITC, etc.`, corsHeaders);
+      return errorResponse(400, `Stock symbol "${symbol}" not found. Add the exchange ending used by Yahoo Finance, such as TCS.NS (India), HSBA.L (London), 7203.T (Tokyo) or SAP.DE (Germany). US stocks need no ending.`, corsHeaders);
     }
 
     const { result, queriedSymbol } = stockResult;
@@ -133,6 +134,22 @@ serve(async (req) => {
       );
     }
 
+    // FinSage keeps every amount in rupees, so convert quotes from other exchanges.
+    const rupeeRate = await createRupeeRates()(currency);
+    if (rupeeRate === null) {
+      return errorResponse(502, `The ${currency} to rupee rate is unavailable. Try again shortly.`, corsHeaders);
+    }
+    const inRupees = (value: number) => Math.round(value * rupeeRate * 100) / 100;
+    const rupeeQuote = {
+      currentPrice: inRupees(currentPrice),
+      previousClose: inRupees(previousClose),
+      priceChange: inRupees(priceChange),
+      priceChangePercent,
+      currency: 'INR',
+      quotedPrice: currentPrice,
+      quotedCurrency: currency,
+    };
+
     // If only price is requested
     if (action === 'price') {
       return new Response(
@@ -140,11 +157,7 @@ serve(async (req) => {
           isValid: true,
           symbol: queriedSymbol,
           shortName,
-          currentPrice,
-          previousClose,
-          priceChange,
-          priceChangePercent,
-          currency,
+          ...rupeeQuote,
           name: longName,
           exchange: exchangeName
         }),
@@ -169,7 +182,7 @@ Currency: ${currency}
 ${marketCap ? `Market Cap: ${currency} ${marketCap}` : ''}
 ${fiftyTwoWeekHigh ? `52 Week High: ${currency} ${fiftyTwoWeekHigh}` : ''}
 ${fiftyTwoWeekLow ? `52 Week Low: ${currency} ${fiftyTwoWeekLow}` : ''}
-${userBudget ? `User-entered budget for a simple share-count calculation: ${currency} ${userBudget}` : ''}
+${userBudget ? `User-entered budget for a simple share-count calculation: INR ${userBudget} (one share is about INR ${rupeeQuote.currentPrice})` : ''}
 
 Provide a concise analysis (max 200 words) covering:
 1. Brief company overview (what the company does)
@@ -188,8 +201,8 @@ Do not recommend buying, selling, or holding, predict returns, or decide whether
     let canInvest = true;
     let affordableShares = 0;
     if (userBudget && userBudget > 0) {
-      canInvest = userBudget >= currentPrice;
-      affordableShares = Math.floor(userBudget / currentPrice);
+      canInvest = userBudget >= rupeeQuote.currentPrice;
+      affordableShares = Math.floor(userBudget / rupeeQuote.currentPrice);
     }
 
     const responseData = {
@@ -198,14 +211,10 @@ Do not recommend buying, selling, or holding, predict returns, or decide whether
       shortName,
       name: longName,
       exchange: exchangeName,
-      currentPrice,
-      previousClose,
-      priceChange,
-      priceChangePercent,
-      currency,
-      marketCap,
-      fiftyTwoWeekHigh,
-      fiftyTwoWeekLow,
+      ...rupeeQuote,
+      marketCap: marketCap && inRupees(marketCap),
+      fiftyTwoWeekHigh: fiftyTwoWeekHigh && inRupees(fiftyTwoWeekHigh),
+      fiftyTwoWeekLow: fiftyTwoWeekLow && inRupees(fiftyTwoWeekLow),
       insights,
       canInvest,
       affordableShares,

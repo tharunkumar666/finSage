@@ -10,8 +10,8 @@ SELECT vault.create_secret('<publishable-key>', 'finsage_publishable_key');
 SELECT vault.create_secret('<same-random-token-as-NEWS_INGEST_SECRET>', 'finsage_news_ingest_secret');
 
 SELECT cron.schedule(
-  'finsage-market-news-30m',
-  '*/30 * * * *',
+  'finsage-market-news-15m',
+  '*/15 * * * *',
   $$
   WITH credentials AS (
     SELECT

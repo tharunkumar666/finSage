@@ -1,10 +1,12 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
+import { createRupeeRates, rupeePrice } from '../_shared/quotes.ts';
 
 // Refreshes current_price on every saved holding. Runs from pg_cron at 12:00 and 00:00 IST.
 // Prices come from Yahoo Finance's chart endpoint, the same source stock-insights uses to
-// validate a symbol when it is added. A symbol that fails to price is left untouched.
+// validate a symbol when it is added, converted to rupees. Only signed cron calls are accepted
+// and a repeat run just writes the latest price again, so there is no rate limit. A symbol that fails to price is left untouched.
 
 const CONCURRENCY = 5;
 
@@ -19,19 +21,6 @@ function getServiceRoleKey(): string | null {
   try { return JSON.parse(keys).default ?? null; } catch { return null; }
 }
 
-async function fetchPrice(symbol: string): Promise<number | null> {
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(10_000), headers: { 'User-Agent': 'Mozilla/5.0' } });
-    if (!res.ok) return null;
-    const body = await res.json();
-    const price = Number(body?.chart?.result?.[0]?.meta?.regularMarketPrice);
-    return Number.isFinite(price) && price > 0 ? price : null;
-  } catch {
-    return null;
-  }
-}
-
 serve(async (req) => {
   if (req.method !== 'POST') return response(405, { error: 'Method not allowed' });
   if (!await verifyCronSignature(req, Deno.env.get('NEWS_INGEST_SECRET') || '')) {
@@ -42,12 +31,6 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   if (!serviceRoleKey || !supabaseUrl) return response(500, { error: 'Price refresh is not configured' });
   const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
-
-  const { data: allowed, error: limitError } = await supabase.rpc('check_system_rate_limit', {
-    p_endpoint: 'portfolio-price-refresh_6h', p_max_requests: 1, p_window_seconds: 21600,
-  });
-  if (limitError) return response(503, { error: 'Rate limit unavailable' });
-  if (!allowed) return response(429, { error: 'Prices were refreshed in the last 6 hours' });
 
   try {
     const symbols = new Set<string>();
@@ -61,12 +44,13 @@ serve(async (req) => {
       if (!data || data.length < 1000) break;
     }
 
+    const rates = createRupeeRates();
     const queue = [...symbols];
     const updated: string[] = [];
     const skipped: string[] = [];
     const worker = async () => {
       for (let symbol = queue.shift(); symbol !== undefined; symbol = queue.shift()) {
-        const price = await fetchPrice(symbol);
+        const price = await rupeePrice(symbol, rates);
         if (price === null) { skipped.push(symbol); continue; }
         const { error } = await supabase.from('investments').update({ current_price: price }).eq('symbol', symbol);
         if (error) { console.error(`Price update failed for ${symbol}:`, error.message); skipped.push(symbol); }
@@ -75,6 +59,7 @@ serve(async (req) => {
     };
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
+    if (skipped.length) console.error('Symbols left at their last price:', skipped.join(', '));
     return response(200, { symbols: symbols.size, updated: updated.length, skipped });
   } catch (caught) {
     console.error('Price refresh failed:', caught);

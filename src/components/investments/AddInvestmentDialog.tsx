@@ -17,7 +17,7 @@ import type { StockInsightsResponse } from '@/types';
 
 const investmentSchema = z.object({
   name: z.string().trim().min(1, 'Investment name is required').max(100, 'Name must be less than 100 characters'),
-  symbol: z.string().trim().min(1, 'Symbol is required').max(10, 'Symbol must be less than 10 characters'),
+  symbol: z.string().trim().min(1, 'Symbol is required').max(20, 'Symbol must be 20 characters or fewer'),
   shares: z.number().positive('Shares must be greater than 0'),
   currentPrice: z.number().positive('Price must be greater than 0'),
   // 0 or blank means "not entered", so the current price is used instead.
@@ -71,7 +71,8 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     try {
       const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'price' });
       setStockInsights(data);
-      setNewInvestment(prev => ({ ...prev, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
+      // Save the symbol that was actually priced (TCS may resolve to TCS.NS), so later refreshes match it.
+      setNewInvestment(prev => ({ ...prev, symbol: data.symbol, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
       toast({ title: 'Stock validated', description: `${data.name}: current price ₹${data.currentPrice.toLocaleString('en-IN')}` });
     } catch (error) {
       console.error('Error validating stock:', error);
@@ -138,7 +139,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     };
   };
   const nameField = field('name');
-  const symbolField = field('symbol', 'Add .NS for NSE or .BO for BSE stocks (e.g., RELIANCE.NS, TCS.BO, INFY.NS)');
+  const symbolField = field('symbol', 'Any stock on Yahoo Finance: TCS.NS (NSE), TCS.BO (BSE), AAPL (US), HSBA.L (London), 7203.T (Tokyo). Prices are converted to ₹.');
   const sharesField = field('shares');
   const priceField = field('currentPrice', 'Listed stocks update automatically at 12:00 and 00:00 IST.');
   const purchasePriceField = field('purchasePrice');
@@ -161,7 +162,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
           <div>
             <Label htmlFor="symbol">Symbol</Label>
             <div className="mt-1.5 flex gap-2">
-              <Input {...symbolField.input} value={newInvestment.symbol} onChange={(e) => { clearError('symbol'); setNewInvestment({ ...newInvestment, symbol: e.target.value.toUpperCase() }); }} onBlur={(e) => validateAndFetchStockData(e.target.value)} placeholder="e.g., RELIANCE.NS, TCS.NS" className="flex-1 font-figure" />
+              <Input {...symbolField.input} value={newInvestment.symbol} onChange={(e) => { clearError('symbol'); setNewInvestment({ ...newInvestment, symbol: e.target.value.toUpperCase() }); }} onBlur={(e) => validateAndFetchStockData(e.target.value)} placeholder="e.g., TCS.NS or AAPL" className="flex-1 font-figure" />
               <Button type="button" variant="outline" size="icon" aria-label="Look up symbol" onClick={() => validateAndFetchStockData(newInvestment.symbol)} disabled={isValidatingStock || !newInvestment.symbol} className="shrink-0">
                 <RefreshCw className={cn('h-4 w-4', isValidatingStock && 'motion-safe:animate-spin')} aria-hidden="true" />
               </Button>
@@ -175,6 +176,9 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="text-muted-foreground">Current: <span className="font-figure text-sm text-foreground">₹{stockInsights.currentPrice.toLocaleString('en-IN')}</span></span>
                 <DeltaPill value={priceChangePercent} format="percent" />
+                {stockInsights.quotedCurrency && stockInsights.quotedCurrency !== 'INR' && stockInsights.quotedPrice !== undefined && (
+                  <span className="text-muted-foreground">Quoted at <span className="font-figure text-sm">{stockInsights.quotedPrice.toLocaleString('en-IN')} {stockInsights.quotedCurrency}</span></span>
+                )}
               </div>
               <p className="mt-2 text-sm text-muted-foreground">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
               <div className="mt-1 flex flex-wrap items-center gap-x-4">

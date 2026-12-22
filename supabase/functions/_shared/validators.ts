@@ -11,13 +11,13 @@ export const aiAdvisorSchema = z.object({
 });
 
 export const stockInsightsSchema = z.object({
-  symbol: z.string().min(1).max(20).regex(/^[A-Za-z0-9.]+$/, 'Invalid symbol format'),
+  symbol: z.string().min(1).max(20).regex(/^[A-Za-z0-9.&-]+$/, 'Invalid symbol format'),
   action: z.enum(['validate', 'insights', 'price', 'all']).default('all'),
   userBudget: z.number().positive().optional(),
 });
 
 export const financialDataSchema = z.object({
-  symbol: z.string().min(1).max(20).regex(/^[A-Za-z0-9.]+$/, 'Invalid symbol format'),
+  symbol: z.string().min(1).max(20).regex(/^[A-Za-z0-9.&-]+$/, 'Invalid symbol format'),
   period: z.enum(['1d', '5d', '1mo', '3mo', '6mo', '1y']).default('1mo'),
   interval: z.enum(['1m', '5m', '15m', '1h', '1d']).default('1d'),
 });

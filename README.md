@@ -9,7 +9,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ## Features
 
 - **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a daily market briefing.
-- **Investments:** add NSE (`.NS`) and BSE (`.BO`) holdings, check a symbol and its price before saving, and open Moneycontrol and Sensibull pages for each listed stock.
+- **Investments:** add stocks from any exchange Yahoo Finance covers (`TCS.NS`, `AAPL`, `HSBA.L`, `7203.T`). Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
 - **Automatic prices:** holding prices refresh from Yahoo Finance at 12:00 and 00:00 IST. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections.
@@ -37,9 +37,9 @@ flowchart LR
 | `ai-advisor` | Signed-in user | Portfolio analysis and recommendations (Gemini first) |
 | `stock-insights` | Signed-in user | Validates a symbol and returns price and insights |
 | `financial-data` | Signed-in user | Price history |
-| `market-news-ingest` | Cron, every 30 min | Stores headlines and refreshes the market summary |
+| `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
-| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved holding |
+| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved holding, in rupees |
 
 User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. All rate-limit checks fail closed. A symbol that can't be priced keeps its last price; it is never set to zero.
 
@@ -59,7 +59,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report and price-schedule tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule and currency-conversion tests
 - `npm run build`
 
 ## Deploy
@@ -72,7 +72,7 @@ Checks:
 
 **Schedules:** enable `pg_cron`, `pg_net` and `supabase_vault`, create the three Vault secrets named in [`supabase/cron/market-news.sql`](supabase/cron/market-news.sql), then run each file in `supabase/cron/` once:
 
-- `market-news.sql`: every 30 minutes
+- `market-news.sql`: every 15 minutes
 - `stock-universe.sql`: every 12 hours
 - `portfolio-prices.sql`: 06:30 and 18:30 UTC (12:00 and 00:00 IST)
 

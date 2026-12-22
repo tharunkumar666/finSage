@@ -40,9 +40,17 @@ const MarketNewsPanel = () => {
         .from('market_news')
         .select('id, source, symbol, title, publisher, article_url, published_at')
         .order('published_at', { ascending: false, nullsFirst: false })
-        .limit(5);
+        .limit(60);
       if (error) throw error;
-      return data;
+      // Newest first, one per company and publisher, so a single busy market does not fill the list.
+      const seen = new Set<string>();
+      const varied = data.filter((item) => {
+        const keys = [item.symbol, item.publisher].filter((key): key is string => Boolean(key));
+        if (keys.some((key) => seen.has(key))) return false;
+        keys.forEach((key) => seen.add(key));
+        return true;
+      });
+      return varied.slice(0, 5);
     },
     staleTime: 4 * 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
@@ -123,7 +131,7 @@ const MarketNewsPanel = () => {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="market-briefing-heading" className="font-display text-xl text-foreground">Market briefing</h2>
-          <p className="mt-1 text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 30 minutes</p>
+          <p className="mt-1 text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 15 minutes</p>
         </div>
         <Button
           type="button"

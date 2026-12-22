@@ -123,6 +123,9 @@ export interface StockInsightsResponse {
   priceChange: number;
   priceChangePercent: number;
   currency: string;
+  /** The price as quoted on its own exchange, before conversion to rupees. */
+  quotedPrice?: number;
+  quotedCurrency?: string;
   marketCap?: number;
   fiftyTwoWeekHigh?: number;
   fiftyTwoWeekLow?: number;
