@@ -1,0 +1,78 @@
+import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
+import { loadFunds, searchFunds } from '../_shared/amfi.ts';
+import { authenticateRequest } from '../_shared/auth.ts';
+import { getCorsHeaders } from '../_shared/cors.ts';
+import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
+import { pickInstruments } from '../_shared/instruments.ts';
+import { createRupeeRates, fetchChartMeta } from '../_shared/quotes.ts';
+import { checkRateLimit } from '../_shared/rateLimiter.ts';
+
+// Finds stocks, ETFs and mutual funds by name, and prices the one that was picked.
+const requestSchema = z.union([
+  z.object({ query: z.string().trim().min(2).max(60) }).strict(),
+  z.object({ symbol: z.string().trim().min(1).max(20).regex(/^[A-Za-z0-9.&:-]+$/) }).strict(),
+]);
+
+async function search(query: string) {
+  const url = new URL('https://query1.finance.yahoo.com/v1/finance/search');
+  url.search = new URLSearchParams({ q: query, quotesCount: '12', newsCount: '0', region: 'IN', lang: 'en-IN' }).toString();
+  const [stocks, funds] = await Promise.allSettled([
+    fetch(url, { signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Mozilla/5.0' } }).then(async (response) => {
+      if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
+      return pickInstruments((await response.json()).quotes ?? []);
+    }),
+    loadFunds().then((all) => searchFunds(all.values(), query).map((fund) => (
+      { symbol: `MF:${fund.code}`, name: fund.name, exchange: 'India', type: 'Mutual fund' as const }))),
+  ]);
+  if (stocks.status === 'rejected') console.error('Stock search failed:', stocks.reason);
+  if (funds.status === 'rejected') console.error('Fund search failed:', funds.reason);
+  if (stocks.status === 'rejected' && funds.status === 'rejected') throw { status: 502, message: 'Search is unavailable. Try again shortly.' };
+  return [
+    ...(stocks.status === 'fulfilled' ? stocks.value : []),
+    ...(funds.status === 'fulfilled' ? funds.value : []),
+  ];
+}
+
+async function quote(symbol: string) {
+  if (symbol.startsWith('MF:')) {
+    const fund = (await loadFunds()).get(symbol.slice(3));
+    if (!fund) throw { status: 404, message: 'That fund has no current price at AMFI.' };
+    return { symbol, name: fund.name, currentPrice: fund.nav, priceChangePercent: null, asOf: fund.date };
+  }
+  const meta = await fetchChartMeta(symbol);
+  const price = Number(meta?.regularMarketPrice);
+  if (!meta || !(price > 0)) throw { status: 404, message: 'No current price was found for that investment.' };
+  const rate = await createRupeeRates()(meta.currency);
+  if (rate === null) throw { status: 502, message: `The ${meta.currency} to rupee rate is unavailable. Try again shortly.` };
+  const previous = Number(meta.previousClose ?? meta.chartPreviousClose);
+  return {
+    symbol,
+    name: String(meta.longName ?? meta.shortName ?? symbol).slice(0, 100),
+    currentPrice: Math.round(price * rate * 100) / 100,
+    priceChangePercent: Number.isFinite(Number(meta.regularMarketChangePercent)) ? Number(meta.regularMarketChangePercent)
+      : previous > 0 ? ((price - previous) / previous) * 100 : null,
+    quotedPrice: price,
+    quotedCurrency: meta.currency,
+  };
+}
+
+serve(async (req) => {
+  const corsHeaders = getCorsHeaders(req);
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  if (req.method !== 'POST') return errorResponse(405, 'Method not allowed', corsHeaders);
+  try {
+    const { user, supabaseClient } = await authenticateRequest(req);
+    const rateCheck = await checkRateLimit(supabaseClient, user.id, 'instrument-search');
+    if (!rateCheck.allowed) {
+      return errorResponse(429, 'Too many searches. Wait a minute, then try again.', { ...corsHeaders, 'Retry-After': String(rateCheck.retryAfter || 60) });
+    }
+    const parsed = requestSchema.safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return errorResponse(400, 'Type at least two letters of the name.', corsHeaders);
+    const body = 'query' in parsed.data ? { results: await search(parsed.data.query) } : await quote(parsed.data.symbol);
+    return new Response(JSON.stringify(body), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  } catch (error) {
+    console.error('Error in instrument-search:', error);
+    return handleEdgeFunctionError(error, corsHeaders);
+  }
+});

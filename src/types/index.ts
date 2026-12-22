@@ -106,6 +106,25 @@ export interface AIAdvisorResponse {
   advice: string;
 }
 
+export interface Instrument {
+  symbol: string;
+  name: string;
+  exchange: string;
+  type: 'Stock' | 'ETF' | 'Mutual fund' | 'Added by hand';
+}
+
+export interface InstrumentQuote {
+  symbol: string;
+  name: string;
+  /** Always in rupees. */
+  currentPrice: number;
+  priceChangePercent: number | null;
+  quotedPrice?: number;
+  quotedCurrency?: string;
+  /** The day a fund's price is for. */
+  asOf?: string;
+}
+
 export interface StockInsightsRequest {
   symbol: string;
   action?: 'validate' | 'insights' | 'price' | 'all';

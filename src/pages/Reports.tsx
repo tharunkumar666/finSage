@@ -8,6 +8,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { useInvestments } from '@/hooks/useInvestments';
 import { useDebts } from '@/hooks/useDebts';
+import { symbolLine } from '@/lib/symbols';
 import { buildDebtReport, buildPortfolioReport } from '@/lib/reportStats';
 
 /* Hallmark · dropped onValueChange={setSelectedPeriod} · FinSage stores no price history, so a period filter would show invented figures */
@@ -226,7 +227,7 @@ const Reports = () => {
                             <th scope="row" className={`${cell} pr-3 text-left font-medium text-foreground`}>
                               {holding.name}
                               {holding.symbol !== holding.name && (
-                                <span className="ml-2 font-figure text-xs font-normal text-muted-foreground">{holding.symbol}</span>
+                                <span className="ml-2 font-figure text-xs font-normal text-muted-foreground">{symbolLine(holding.symbol)}</span>
                               )}
                               {holding.id === portfolio.best?.id && (
                                 <span className="ml-2 text-xs font-normal text-muted-foreground">Best</span>

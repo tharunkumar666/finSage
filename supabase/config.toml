@@ -17,3 +17,6 @@ verify_jwt = false
 
 [functions.portfolio-price-refresh]
 verify_jwt = false
+
+[functions.instrument-search]
+verify_jwt = false

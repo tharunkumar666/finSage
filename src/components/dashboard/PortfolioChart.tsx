@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import type { TooltipProps } from 'recharts';
 import { Button } from '@/components/ui/button';
+import { holdingLabel } from '@/lib/symbols';
 import type { Investment } from '@/types';
 
 interface PortfolioChartProps {
@@ -51,7 +52,7 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
 
   const chartData = investments
     .map((investment) => ({
-      name: investment.symbol,
+      name: holdingLabel(investment),
       value: Number(investment.shares) * Number(investment.current_price),
     }))
     .sort((left, right) => right.value - left.value)

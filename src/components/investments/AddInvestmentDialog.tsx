@@ -1,5 +1,7 @@
 import IndiaStockLinks from './IndiaStockLinks';
-import { useEffect, useState } from 'react';
+import InstrumentSearch from './InstrumentSearch';
+import { keepDialogForList } from './keepDialogForList';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, RefreshCw, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { z } from 'zod';
@@ -12,12 +14,17 @@ import { DeltaPill } from '@/components/ui/delta-pill';
 import { FieldError } from '@/components/ui/field-error';
 import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { useCreateInvestment } from '@/hooks/useInvestments';
-import { getStockInsights } from '@/services/ai';
-import type { StockInsightsResponse } from '@/types';
+import { getInstrumentQuote, getStockInsights } from '@/services/ai';
+import type { Instrument, InstrumentQuote, StockInsightsResponse } from '@/types';
+
+/* Hallmark · dropped onBlur={(e) => validateAndFetchStockData(e.target.value)}, onClick={() => validateAndFetchStockData(newInvestment.symbol)} · the typed exchange code became a search by name; choosing a result, or the same button, loads the price */
+/* Hallmark · dropped {`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`} · same link, now searching by company name */
+
+type Quote = InstrumentQuote & Partial<Pick<StockInsightsResponse, 'insights' | 'canInvest' | 'affordableShares'>>;
 
 const investmentSchema = z.object({
   name: z.string().trim().min(1, 'Investment name is required').max(100, 'Name must be less than 100 characters'),
-  symbol: z.string().trim().min(1, 'Symbol is required').max(20, 'Symbol must be 20 characters or fewer'),
+  symbol: z.string().trim().min(1, 'Choose a stock or fund from the list').max(20, 'Symbol must be 20 characters or fewer'),
   shares: z.number().positive('Shares must be greater than 0'),
   currentPrice: z.number().positive('Price must be greater than 0'),
   // 0 or blank means "not entered", so the current price is used instead.
@@ -42,7 +49,7 @@ interface AddInvestmentDialogProps {
 const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDialogProps) => {
   const { toast } = useToast();
   const createMutation = useCreateInvestment();
-  const [stockInsights, setStockInsights] = useState<StockInsightsResponse | null>(null);
+  const [stockInsights, setStockInsights] = useState<Quote | null>(null);
   const [isValidatingStock, setIsValidatingStock] = useState(false);
   const [isFetchingInsights, setIsFetchingInsights] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<FieldKey, string>>>({});
@@ -62,25 +69,34 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
 
   const clearError = (key: FieldKey) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
-  const validateAndFetchStockData = async (symbol: string) => {
-    if (!symbol || symbol.length < 2) {
-      setStockInsights(null);
-      return;
-    }
+  // The latest choice wins if two lookups overlap.
+  const latestSymbol = useRef('');
+
+  const loadQuote = async (symbol: string) => {
+    latestSymbol.current = symbol;
+    setStockInsights(null);
+    if (!symbol || symbol.startsWith('OWN:')) return;
     setIsValidatingStock(true);
     try {
-      const data = await getStockInsights({ symbol: symbol.trim().toUpperCase(), action: 'price' });
+      const data = await getInstrumentQuote(symbol);
+      if (latestSymbol.current !== symbol) return;
       setStockInsights(data);
-      // Save the symbol that was actually priced (TCS may resolve to TCS.NS), so later refreshes match it.
-      setNewInvestment(prev => ({ ...prev, symbol: data.symbol, name: data.name, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
-      toast({ title: 'Stock validated', description: `${data.name}: current price ₹${data.currentPrice.toLocaleString('en-IN')}` });
+      setNewInvestment(prev => ({ ...prev, currentPrice: data.currentPrice, purchasePrice: data.currentPrice }));
     } catch (error) {
-      console.error('Error validating stock:', error);
-      toast({ title: 'Stock lookup failed', description: error instanceof Error ? error.message : 'Please check the symbol and try again.', variant: 'destructive' });
-      setStockInsights(null);
+      if (latestSymbol.current !== symbol) return;
+      console.error('Error loading price:', error);
+      toast({ title: 'Price not found', description: error instanceof Error ? error.message : 'Enter the price yourself, or try again.', variant: 'destructive' });
     } finally {
-      setIsValidatingStock(false);
+      if (latestSymbol.current === symbol) setIsValidatingStock(false);
     }
+  };
+
+  const chooseInstrument = (instrument: Instrument) => {
+    clearError('symbol');
+    clearError('name');
+    clearError('currentPrice');
+    setNewInvestment(prev => ({ ...prev, symbol: instrument.symbol, name: instrument.name, currentPrice: 0, purchasePrice: 0 }));
+    void loadQuote(instrument.symbol);
   };
 
   const fetchStockInsights = async (symbol: string) => {
@@ -139,35 +155,36 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     };
   };
   const nameField = field('name');
-  const symbolField = field('symbol', 'Any stock on Yahoo Finance: TCS.NS (NSE), TCS.BO (BSE), AAPL (US), HSBA.L (London), 7203.T (Tokyo). Prices are converted to ₹.');
+  const symbolField = field('symbol', 'Stocks from India and abroad, ETFs and Indian mutual funds. Prices are shown in ₹.');
   const sharesField = field('shares');
-  const priceField = field('currentPrice', 'Listed stocks update automatically at 12:00 and 00:00 IST.');
+  const priceField = field('currentPrice', 'Stocks and funds update by themselves at 12:00 and 00:00 IST.');
   const purchasePriceField = field('purchasePrice');
   const purchaseDateField = field('purchaseDate');
-  const priceChangePercent = stockInsights ? (stockInsights.priceChange < 0 ? -1 : 1) * Math.abs(stockInsights.priceChangePercent) : 0;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto" onEscapeKeyDown={keepDialogForList}>
         <DialogHeader>
           <DialogTitle>Add new investment</DialogTitle>
           <DialogDescription>Enter the details of your new investment.</DialogDescription>
         </DialogHeader>
         <div className="space-y-5">
           <div>
-            <Label htmlFor="name">Investment name</Label>
-            <Input {...nameField.input} className="mt-1.5" value={newInvestment.name} onChange={(e) => { clearError('name'); setNewInvestment({ ...newInvestment, name: e.target.value }); }} placeholder="e.g., Reliance Industries" />
-            {nameField.message}
-          </div>
-          <div>
-            <Label htmlFor="symbol">Symbol</Label>
-            <div className="mt-1.5 flex gap-2">
-              <Input {...symbolField.input} value={newInvestment.symbol} onChange={(e) => { clearError('symbol'); setNewInvestment({ ...newInvestment, symbol: e.target.value.toUpperCase() }); }} onBlur={(e) => validateAndFetchStockData(e.target.value)} placeholder="e.g., TCS.NS or AAPL" className="flex-1 font-figure" />
-              <Button type="button" variant="outline" size="icon" aria-label="Look up symbol" onClick={() => validateAndFetchStockData(newInvestment.symbol)} disabled={isValidatingStock || !newInvestment.symbol} className="shrink-0">
+            <Label htmlFor="symbol">Stock or mutual fund</Label>
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <InstrumentSearch input={symbolField.input} selected={newInvestment} onSelect={chooseInstrument} />
+              </div>
+              <Button type="button" variant="outline" size="icon" aria-label="Get the latest price again" onClick={() => void loadQuote(newInvestment.symbol)} disabled={isValidatingStock || !newInvestment.symbol} className="mt-1.5 shrink-0">
                 <RefreshCw className={cn('h-4 w-4', isValidatingStock && 'motion-safe:animate-spin')} aria-hidden="true" />
               </Button>
             </div>
             {symbolField.message}
+          </div>
+          <div>
+            <Label htmlFor="name">Name in your portfolio</Label>
+            <Input {...nameField.input} className="mt-1.5" value={newInvestment.name} onChange={(e) => { clearError('name'); setNewInvestment({ ...newInvestment, name: e.target.value }); }} />
+            {nameField.message}
           </div>
 
           {stockInsights && (
@@ -175,20 +192,20 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
               <p className="font-medium text-foreground">{stockInsights.name}</p>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="text-muted-foreground">Current: <span className="font-figure text-sm text-foreground">₹{stockInsights.currentPrice.toLocaleString('en-IN')}</span></span>
-                <DeltaPill value={priceChangePercent} format="percent" />
+                {stockInsights.priceChangePercent !== null && <DeltaPill value={stockInsights.priceChangePercent} format="percent" />}
                 {stockInsights.quotedCurrency && stockInsights.quotedCurrency !== 'INR' && stockInsights.quotedPrice !== undefined && (
                   <span className="text-muted-foreground">Quoted at <span className="font-figure text-sm">{stockInsights.quotedPrice.toLocaleString('en-IN')} {stockInsights.quotedCurrency}</span></span>
                 )}
               </div>
-              <p className="mt-2 text-sm text-muted-foreground">Indicative quote from Yahoo Finance. Confirm the latest price before acting.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{stockInsights.asOf ? `Fund price (NAV) from AMFI for ${stockInsights.asOf}.` : 'Indicative quote from Yahoo Finance. Confirm the latest price before acting.'}</p>
               <div className="mt-1 flex flex-wrap items-center gap-x-4">
                 <a
                   className={inkLink}
-                  href={`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`}
+                  href={`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.name}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Verify {stockInsights.symbol} on Google Finance <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                  Check this price on Google <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
                 </a>
                 <IndiaStockLinks symbol={stockInsights.symbol} />
               </div>
@@ -223,7 +240,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
 
           <div className="grid gap-5 sm:grid-cols-2">
             <div>
-              <Label htmlFor="shares">Number of shares</Label>
+              <Label htmlFor="shares">Shares or units</Label>
               <Input {...sharesField.input} className="mt-1.5 font-figure" type="number" inputMode="decimal" min="0.001" step="0.001" value={newInvestment.shares || ''} onChange={(e) => { clearError('shares'); setNewInvestment({ ...newInvestment, shares: parseFloat(e.target.value) || 0 }); }} placeholder="e.g., 10" />
               {sharesField.message}
             </div>

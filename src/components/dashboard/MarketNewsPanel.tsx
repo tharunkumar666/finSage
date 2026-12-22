@@ -6,6 +6,7 @@ import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import AIResponseContent from '@/components/AIResponseContent';
+import { describeSymbol } from '@/lib/symbols';
 import { DIGEST_KEEP_MS as digestCacheLifetime, digestQueryTiming, usableDigest, type MarketDigest } from '@/lib/marketDigest';
 
 const digestCacheKey = 'finsage:market-digest:v1';
@@ -207,7 +208,7 @@ const MarketNewsPanel = () => {
                   <ExternalLink className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 </a>
                 <p className="text-sm text-muted-foreground">
-                  {[sourceLabel(item.source), item.symbol, item.publisher].filter(Boolean).join(', ')}
+                  {[sourceLabel(item.source), item.symbol && describeSymbol(item.symbol).ticker, item.publisher].filter(Boolean).join(', ')}
                 </p>
               </li>
             ))}

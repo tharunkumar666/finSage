@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import InstrumentSearch from './InstrumentSearch';
+import { keepDialogForList } from './keepDialogForList';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -7,11 +9,13 @@ import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { useUpdateInvestment } from '@/hooks/useInvestments';
-import type { InvestmentWithMetrics } from '@/types';
+import { getInstrumentQuote } from '@/services/ai';
+import { symbolLine } from '@/lib/symbols';
+import type { Instrument, InvestmentWithMetrics } from '@/types';
 
 const investmentSchema = z.object({
   name: z.string().trim().min(1, 'Investment name is required').max(100, 'Name must be less than 100 characters'),
-  symbol: z.string().trim().min(1, 'Symbol is required').max(20, 'Symbol must be 20 characters or fewer'),
+  symbol: z.string().trim().min(1, 'Choose a stock or fund from the list').max(20, 'Symbol must be 20 characters or fewer'),
   shares: z.number().positive('Shares must be greater than 0'),
   currentPrice: z.number().positive('Price must be greater than 0'),
   // 0 or blank means "not entered", so the current price is used instead.
@@ -49,6 +53,20 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
   }, [open]);
 
   const clearError = (key: FieldKey) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+
+  const chooseInstrument = async (instrument: Instrument) => {
+    clearError('symbol');
+    clearError('name');
+    setEditing((prev) => prev && { ...prev, symbol: instrument.symbol, name: instrument.name });
+    if (instrument.symbol.startsWith('OWN:')) return;
+    try {
+      const quote = await getInstrumentQuote(instrument.symbol);
+      // Ignore a slow answer for a choice that has since changed.
+      setEditing((prev) => prev?.symbol === instrument.symbol ? { ...prev, current_price: quote.currentPrice } : prev);
+    } catch (error) {
+      toast({ title: 'Price not found', description: error instanceof Error ? error.message : 'Enter the price yourself, or try again.', variant: 'destructive' });
+    }
+  };
 
   const updateInvestmentHandler = async () => {
     if (!editing) return;
@@ -101,15 +119,15 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
     };
   };
   const nameField = field('name');
-  const symbolField = field('symbol');
+  const symbolField = field('symbol', editing ? `Tracking ${symbolLine(editing.symbol)}. Type a name to change it.` : undefined);
   const sharesField = field('shares');
-  const priceField = field('currentPrice', 'Listed stocks update automatically at 12:00 and 00:00 IST.');
+  const priceField = field('currentPrice', 'Stocks and funds update by themselves at 12:00 and 00:00 IST.');
   const purchasePriceField = field('purchasePrice');
   const purchaseDateField = field('purchaseDate');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto" onEscapeKeyDown={keepDialogForList}>
         <DialogHeader>
           <DialogTitle>Edit investment</DialogTitle>
           <DialogDescription>Update the details of your investment.</DialogDescription>
@@ -117,18 +135,18 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
         {editing && (
           <div className="space-y-5">
             <div>
-              <Label htmlFor="edit-name">Investment name</Label>
+              <Label htmlFor="edit-name">Name in your portfolio</Label>
               <Input {...nameField.input} className="mt-1.5" value={editing.name} onChange={(e) => { clearError('name'); setEditing({ ...editing, name: e.target.value }); }} placeholder="e.g., Reliance Industries" />
               {nameField.message}
             </div>
             <div>
-              <Label htmlFor="edit-symbol">Symbol</Label>
-              <Input {...symbolField.input} className="mt-1.5 font-figure" value={editing.symbol} onChange={(e) => { clearError('symbol'); setEditing({ ...editing, symbol: e.target.value.toUpperCase() }); }} placeholder="e.g., RELIANCE" />
+              <Label htmlFor="edit-symbol">Stock or mutual fund</Label>
+              <InstrumentSearch key={editing.id} input={symbolField.input} selected={editing} onSelect={(instrument) => void chooseInstrument(instrument)} />
               {symbolField.message}
             </div>
             <div className="grid gap-5 sm:grid-cols-2">
               <div>
-                <Label htmlFor="edit-shares">Number of shares</Label>
+                <Label htmlFor="edit-shares">Shares or units</Label>
                 <Input {...sharesField.input} className="mt-1.5 font-figure" type="number" inputMode="decimal" min="0.001" step="0.001" value={editing.shares || ''} onChange={(e) => { clearError('shares'); setEditing({ ...editing, shares: parseFloat(e.target.value) || 0 }); }} placeholder="e.g., 10" />
                 {sharesField.message}
               </div>

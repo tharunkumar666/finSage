@@ -1,4 +1,5 @@
 import { ArrowUpRight } from 'lucide-react';
+import { describeSymbol } from '@/lib/symbols';
 import { indiaStockLinks } from '@/lib/indiaStockLinks';
 
 // 44px targets; ink text with an underline that turns green on hover (green is not used for plain links).
@@ -10,11 +11,11 @@ export default function IndiaStockLinks({ symbol, isin, className = '' }: { symb
   if (!links) return null;
   return (
     <span className={`flex flex-wrap items-center gap-x-2 ${className}`}>
-      <a className={linkClass} href={links.moneycontrol} target="_blank" rel="noopener noreferrer" aria-label={`${symbol} on Moneycontrol (opens in a new tab)`}>
+      <a className={linkClass} href={links.moneycontrol} target="_blank" rel="noopener noreferrer" aria-label={`${describeSymbol(symbol).ticker} on Moneycontrol (opens in a new tab)`}>
         Moneycontrol <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
       </a>
       {links.sensibull && (
-        <a className={linkClass} href={links.sensibull} target="_blank" rel="noopener noreferrer" aria-label={`${symbol} option chain on Sensibull, F&O stocks only (opens in a new tab)`}>
+        <a className={linkClass} href={links.sensibull} target="_blank" rel="noopener noreferrer" aria-label={`${describeSymbol(symbol).ticker} option chain on Sensibull, F&O stocks only (opens in a new tab)`}>
           Sensibull options <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
         </a>
       )}

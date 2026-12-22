@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { describeSymbol, holdingLabel, manualSymbol, symbolLine } from '../src/lib/symbols.ts';
+import { indiaStockLinks } from '../src/lib/indiaStockLinks.ts';
+import { parseNavFile, searchFunds } from '../supabase/functions/_shared/amfi.ts';
+import { pickInstruments } from '../supabase/functions/_shared/instruments.ts';
+
+const nav = `Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
+
+HDFC Mutual Fund
+101762;INF179K01608;-;HDFC Flexi Cap Fund;Regular Plan;Growth Option;2218.696;21-Dec-2026\r
+118954;INF179K01VL5;INF179K01VM3;HDFC Flexi Cap Fund;Direct Plan;IDCW Option;98.975;21-Dec-2026
+118955;INF179K01UT0;-;HDFC Flexi Cap Fund;Direct Plan;Growth Option;2447.828;21-Dec-2026
+999999;INF000000000;-;Closed Fund;Direct Plan;Growth Option;N.A.;21-Dec-2026
+100001;INF000000001;-;Old Layout Fund - Growth;12.5;21-Dec-2026`;
+
+test('fund prices are read from the AMFI file and unpriced funds are skipped', () => {
+  const funds = parseNavFile(nav);
+  assert.equal(funds.size, 4);
+  assert.deepEqual(funds.get('118955'), { code: '118955', name: 'HDFC Flexi Cap Fund - Direct Plan - Growth Option', nav: 2447.828, date: '21-Dec-2026' });
+  assert.equal(funds.get('100001')?.nav, 12.5);
+});
+
+test('funds are found by plain words, direct growth first', () => {
+  const funds = parseNavFile(nav);
+  assert.deepEqual(searchFunds(funds.values(), 'hdfc flexi').map((fund) => fund.code), ['118955', '101762', '118954']);
+  assert.equal(searchFunds(funds.values(), 'hdfc small').length, 0);
+});
+
+test('stock search lists an Indian company once, Indian matches first, and no futures or crypto', () => {
+  const found = pickInstruments([
+    { symbol: 'TCS.TO', longname: 'Tecsys Inc.', exchDisp: 'Toronto', quoteType: 'EQUITY' },
+    { symbol: 'TCS.BO', longname: 'Tata Consultancy Services Limited', exchDisp: 'Bombay', quoteType: 'EQUITY' },
+    { symbol: 'TCS.NS', longname: 'Tata Consultancy Services Limited', exchDisp: 'NSE', quoteType: 'EQUITY' },
+    { symbol: 'ONLYBSE.BO', longname: 'Only On BSE', exchDisp: 'Bombay', quoteType: 'EQUITY' },
+    { symbol: 'SAAPL=F', longname: 'Apple future', exchDisp: 'CME', quoteType: 'FUTURE' },
+  ]);
+  assert.deepEqual(found.map((item) => item.symbol), ['TCS.NS', 'ONLYBSE.BO', 'TCS.TO']);
+  assert.equal(found[1].exchange, 'BSE');
+});
+
+test('people never see exchange endings or fund codes', () => {
+  assert.equal(symbolLine('TCS.NS'), 'TCS · NSE');
+  assert.equal(symbolLine('RELIANCE.BO'), 'RELIANCE · BSE');
+  assert.equal(symbolLine('M&M.NS'), 'M&M · NSE');
+  assert.equal(symbolLine('AAPL'), 'AAPL');
+  assert.deepEqual(describeSymbol('BRK.B'), { ticker: 'BRK.B', exchange: null });
+  assert.equal(symbolLine('MF:118955'), 'Mutual fund');
+  assert.equal(holdingLabel({ symbol: 'MF:118955', name: 'HDFC Flexi Cap Fund' }), 'HDFC Flexi Cap Fund');
+  assert.equal(holdingLabel({ symbol: manualSymbol('My gold'), name: 'My gold' }), 'My gold');
+  assert.equal(indiaStockLinks('0P0000XVU2.BO'), null);
+  assert.ok(manualSymbol('A very long name for a fixed deposit').length <= 20);
+});
+
+test('no stock is singled out in the price job, and hand-added items are left alone', () => {
+  const job = readFileSync(new URL('../supabase/functions/portfolio-price-refresh/index.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(job, /TCS|RELIANCE|INFY/);
+  assert.match(job, /startsWith\('OWN:'\)/);
+  assert.match(job, /startsWith\('MF:'\)/);
+});
+
+test('the database accepts every per-user rate limit the functions ask for', () => {
+  const root = new URL('../supabase/', import.meta.url);
+  const latest = readdirSync(new URL('migrations/', root)).sort()
+    .map((file) => readFileSync(new URL(`migrations/${file}`, root), 'utf8'))
+    .filter((sql) => sql.includes('FUNCTION public.check_rate_limit(')).at(-1)!;
+  const limiter = readFileSync(new URL('functions/_shared/rateLimiter.ts', root), 'utf8');
+  const endpoints = [...limiter.matchAll(/^ {2}'([a-z-]+)': \{ free/gm)].map((match) => match[1]);
+  assert.ok(endpoints.includes('instrument-search'));
+  for (const endpoint of endpoints) for (const period of ['per_minute', 'daily']) {
+    assert.ok(latest.includes(`'${endpoint}_${period}'`), `${endpoint}_${period} is not allowed by the database`);
+  }
+});

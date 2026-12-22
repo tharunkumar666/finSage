@@ -9,8 +9,8 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ## Features
 
 - **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a daily market briefing.
-- **Investments:** add stocks from any exchange Yahoo Finance covers (`TCS.NS`, `AAPL`, `HSBA.L`, `7203.T`). Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
-- **Automatic prices:** holding prices refresh from Yahoo Finance at 12:00 and 00:00 IST. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
+- **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
+- **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections.
 - **Goals, calculators and risk quiz:** savings goals, SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
@@ -36,6 +36,7 @@ flowchart LR
 | --- | --- | --- |
 | `ai-advisor` | Signed-in user | Portfolio analysis and recommendations (Gemini first) |
 | `stock-insights` | Signed-in user | Validates a symbol and returns price and insights |
+| `instrument-search` | Signed-in user | Finds stocks, ETFs and mutual funds by name and prices the chosen one |
 | `financial-data` | Signed-in user | Price history |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
@@ -79,6 +80,7 @@ Checks:
 ## Data sources and limits
 
 - **Prices** come from Yahoo Finance's public chart endpoint. It has no official API or service guarantee, so it can change or limit requests without notice. Google Finance and Moneycontrol offer no public price API, and FinSage does not scrape them.
+- **Mutual fund prices** (NAV) come from AMFI's official daily file, so they are for the last published day.
 - **Price history** is not stored. FinSage keeps each holding's latest price, so Reports shows returns since purchase, not month by month.
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
 - **AI** uses Gemini's low-cost Flash-Lite model with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.

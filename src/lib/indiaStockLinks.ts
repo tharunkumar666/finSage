@@ -6,7 +6,8 @@ export type IndiaStockLinks = { moneycontrol: string; sensibull: string | null }
 /** Returns links for NSE (.NS) or BSE (.BO) symbols, or null for anything else. */
 export function indiaStockLinks(symbol: string, isin?: string | null): IndiaStockLinks | null {
   const match = /^([A-Z0-9&-]+)\.(NS|BO)$/i.exec(symbol.trim());
-  if (!match) return null;
+  // Yahoo lists some mutual funds as 0P….BO; those are not listed shares.
+  if (!match || /^0P/i.test(match[1])) return null;
   const ticker = match[1].toUpperCase();
   const onNse = match[2].toUpperCase() === 'NS';
   // An ISIN search lands on the exact company page; a ticker search lists matches.

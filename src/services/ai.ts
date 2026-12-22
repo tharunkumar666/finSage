@@ -1,5 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
-import type { AIAdvisorRequest, AIAdvisorResponse, StockInsightsRequest, StockInsightsResponse } from '@/types';
+import type { AIAdvisorRequest, AIAdvisorResponse, Instrument, InstrumentQuote, StockInsightsRequest, StockInsightsResponse } from '@/types';
 
 export async function getAIAdvice(request: AIAdvisorRequest): Promise<AIAdvisorResponse> {
   const { data, error } = await supabase.functions.invoke('ai-advisor', { body: request });
@@ -13,6 +13,20 @@ export async function getStockInsights(request: StockInsightsRequest): Promise<S
 
   if (error) throw new Error(await getFunctionErrorMessage(error));
   return data as StockInsightsResponse;
+}
+
+export async function searchInstruments(query: string): Promise<Instrument[]> {
+  const { data, error } = await supabase.functions.invoke('instrument-search', { body: { query } });
+
+  if (error) throw new Error(await getFunctionErrorMessage(error));
+  return data.results as Instrument[];
+}
+
+export async function getInstrumentQuote(symbol: string): Promise<InstrumentQuote> {
+  const { data, error } = await supabase.functions.invoke('instrument-search', { body: { symbol } });
+
+  if (error) throw new Error(await getFunctionErrorMessage(error));
+  return data as InstrumentQuote;
 }
 
 async function getFunctionErrorMessage(error: Error & { context?: unknown }): Promise<string> {

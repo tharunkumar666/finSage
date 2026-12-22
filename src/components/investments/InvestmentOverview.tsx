@@ -1,5 +1,6 @@
 import { DeltaPill } from '@/components/ui/delta-pill';
 import { inr } from '@/components/investments/figures';
+import { holdingLabel } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentOverviewProps {
@@ -55,14 +56,14 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
               return (
                 <li key={inv.id} className="border-b border-border py-3">
                   <div className="flex items-baseline justify-between gap-4 text-sm">
-                    <span className="font-medium text-foreground">{inv.symbol}</span>
+                    <span className="font-medium text-foreground">{holdingLabel(inv)}</span>
                     <span className="font-figure text-sm text-muted-foreground">
                       {pct.toFixed(1)}% ({inr(inv.totalValue)})
                     </span>
                   </div>
                   <div
                     role="progressbar"
-                    aria-label={`${inv.symbol} share of portfolio`}
+                    aria-label={`${holdingLabel(inv)} share of portfolio`}
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={Math.round(pct)}

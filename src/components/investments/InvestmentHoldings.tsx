@@ -8,6 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { DeltaPill } from '@/components/ui/delta-pill';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { inr } from '@/components/investments/figures';
+import { symbolLine } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentHoldingsProps {
@@ -73,8 +74,8 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
             <thead>
               <tr className="border-y border-border text-left">
                 <th scope="col" className={headClass}>Holding</th>
-                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Shares</th>
-                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Price per share</th>
+                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Shares or units</th>
+                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Price each</th>
                 <th scope="col" className={`${headClass} text-right`}>Total value</th>
                 <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Gain/loss</th>
                 <th scope="col" className={`${headClass} w-14`}><span className="sr-only">Actions</span></th>
@@ -85,10 +86,10 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                 <tr key={investment.id} className="border-b border-border transition-colors duration-micro hover:bg-accent/60">
                   <th scope="row" className={`${cellClass} pl-0 text-left font-normal sm:pl-3`}>
                     <span className="block font-medium text-foreground">{investment.name}</span>
-                    <span className="mt-0.5 block font-figure text-sm text-muted-foreground">{investment.symbol}</span>
+                    <span className="mt-0.5 block font-figure text-sm text-muted-foreground">{symbolLine(investment.symbol)}</span>
                     <IndiaStockLinks symbol={investment.symbol} className="-ml-1 mt-1" />
                     <span className="mt-1 block font-figure text-sm text-muted-foreground sm:hidden">
-                      {investment.shares} shares at {inr(investment.current_price)}
+                      {investment.shares} at {inr(investment.current_price)}
                     </span>
                   </th>
                   <td className={`${cellClass} hidden text-right font-figure text-foreground sm:table-cell`}>{investment.shares}</td>
