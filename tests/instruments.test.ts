@@ -45,6 +45,8 @@ test('people never see exchange endings or fund codes', () => {
   assert.equal(symbolLine('RELIANCE.BO'), 'RELIANCE · BSE');
   assert.equal(symbolLine('M&M.NS'), 'M&M · NSE');
   assert.equal(symbolLine('AAPL'), 'AAPL');
+  assert.equal(symbolLine('TOM.HM'), 'TOM · Hamburg');
+  assert.equal(symbolLine('ABC.XQ'), 'ABC');
   assert.deepEqual(describeSymbol('BRK.B'), { ticker: 'BRK.B', exchange: null });
   assert.equal(symbolLine('MF:118955'), 'Mutual fund');
   assert.equal(holdingLabel({ symbol: 'MF:118955', name: 'HDFC Flexi Cap Fund' }), 'HDFC Flexi Cap Fund');

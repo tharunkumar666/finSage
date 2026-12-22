@@ -139,7 +139,7 @@ const Index = () => {
           <div className="lp-container lp-band__grid">
             <div className="lp-head">
               <h2 id="signals-heading">Where does market context come from?</h2>
-              <p>A concise briefing for India and US markets, refreshed every 30 minutes.</p>
+              <p>A concise briefing on India and markets around the world, refreshed every 15 minutes.</p>
               <AIDisclosure className="lp-band__ai" />
               <p className="lp-band__note">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
@@ -152,17 +152,17 @@ const Index = () => {
                   <small>India</small>
                   <h3>NSE &amp; BSE</h3>
                   <p>News and themes shaping the Indian market.</p>
-                  <dl><dt>Source</dt><dd>Google News</dd></dl>
+                  <dl><dt>Source</dt><dd>Google News, Yahoo Finance</dd></dl>
                 </article>
                 <article className="lp-market">
-                  <small>United States</small>
-                  <h3>NYSE &amp; Nasdaq</h3>
-                  <p>Headlines that put US market moves in context.</p>
-                  <dl><dt>Source</dt><dd>Yahoo Finance</dd></dl>
+                  <small>Around the world</small>
+                  <h3>US, Europe, Asia &amp; more</h3>
+                  <p>Headlines from every major region, and the global economy.</p>
+                  <dl><dt>Source</dt><dd>Google News, Yahoo Finance</dd></dl>
                 </article>
               </div>
               <div className="lp-band__foot">
-                <span>Quote lookups use Yahoo Finance. Confirm prices before acting.</span>
+                <span>Stock prices come from Yahoo Finance and fund prices from AMFI. Confirm before acting.</span>
                 <a href="https://www.google.com/finance/" target="_blank" rel="noopener noreferrer" className="lp-link">
                   Check Google Finance <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                 </a>
@@ -191,7 +191,7 @@ const Index = () => {
                 <details>
                   <summary><h3>Where do quotes come from?</h3><Plus className="h-5 w-5" aria-hidden="true" /></summary>
                   <div className="lp-faq__answer"><div>
-                    <p>Investment lookups show an indicative Yahoo Finance quote you can cross-check on Google Finance.</p>
+                    <p>Stocks and ETFs show an indicative Yahoo Finance quote you can cross-check on Google Finance. Indian mutual funds show the latest price published by AMFI.</p>
                   </div></div>
                 </details>
               </li>
@@ -247,7 +247,7 @@ function MoneyMap({ step, tilted = false }: { step?: number; tilted?: boolean })
       </ul>
       <figcaption className="lp-map__caption">
         <span>Built for real-life decisions</span>
-        <span>India + US market context</span>
+        <span>India + world market context</span>
       </figcaption>
     </figure>
   );

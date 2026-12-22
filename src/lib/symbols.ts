@@ -4,7 +4,9 @@ const EXCHANGES: Record<string, string> = {
   NS: 'NSE', BO: 'BSE', L: 'London', T: 'Tokyo', DE: 'Germany', F: 'Frankfurt', PA: 'Paris', AS: 'Amsterdam',
   MI: 'Milan', MC: 'Madrid', SW: 'Switzerland', ST: 'Stockholm', HK: 'Hong Kong', SS: 'Shanghai', SZ: 'Shenzhen',
   KS: 'Korea', TW: 'Taiwan', SI: 'Singapore', AX: 'Australia', TO: 'Toronto', SA: 'São Paulo', MX: 'Mexico',
-  JO: 'Johannesburg', SR: 'Saudi Arabia',
+  JO: 'Johannesburg', SR: 'Saudi Arabia', HM: 'Hamburg', SG: 'Stuttgart', MU: 'Munich', DU: 'Düsseldorf', BE: 'Berlin',
+  VI: 'Vienna', BR: 'Brussels', LS: 'Lisbon', CO: 'Copenhagen', OL: 'Oslo', HE: 'Helsinki', IR: 'Ireland', KQ: 'Korea',
+  TWO: 'Taiwan', NZ: 'New Zealand', V: 'Toronto', BK: 'Bangkok', JK: 'Jakarta', KL: 'Kuala Lumpur', TA: 'Tel Aviv', BA: 'Buenos Aires',
 };
 const MANUAL_PREFIX = 'OWN:';
 
@@ -16,7 +18,9 @@ export function describeSymbol(symbol: string): SymbolLabel {
   if (symbol.startsWith(MANUAL_PREFIX)) return { ticker: '', exchange: 'Price kept by you' };
   const match = /^(.+)\.([A-Z]+)$/i.exec(symbol.trim());
   const exchange = match && EXCHANGES[match[2].toUpperCase()];
-  return match && exchange ? { ticker: match[1], exchange } : { ticker: symbol, exchange: null };
+  if (match && exchange) return { ticker: match[1], exchange };
+  // An exchange not named above still loses its code; a single letter is a share class (BRK.B).
+  return { ticker: match && match[2].length > 1 ? match[1] : symbol, exchange: null };
 }
 
 /** One line for under a holding's name, such as "TCS · NSE". */

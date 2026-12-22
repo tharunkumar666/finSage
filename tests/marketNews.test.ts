@@ -55,3 +55,13 @@ test('the database accepts every system rate limit the functions ask for', () =>
   }
   assert.ok(checked >= 2);
 });
+
+test('no public page still says the news covers only India and the US, or refreshes every 30 minutes', () => {
+  const pages = new URL('../src/pages/', import.meta.url);
+  for (const file of readdirSync(pages).filter((name) => name.endsWith('.tsx'))) {
+    assert.doesNotMatch(readFileSync(new URL(file, pages), 'utf8'), /30 minutes|India (and|\+|&amp;|&) (the )?US\b/, file);
+  }
+  for (const file of ['Index.tsx', 'Features.tsx', 'Help.tsx', 'Contact.tsx']) {
+    assert.match(readFileSync(new URL(file, pages), 'utf8'), /every 15 minutes/, file);
+  }
+});

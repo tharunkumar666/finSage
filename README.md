@@ -8,7 +8,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 
 ## Features
 
-- **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a daily market briefing.
+- **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a market briefing covering India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa, refreshed every 15 minutes.
 - **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
@@ -60,7 +60,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule and currency-conversion tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search and goal-question tests
 - `npm run build`
 
 ## Deploy

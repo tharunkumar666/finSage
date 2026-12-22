@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { searchInstruments } from '@/services/ai';
-import { manualSymbol, symbolLine } from '@/lib/symbols';
+import { describeSymbol, manualSymbol } from '@/lib/symbols';
 import { cn } from '@/lib/utils';
 import type { Instrument } from '@/types';
 
@@ -106,7 +106,7 @@ export default function InstrumentSearch({ input, selected, onSelect }: Instrume
             <span className="block text-muted-foreground">
               {option.type === 'Added by hand'
                 ? 'For anything not listed above. You enter and update its price.'
-                : option.type === 'Mutual fund' ? 'Mutual fund' : [option.type, symbolLine(option.symbol)].join(' · ')}
+                : option.type === 'Mutual fund' ? 'Mutual fund' : [option.type, describeSymbol(option.symbol).ticker, describeSymbol(option.symbol).exchange ?? option.exchange].filter(Boolean).join(' · ')}
             </span>
           </li>
         ))}

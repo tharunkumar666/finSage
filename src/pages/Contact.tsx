@@ -15,7 +15,7 @@ import '@/styles/pages.css';
 
 const faqs = [
   { q: 'Can I get investment advice?', a: 'No. FinSage provides tracking tools and educational information, not personalized financial, investment, or tax advice.' },
-  { q: 'How often does the market briefing refresh?', a: 'It is scheduled to refresh every 30 minutes. Headlines can be delayed, incomplete, or temporarily unavailable.' },
+  { q: 'How often does the market briefing refresh?', a: 'It is scheduled to refresh every 15 minutes. Headlines can be delayed, incomplete, or temporarily unavailable.' },
   { q: 'Are Premium plans available?', a: 'Subscriptions and payments are not available yet. See the Features page for tools you can use now.' },
 ];
 

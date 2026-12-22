@@ -12,7 +12,7 @@ const helpItems = [
   },
   {
     question: 'What does the market briefing include?',
-    answer: 'It brings together headlines about India and US markets from Google News and Yahoo Finance. The feed is scheduled to refresh every 30 minutes. Headlines may be delayed, incomplete, or unavailable.'
+    answer: 'It brings together headlines about markets in India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa from Google News and Yahoo Finance. The feed is scheduled to refresh every 15 minutes. Headlines may be delayed, incomplete, or unavailable.'
   },
   {
     question: 'Does FinSage tell me what to buy or sell?',
