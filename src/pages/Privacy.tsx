@@ -80,6 +80,7 @@ const Privacy = () => {
               <li><strong>Financial details you enter:</strong> investments, debts, goals, saved plans and risk profile.</li>
               <li><strong>Optional details:</strong> an emergency contact, and a bank name with the last four digits of the account number. If you add someone else’s details, please make sure they are happy with that.</li>
               <li><strong>Use of your account:</strong> sign-ins, the changes you make, your settings, and your answers to goal questions. Our sign-in provider also records your IP address and browser type.</li>
+              <li><strong>Messages you send us:</strong> your name, email address and what you write in the Contact form.</li>
               <li><strong>Your agreement:</strong> which version of these pages you accepted, and when.</li>
             </ul>
             <p>Some of this, such as financial details and passwords, can be sensitive personal data under Indian law. We do not track which pages you visit, and we do not use advertising or analytics trackers.</p>
@@ -96,7 +97,8 @@ const Privacy = () => {
             <ul>
               <li><strong>Supabase:</strong> sign-in, database and server functions.</li>
               <li><strong>Vercel:</strong> hosting for the website.</li>
-              <li><strong>Google Gemini and OpenRouter:</strong> AI explanations, only when you ask for one. A portfolio review sends your holdings as percentages, without their names, and a risk profile. Stock notes send details of the stock you picked, and the budget if you enter one. We do not send your name or email. Each provider handles requests under its own terms.</li>
+              <li><strong>Google Gemini and OpenRouter:</strong> AI explanations, only when you ask for one. A portfolio review sends your holdings as percentages, without their names. It includes your risk profile only if you turn that on in Settings. Stock notes send details of the stock you picked, and the budget if you enter one. We do not send your name or email. Each provider handles requests under its own terms.</li>
+              <li><strong>Resend:</strong> delivers messages from our Contact form to our inbox. It handles the name, email address and message you type there.</li>
               <li><strong>Yahoo Finance:</strong> stock prices, exchange rates and headlines. It receives the name or code being looked up, not who you are.</li>
               <li><strong>AMFI and Google News:</strong> Indian mutual fund prices and headlines. We download these without sending any of your information.</li>
             </ul>
@@ -112,6 +114,7 @@ const Privacy = () => {
           <section id="retention" aria-labelledby="retention-h">
             <h2 id="retention-h">6. How long we keep it</h2>
             <p>We keep your information while you have an account. When you delete something, it is removed from our live database straight away. When you delete your account in Settings, your sign-in and everything saved in the account go with it, and this cannot be undone.</p>
+            <p>Alerts are kept for 90 days. Contact messages are not part of your account: we keep them for up to one year, and you can ask us to delete them sooner.</p>
             <p>Copies in our database provider’s routine backups, where they exist, are removed as those backups expire. If a law requires us to keep a particular record for longer, we will keep only that record, only for that time.</p>
           </section>
 

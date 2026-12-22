@@ -16,6 +16,7 @@ import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
 import { z } from 'zod';
 import { useActivities } from '@/hooks/useActivities';
+import { usePreferences } from '@/hooks/usePreferences';
 import DashboardActivity from '@/components/dashboard/DashboardActivity';
 import { useQueryClient } from '@tanstack/react-query';
 import { FieldError } from '@/components/ui/field-error';
@@ -38,6 +39,7 @@ const Profile = () => {
   const reduceMotion = useReducedMotion();
   const [formScope, animateShake] = useAnimate<HTMLDivElement>();
   const queryClient = useQueryClient();
+  const { showActivity } = usePreferences();
   const { data: activities = [], isLoading: activitiesLoading, isError: activitiesError, refetch: refetchActivities } = useActivities(8);
   const [profileData, setProfileData] = useState({
     name: '',
@@ -336,7 +338,7 @@ const Profile = () => {
           </div>
 
           <section aria-label="Recent activity" className="mt-8 sm:mt-12">
-            <DashboardActivity activities={activities} isLoading={activitiesLoading} isError={activitiesError} onRetry={() => void refetchActivities()} />
+            {showActivity && <DashboardActivity activities={activities} isLoading={activitiesLoading} isError={activitiesError} onRetry={() => void refetchActivities()} />}
           </section>
         </div>
       </main>

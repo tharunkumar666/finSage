@@ -6,7 +6,8 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { toast } from '@/hooks/use-toast';
+import { FieldError } from '@/components/ui/field-error';
+import { sendContactMessage } from '@/services/contact';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import GrievanceContact from '@/components/legal/GrievanceContact';
@@ -28,15 +29,28 @@ const Contact = () => {
     category: '',
     message: ''
   });
-  const [notice, setNotice] = useState('');
+  const [website, setWebsite] = useState('');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setNotice('No message was sent: this form is not connected yet.');
-    toast({
-      title: 'Contact form not connected',
-      description: 'No message was sent. You can browse the Help Center for current product information.',
-    });
+    if (status === 'sending') return;
+    if (!formData.category) {
+      setError('Choose what your message is about.');
+      document.getElementById('category')?.focus();
+      return;
+    }
+    setError('');
+    setStatus('sending');
+    try {
+      await sendContactMessage({ ...formData, website });
+      setStatus('sent');
+      setFormData({ name: '', email: '', subject: '', category: '', message: '' });
+    } catch (caught) {
+      setStatus('idle');
+      setError(caught instanceof Error ? caught.message : 'Your message could not be sent. Try again.');
+    }
   };
 
   return (
@@ -61,17 +75,18 @@ const Contact = () => {
           </div>
 
           <div className="pg-form-card" role="group" aria-labelledby="form-heading">
-            <p id="form-heading" className="pg-form-title">Contact form preview</p>
+            <p id="form-heading" className="pg-form-title">Send us a message</p>
             <p className="pg-note">
               <Info className="h-4 w-4" aria-hidden="true" />
-              This form is not connected yet. Submitting it will not send your message.
+              We use your name and email only to reply. Do not send passwords or account numbers.
             </p>
-            <form onSubmit={handleSubmit} className="pg-form pg-form--loose mt-6" data-endpoint="">
+            <form onSubmit={handleSubmit} className="pg-form pg-form--loose mt-6">
               <div className="pg-form-grid">
                 <div className="pg-field">
                   <Label htmlFor="name">Full name</Label>
                   <Input
                     id="name"
+                    maxLength={100}
                     autoComplete="name"
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
@@ -98,9 +113,9 @@ const Contact = () => {
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
+                    <SelectItem value="privacy">Privacy request or complaint</SelectItem>
                     <SelectItem value="general">General inquiry</SelectItem>
                     <SelectItem value="support">Technical support</SelectItem>
-                    <SelectItem value="billing">Billing question</SelectItem>
                     <SelectItem value="feature">Feature request</SelectItem>
                     <SelectItem value="partnership">Partnership</SelectItem>
                   </SelectContent>
@@ -111,6 +126,7 @@ const Contact = () => {
                 <Label htmlFor="subject">Subject</Label>
                 <Input
                   id="subject"
+                  maxLength={150}
                   value={formData.subject}
                   onChange={(e) => setFormData({...formData, subject: e.target.value})}
                   required
@@ -121,6 +137,7 @@ const Contact = () => {
                 <Label htmlFor="message">Message</Label>
                 <Textarea
                   id="message"
+                  maxLength={5000}
                   rows={6}
                   value={formData.message}
                   onChange={(e) => setFormData({...formData, message: e.target.value})}
@@ -129,11 +146,18 @@ const Contact = () => {
                 />
               </div>
 
-              <Button type="submit" variant="secondary" size="lg" className="mt-2 w-full">
-                <Send aria-hidden="true" />
-                Preview form response
+              {/* Hidden from people; bots that fill it in are ignored. */}
+              <div className="hidden" aria-hidden="true">
+                <label htmlFor="website">Website</label>
+                <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+              </div>
+
+              {error && <FieldError role="alert">{error}</FieldError>}
+              <Button type="submit" variant="secondary" size="lg" className="mt-2 w-full" loading={status === 'sending'}>
+                {status !== 'sending' && <Send aria-hidden="true" />}
+                Send message
               </Button>
-              <p className="pg-help" role="status" aria-live="polite">{notice}</p>
+              <p className="pg-help" role="status" aria-live="polite">{status === 'sent' && 'Thank you. We have your message and will reply by email within one month.'}</p>
             </form>
           </div>
         </section>

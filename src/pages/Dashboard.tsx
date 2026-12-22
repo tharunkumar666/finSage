@@ -12,6 +12,7 @@ import DashboardGoals from '@/components/dashboard/DashboardGoals';
 import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { usePreferences } from '@/hooks/usePreferences';
 import { useQueryClient } from '@tanstack/react-query';
 
 const container = 'mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-16';
@@ -20,6 +21,7 @@ const Dashboard = () => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const { data, isLoading, error } = useDashboardData();
+  const { showInvestments, showDebt, showNews } = usePreferences();
   const reduceMotion = useReducedMotion();
   const [isRetrying, setIsRetrying] = useState(false);
 
@@ -79,17 +81,17 @@ const Dashboard = () => {
                 <p className="text-sm text-muted-foreground">Welcome back, {userName}</p>
               </div>
 
-              <DashboardMetrics investments={investments} debts={debts} />
+              <DashboardMetrics investments={investments} debts={debts} showInvestments={showInvestments} showDebt={showDebt} />
 
               <section
                 aria-label="Portfolio, goals, and market briefing"
                 className="mt-8 grid gap-6 lg:gap-8"
               >
-                <div className="grid gap-6 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
-                  <PortfolioChart investments={investments} />
+                <div className={`grid gap-6 lg:gap-8 ${showInvestments ? 'lg:grid-cols-[repeat(2,minmax(0,1fr))]' : ''}`}>
+                  {showInvestments && <PortfolioChart investments={investments} />}
                   <DashboardGoals goals={goals} />
                 </div>
-                <MarketNewsPanel />
+                {showNews && <MarketNewsPanel />}
               </section>
             </main>
             <Footer />

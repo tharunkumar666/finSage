@@ -4,18 +4,20 @@
 
 - **Live:** `main` deploys to Vercel project `fin-sage` (https://fin-sage-olive.vercel.app). Last app change: `bc13ce9`, confirmed live on 22 December 2026. Database and functions: Supabase `Finsagev1` (`ersufspjnyabtdswqusb`).
 - **Architecture, data map and flows:** see [README.md](README.md#architecture). Design rules: [DESIGN.md](DESIGN.md).
-- **Functions (all active):** ai-advisor v10, stock-insights v8, financial-data v6, instrument-search v1, delete-account v1, market-news-ingest v9, stock-universe-sync v4, portfolio-price-refresh v3.
-- **Schedules (all active, UTC):** `finsage-market-news-15m` `*/15 * * * *`; `finsage-portfolio-prices-ist-noon-midnight` `30 6,18 * * *`; `finsage-stock-universe-12h` `0 */12 * * *`.
-- **Migrations:** applied by hand through `20261222220000`. Never run `supabase db push`; apply one file at a time with `supabase db query`.
-- **Checks:** typecheck, lint (0 errors, 10 old warnings), 57 regression tests and the build pass. The Hallmark sweep reports 1 FAIL: the Google price link in `AddInvestmentDialog.tsx` was reworded, not removed.
+- **Functions (all active):** ai-advisor v10, stock-insights v8, financial-data v6, instrument-search v1, delete-account v1, contact-message v1, market-news-ingest v9, stock-universe-sync v4, portfolio-price-refresh v3.
+- **Schedules (all active, UTC):** `finsage-market-news-15m` `*/15 * * * *`; `finsage-portfolio-prices-ist-noon-midnight` `30 6,18 * * *`; `finsage-stock-universe-12h` `0 */12 * * *`; `finsage-debt-reminders` `30 2 * * *`.
+- **Migrations:** applied by hand through `20261222230000`. Never run `supabase db push`; apply one file at a time with `supabase db query`.
+- **Checks:** typecheck, lint (0 errors, 10 old warnings), 62 regression tests and the build pass. The Hallmark sweep reports 1 FAIL: the Google price link in `AddInvestmentDialog.tsx` was reworded, not removed.
 - **Not yet proven live:** a scheduled price update for a mutual fund (none is saved yet), and a trigger-written history entry from a real signed-in change (tested only in a rolled-back transaction; none exists yet).
 - **Watch:** up to 96 AI summaries a day; the Gemini and OpenRouter free limits were not checked.
 - **Account deletion:** `delete-account` re-checks the password, then calls `auth.admin.deleteUser`; all user tables cascade (tested in a rolled-back transaction) and `rate_limits` is cleared separately. Any new table with a `user_id` must reference `auth.users(id) ON DELETE CASCADE`; `tests/account.test.ts` checks this. A real deletion on the live site has not been run.
 - **Legal pages:** one source for the date, terms version, Grievance Officer and public email: `src/lib/legal.ts`. `SUPPORT_EMAIL` is the only public contact address; change it there to update every page. Sign-up saves `terms_version`, `terms_accepted_at` and `confirmed_adult` in the user's metadata.
 - **Legal dates (research, not legal advice; have a lawyer review):** the 2011 IT (SPDI) rules apply until the DPDP Act's main duties start, expected 13 May 2027. Before then plan for: consent notice in English or any Eighth Schedule language; breach notice to people and, within 72 hours, details to the Data Protection Board (CERT-In reporting within 6 hours already applies); and Rule 8(3), which requires some data and logs to be kept for at least one year, even after an account is deleted. FinSage deletes at once today, so that needs a decision. The database is in Sydney (`ap-southeast-2`).
 - **Licence:** Apache 2.0 since 2026-12-22 (`LICENSE`, `NOTICE`, `package.json`); it replaced the proprietary licence described in the archive.
-- **Unused but running:** `financial-data` (nothing calls `getFinancialData`) and `stock-universe-sync` with `market_stock_universe` (7,945 rows, read by no screen). Remove them or put them to use.
-- **Still open:** a working contact form (the page shows the email instead); the Settings switches for data collection, marketing, activity history and notifications save a choice that nothing uses yet; accounts created before 22 December 2026 have not been asked to accept the new terms.
+- **Contact form email:** needs the owner's `RESEND_API_KEY` secret. The Resend account must be registered with the same address as `OWNER_EMAIL` in `contact-message/index.ts`, because the shared sender address may only write to its own account. Until then messages wait in `contact_messages` and are sent with the first message after the key is set.
+- **Settings:** every switch now does something; `tests/alerts.test.ts` fails if one is added that does not. Old unused columns (`dashboard_show_calculator`, `privacy_allow_marketing`, `market_updates`, `newsletters`, `email_frequency`, `push_frequency`) remain in the database.
+- **Kept on purpose, not used by a screen yet:** `financial-data` (price history) and `stock-universe-sync` with `market_stock_universe`.
+- **Still open:** accounts created before 22 December 2026 have not been asked to accept the new terms; two-factor sign-in; buy and sell history.
 
 Earlier work (12 to 22 December) is in [docs/handoff-archive.md](docs/handoff-archive.md).
 

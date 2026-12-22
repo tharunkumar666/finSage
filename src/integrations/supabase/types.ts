@@ -86,6 +86,20 @@ export type Database = {
         }
         Relationships: []
       }
+      alerts: {
+        Row: {
+          created_at: string
+          data: Json
+          id: string
+          item: string
+          kind: string
+          read_at: string | null
+          user_id: string
+        }
+        Insert: never
+        Update: { read_at?: string | null }
+        Relationships: []
+      }
       debt_plans: {
         Row: {
           extra_payment: number
@@ -112,6 +126,7 @@ export type Database = {
           balance: number
           created_at: string | null
           due_date: string | null
+          due_day: number | null
           id: string
           interest_rate: number
           minimum_payment: number | null
@@ -124,6 +139,7 @@ export type Database = {
           balance: number
           created_at?: string | null
           due_date?: string | null
+          due_day?: number | null
           id?: string
           interest_rate: number
           minimum_payment?: number | null
@@ -136,6 +152,7 @@ export type Database = {
           balance?: number
           created_at?: string | null
           due_date?: string | null
+          due_day?: number | null
           id?: string
           interest_rate?: number
           minimum_payment?: number | null

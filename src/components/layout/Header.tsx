@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import ThemeToggle from '@/components/ThemeToggle';
 import Brand from '@/components/Brand';
+import AlertsMenu from '@/components/alerts/AlertsMenu';
 import { motion, AnimatePresence } from 'framer-motion';
 
 type NavItem = { name: string; href: string };
@@ -70,20 +71,14 @@ const Header = () => {
 
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="flex min-h-16 items-center gap-3 lg:gap-6">
-          {/* Logo: the mark alone on a phone when signed out, so Sign in and Get started both stay in the bar. */}
+          {/* Logo: the mark alone on a phone, so every action stays in the bar. */}
           <Link
             to="/"
             className="inline-flex min-h-11 min-w-11 shrink-0 items-center rounded-control focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             aria-label="FinSage home"
           >
-            {user ? (
-              <Brand />
-            ) : (
-              <>
-                <span className="sm:hidden"><Brand compact /></span>
-                <span className="hidden sm:inline-flex"><Brand /></span>
-              </>
-            )}
+            <span className="sm:hidden"><Brand compact /></span>
+            <span className="hidden sm:inline-flex"><Brand /></span>
           </Link>
 
           {/* Desktop Navigation */}
@@ -130,6 +125,7 @@ const Header = () => {
                 ⌘K
               </kbd>
             )}
+            {user && <AlertsMenu />}
             {/* Under 360px the signed-out bar keeps Sign in and Get started; the theme toggle moves into the menu. */}
             <ThemeToggle className={user ? '' : 'fs-hide-narrow'} />
 

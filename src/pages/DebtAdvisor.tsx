@@ -20,8 +20,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { calculatePayoffPlan, type PayoffStrategy } from '@/lib/payoffPlan';
 import type { Debt } from '@/types';
 
-type DebtDraft = { name: string; balance: string; minimumPayment: string; interestRate: string; type: string };
-const emptyDraft: DebtDraft = { name: '', balance: '', minimumPayment: '', interestRate: '', type: 'credit_card' };
+type DebtDraft = { name: string; balance: string; minimumPayment: string; interestRate: string; type: string; dueDay: string };
+const emptyDraft: DebtDraft = { name: '', balance: '', minimumPayment: '', interestRate: '', type: 'credit_card', dueDay: '' };
 const formatRupees = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 const formatDuration = (months: number) => `${Math.floor(months / 12)}y ${months % 12}m`;
 
@@ -31,6 +31,8 @@ const fieldMessages: Record<string, string> = {
   balance: 'Enter a balance above ₹0.',
   interestRate: 'Enter a rate from 0 to 100%.',
   minimumPayment: 'Enter ₹0 or more.',
+  dueDay: 'Enter a day from 1 to 31, or leave it empty.',
+  editDueDay: 'Enter a day from 1 to 31, or leave it empty.',
   editName: 'Enter a name for this debt.',
   editBalance: 'Enter a balance of ₹0 or more.',
   editRate: 'Enter a rate from 0 to 100%.',
@@ -128,6 +130,7 @@ const DebtAdvisor = () => {
         balance: Number(newDebt.balance),
         interest_rate: Number(newDebt.interestRate),
         minimum_payment: Number(newDebt.minimumPayment || 0),
+        due_day: newDebt.dueDay ? Number(newDebt.dueDay) : null,
       });
       setNewDebt(emptyDraft);
       toast({ title: 'Debt saved', description: 'The balance is now included in your payoff plan.' });
@@ -147,6 +150,7 @@ const DebtAdvisor = () => {
         balance: Number(editingDebt.balance),
         interest_rate: Number(editingDebt.interest_rate),
         minimum_payment: Number(editingDebt.minimum_payment ?? 0),
+        due_day: editingDebt.due_day || null,
       });
       setIsEditDialogOpen(false);
       setEditingDebt(null);
@@ -178,7 +182,7 @@ const DebtAdvisor = () => {
   };
 
   const openEdit = (debt: Debt) => {
-    setFieldErrors(({ editName, editBalance, editRate, editMinimum, ...rest }) => rest);
+    setFieldErrors(({ editName, editBalance, editRate, editMinimum, editDueDay, ...rest }) => rest);
     setEditingDebt(debt);
     setIsEditDialogOpen(true);
   };
@@ -394,6 +398,7 @@ const DebtAdvisor = () => {
                         <div className="space-y-2"><Label htmlFor="interestRate">APR (%)</Label><Input id="interestRate" type="number" inputMode="decimal" min="0" max="100" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.interestRate)} aria-describedby="interestRate-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.interestRate} onChange={(event) => { clearError('interestRate'); setNewDebt({ ...newDebt, interestRate: event.target.value }); }} />{fieldError('interestRate')}</div>
                       </div>
                       <div className="space-y-2"><Label htmlFor="minimumPayment">Minimum monthly payment (₹)</Label><Input id="minimumPayment" type="number" inputMode="decimal" min="0" step="0.01" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.minimumPayment)} aria-describedby="minimumPayment-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.minimumPayment} onChange={(event) => { clearError('minimumPayment'); setNewDebt({ ...newDebt, minimumPayment: event.target.value }); }} />{fieldError('minimumPayment')}</div>
+                      <div className="space-y-2"><Label htmlFor="dueDay">Payment day of the month <span className="font-normal text-muted-foreground">(optional, for reminders)</span></Label><Input id="dueDay" type="number" inputMode="numeric" min="1" max="31" step="1" placeholder="e.g., 5" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.dueDay)} aria-describedby="dueDay-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.dueDay} onChange={(event) => { clearError('dueDay'); setNewDebt({ ...newDebt, dueDay: event.target.value }); }} />{fieldError('dueDay')}</div>
                       <Button className="w-full" type="submit" disabled={createDebt.isPending} aria-busy={createDebt.isPending || undefined}>{createDebt.isPending ? 'Saving…' : 'Save debt'}</Button>
                     </motion.form>
                   </section>
@@ -414,6 +419,7 @@ const DebtAdvisor = () => {
               <div className="space-y-2"><Label htmlFor="editRate">APR (%)</Label><Input id="editRate" type="number" min="0" max="100" step="0.01" required disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editRate)} aria-describedby="editRate-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.interest_rate} onChange={(event) => { clearError('editRate'); setEditingDebt({ ...editingDebt, interest_rate: Number(event.target.value) }); }} />{fieldError('editRate')}</div>
             </div>
             <div className="space-y-2"><Label htmlFor="editMinimum">Minimum monthly payment (₹)</Label><Input id="editMinimum" type="number" min="0" step="0.01" disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editMinimum)} aria-describedby="editMinimum-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.minimum_payment ?? 0} onChange={(event) => { clearError('editMinimum'); setEditingDebt({ ...editingDebt, minimum_payment: Number(event.target.value) }); }} />{fieldError('editMinimum')}</div>
+            <div className="space-y-2"><Label htmlFor="editDueDay">Payment day of the month <span className="font-normal text-muted-foreground">(optional, for reminders)</span></Label><Input id="editDueDay" type="number" inputMode="numeric" min="1" max="31" step="1" disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editDueDay)} aria-describedby="editDueDay-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.due_day ?? ''} onChange={(event) => { clearError('editDueDay'); setEditingDebt({ ...editingDebt, due_day: event.target.value ? Number(event.target.value) : null }); }} />{fieldError('editDueDay')}</div>
             <Button className="w-full" type="submit" disabled={updateDebt.isPending} aria-busy={updateDebt.isPending || undefined}>{updateDebt.isPending ? 'Saving…' : 'Save changes'}</Button>
           </motion.form>}
         </DialogContent>

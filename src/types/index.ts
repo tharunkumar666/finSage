@@ -23,6 +23,8 @@ export interface Debt {
   interest_rate: number;
   minimum_payment: number | null;
   due_date: string | null;
+  /** Day of the month a payment is due, for reminders. */
+  due_day: number | null;
   created_at: string | null;
   updated_at: string | null;
 }
@@ -70,6 +72,7 @@ export interface CreateDebtDTO {
   interest_rate: number;
   minimum_payment?: number;
   due_date?: string;
+  due_day?: number | null;
 }
 
 export interface UpdateDebtDTO extends Partial<CreateDebtDTO> {

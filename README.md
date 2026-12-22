@@ -15,6 +15,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections. Your chosen order and extra amount can be saved.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
 - **AI help:** the portfolio review and the market summary use Google Gemini first, with OpenRouter as a fallback; stock notes use OpenRouter. FinSage explains and never recommends what to buy or sell. AI output is labelled and educational only.
+- **Alerts:** a bell in the header for price moves of 5% or more and debt payments coming up. Each can be turned off in Settings.
 - **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, with each day's changes gathered into one entry per area, written by the database so entries can't be made up from the browser.
 - **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, a list of signed-in devices with sign-out, and permanent account deletion confirmed with your password. For people aged 18 or over.
 
@@ -31,6 +32,7 @@ flowchart LR
     Y[Yahoo Finance: search, prices, exchange rates]
     M[AMFI: Indian fund search and prices]
     G[Gemini or OpenRouter: AI explanations]
+    O[Resend: contact messages to the owner]
 
     W -->|Sign in and out| A
     W -->|Own rows and devices| D
@@ -38,6 +40,7 @@ flowchart LR
     E --> Y
     E --> M
     E --> G
+    E --> O
 ```
 
 Edge Functions check the session with Supabase Auth and count each person's requests in the database. Database triggers write the activity history. Deleting an account in Auth removes all of its rows.
@@ -49,6 +52,7 @@ flowchart LR
     C[pg_cron] -->|Every 15 min| N[market-news-ingest]
     C -->|12:00 and 00:00 IST| P[portfolio-price-refresh]
     C -->|Every 12 h| S[stock-universe-sync]
+    C -->|08:00 IST| R[Debt payment reminders]
     NS[Google News and Yahoo headlines] --> N
     AI[Gemini or OpenRouter: summary] --> N
     PS[Yahoo and AMFI prices] --> P
@@ -56,9 +60,10 @@ flowchart LR
     N --> D[(PostgreSQL)]
     P --> D
     S --> D
+    R --> D
 ```
 
-Each scheduled call is signed with a shared secret (HMAC), and the functions refuse anything unsigned.
+Reminders run inside the database. Every other scheduled call is signed with a shared secret (HMAC), and the functions refuse anything unsigned.
 
 | Edge Function | Called by | What it does |
 | --- | --- | --- |
@@ -66,7 +71,8 @@ Each scheduled call is signed with a shared secret (HMAC), and the functions ref
 | `stock-insights` | Signed-in user | Price in rupees and AI notes for one stock (OpenRouter) |
 | `instrument-search` | Signed-in user | Finds stocks, ETFs and mutual funds by name and prices the chosen one |
 | `delete-account` | Signed-in user | Checks the password, then permanently deletes the caller's account and data |
-| `financial-data` | Signed-in user | Price history. Not used by any screen at the moment |
+| `financial-data` | Signed-in user | Price history for one stock. Kept for future price charts; the twice-daily prices come from `portfolio-price-refresh` |
+| `contact-message` | Anyone, limited | Saves a Contact form message, then emails it to the owner through Resend |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list. Name search now uses Yahoo and AMFI, so no screen reads this list at the moment |
 | `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees |
@@ -78,6 +84,9 @@ User functions check the user's session, validate input and apply per-user rate 
 - **Adding an investment:** you search by name. `instrument-search` asks Yahoo Finance for stocks and ETFs and AMFI for Indian mutual funds, then returns the chosen one's price in rupees. The app saves the code its price source needs (`TCS.NS`, `MF:<AMFI scheme code>`, or `OWN:…` for items added by hand) and shows people a plain name instead.
 - **Keeping prices fresh:** twice a day the price job reads every distinct saved code, fetches each price, converts it to rupees and updates the holdings. Items added by hand are left alone.
 - **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, stores the headlines and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
+- **Alerts:** the database compares each new price with the price at the last alert, and writes payment reminders every morning from three days before a debt's payment day. Alerts are shown in the app only; FinSage does not email people.
+- **Contact form:** every message is saved first, then emailed to the owner. If the email fails, it is tried again with the next message. Limits: 3 messages a day per sender and 30 an hour in total.
+- **Privacy choices:** the AI portfolio review includes the risk profile only when the person turns that on in Settings.
 - **Goal questions:** fixed rules in the browser pick one question at a time from your goals. No AI is involved, and a goal changes only when you confirm.
 - **Activity history:** database triggers record real changes, gathered into one entry per area per day (Indian time). The browser can only report sign-in and account events by name; it cannot choose the wording or read internal codes.
 - **Signed-in devices:** Settings lists the sessions Supabase Auth already keeps, through two database functions that only see the caller's own sessions and never return IP addresses.
@@ -86,7 +95,7 @@ User functions check the user's session, validate input and apply per-user rate 
 
 ### Data
 
-All 19 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
+All 21 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
 
 | Tables | Who can reach them |
 | --- | --- |
@@ -95,6 +104,8 @@ All 19 tables have row-level security. The database is hosted in Sydney, Austral
 | `activity_history` | The owner can read; only the server writes |
 | `login_sessions` | Unused. Settings lists devices from Supabase's own session records through `list_my_sessions` and `end_my_session`, without IP addresses |
 | `market_news`, `market_news_digest`, `market_stock_universe` | Shared market data, written by scheduled functions |
+| `alerts` | The owner can read them and mark them read; only the server writes |
+| `contact_messages` | Server only. Deleted after one year |
 | `rate_limits`, `system_rate_limits`, `market_stock_sync_runs` | Server only |
 
 ### Code layout
@@ -124,14 +135,14 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account and legal-page tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account, legal-page and alert tests
 - `npm run build`
 
 ## Deploy
 
 **Front end:** pushing to `main` deploys to Vercel production.
 
-**Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and `NEWS_INGEST_SECRET`. `GEMINI_MODEL` is optional.
+**Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NEWS_INGEST_SECRET` and `RESEND_API_KEY` (Contact form emails; without it messages are only saved). `GEMINI_MODEL` is optional.
 
 **Database:** SQL lives in `supabase/migrations`. The production project's migration history is not tracked by the Supabase CLI, so do not run `supabase db push` there: it would replay every migration. Apply new migrations one at a time with `supabase db query` and check the result.
 
@@ -139,6 +150,7 @@ Checks:
 
 - `market-news.sql`: every 15 minutes
 - `stock-universe.sql`: every 12 hours
+- `debt-reminders.sql`: 02:30 UTC (08:00 IST)
 - `portfolio-prices.sql`: 06:30 and 18:30 UTC (12:00 and 00:00 IST)
 
 ## Data sources and limits
@@ -153,10 +165,9 @@ Checks:
 ## Not yet built
 
 - Premium subscriptions and payments
-- A working contact form (the page shows an email address instead)
 - Two-factor authentication
 - Buy and sell transaction history
-- Email or push notifications: the Settings switches save a choice that nothing uses yet
+- Email or push notifications for users (alerts appear in the app)
 
 ## Privacy and law
 

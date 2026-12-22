@@ -1,3 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
+import { usePreferences } from '@/hooks/usePreferences';
+import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, BookOpenCheck, RefreshCw, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
@@ -12,7 +15,6 @@ import type { InvestmentWithMetrics } from '@/types';
 
 interface InvestmentRecommendationsProps {
   investments: InvestmentWithMetrics[];
-  riskProfile?: string;
 }
 
 interface CachedAdvice {
@@ -46,11 +48,23 @@ function readCachedAdvice(key: string): StoredAdvice | null {
   return null;
 }
 
-const InvestmentRecommendations = ({ investments, riskProfile = 'Moderate' }: InvestmentRecommendationsProps) => {
+const InvestmentRecommendations = ({ investments }: InvestmentRecommendationsProps) => {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { shareRiskProfile } = usePreferences();
+  // Sent only when allowed in Settings, and only the person's own result.
+  const { data: savedRiskProfile } = useQuery({
+    queryKey: ['risk-profile', user?.id],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('profiles').select('risk_profile').eq('user_id', user!.id).maybeSingle();
+      if (error) throw new Error(error.message);
+      return data?.risk_profile ?? null;
+    },
+    enabled: Boolean(user) && shareRiskProfile,
+  });
+  const riskProfile = shareRiskProfile && savedRiskProfile && savedRiskProfile !== 'Not Assessed' ? savedRiskProfile : undefined;
   const reduceMotion = useReducedMotion();
-  const cacheKey = user ? makeCacheKey(user.id, investments, riskProfile) : null;
+  const cacheKey = user ? makeCacheKey(user.id, investments, riskProfile ?? 'not shared') : null;
   const [cachedAdvice, setCachedAdvice] = useState<CachedAdvice | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);

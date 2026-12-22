@@ -35,20 +35,14 @@ interface UserPreferences {
   dashboard_show_investment?: boolean;
   dashboard_show_debt?: boolean;
   dashboard_show_news?: boolean;
-  dashboard_show_calculator?: boolean;
   privacy_allow_data_collection?: boolean;
-  privacy_allow_marketing?: boolean;
   privacy_show_activity_history?: boolean;
 }
 
 interface NotificationPreferences {
   user_id?: string;
-  market_updates?: boolean;
   investment_changes?: boolean;
   debt_reminders?: boolean;
-  newsletters?: boolean;
-  email_frequency?: string;
-  push_frequency?: string;
 }
 
 // The left index collapses into a sideways-scrolling tab row under 60rem.
@@ -94,11 +88,6 @@ const SettingRow = ({ htmlFor, label, description, inline = false, children }: {
     </div>
     <div className={cn('min-w-0', inline ? 'shrink-0 px-0.5' : 'w-full sm:w-72 sm:shrink-0')}>{children}</div>
   </div>
-);
-
-/** A sub-heading inside a group (not a section title, so body face). */
-const RowHeading = ({ children }: { children: ReactNode }) => (
-  <h3 className="pt-4 font-body text-sm font-medium tracking-normal text-muted-foreground">{children}</h3>
 );
 
 const Settings = () => {
@@ -265,6 +254,7 @@ const Settings = () => {
       if (upsertError) throw upsertError;
 
       queryClient.invalidateQueries({ queryKey: ['settings-data'] });
+      queryClient.invalidateQueries({ queryKey: ['preferences'] });
 
       toast({
         title: "Success",
@@ -297,12 +287,12 @@ const Settings = () => {
 
       toast({
         title: "Success",
-        description: "Notification preferences saved successfully",
+        description: "Alert choices saved",
       });
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to save notification preferences",
+        description: "Your alert choices were not saved. Try again.",
         variant: "destructive"
       });
     }
@@ -376,7 +366,7 @@ const Settings = () => {
               <TabsTrigger value="account" className={triggerClass}><User className="h-4 w-4" aria-hidden="true" />Account</TabsTrigger>
               <TabsTrigger value="security" className={triggerClass}><Shield className="h-4 w-4" aria-hidden="true" />Security</TabsTrigger>
               <TabsTrigger value="preferences" className={triggerClass}><SettingsIcon className="h-4 w-4" aria-hidden="true" />Preferences</TabsTrigger>
-              <TabsTrigger value="notifications" className={triggerClass}><Bell className="h-4 w-4" aria-hidden="true" />Notifications</TabsTrigger>
+              <TabsTrigger value="notifications" className={triggerClass}><Bell className="h-4 w-4" aria-hidden="true" />Alerts</TabsTrigger>
             </TabsList>
 
             <div className="min-w-0">
@@ -540,15 +530,10 @@ const Settings = () => {
                   <SettingsGroup
                     id="two-factor"
                     title="Two-factor authentication"
-                    description="Two-factor authentication will be available soon. We’ll notify you when it’s ready."
+                    description="A second step when you sign in. This is not available yet."
                     badge={<Badge variant="outline" className="shrink-0">Coming soon</Badge>}
                   >
-                    <div className="py-4">
-                      <Button type="button" variant="secondary" onClick={() => toast({ title: 'Noted!', description: 'We’ll notify you when 2FA is available.' })} className="w-full sm:w-auto">
-                        <Bell aria-hidden="true" />
-                        Notify me
-                      </Button>
-                    </div>
+                    {null}
                   </SettingsGroup>
                 </SettingsRegion>
 
@@ -608,8 +593,8 @@ const Settings = () => {
                     </Button>
                   }
                 >
-                  <SettingsGroup id="dashboard-preferences" title="Dashboard preferences" description="Customize what you see on your dashboard.">
-                    <SettingRow htmlFor="show-investment-section" label="Show investment section" inline>
+                  <SettingsGroup id="dashboard-preferences" title="Dashboard" description="Choose what you see. Your net position always shows.">
+                    <SettingRow htmlFor="show-investment-section" label="Investments" description="Portfolio value and holdings chart" inline>
                       <Switch
                         id="show-investment-section"
                         name="show-investment-section"
@@ -617,7 +602,7 @@ const Settings = () => {
                         onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_investment: checked})}
                       />
                     </SettingRow>
-                    <SettingRow htmlFor="show-debt-section" label="Show debt section" inline>
+                    <SettingRow htmlFor="show-debt-section" label="Debt" description="Total recorded debt" inline>
                       <Switch
                         id="show-debt-section"
                         name="show-debt-section"
@@ -625,7 +610,7 @@ const Settings = () => {
                         onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_debt: checked})}
                       />
                     </SettingRow>
-                    <SettingRow htmlFor="show-news-section" label="Show financial news" inline>
+                    <SettingRow htmlFor="show-news-section" label="Market briefing" description="News summary and headlines" inline>
                       <Switch
                         id="show-news-section"
                         name="show-news-section"
@@ -633,34 +618,18 @@ const Settings = () => {
                         onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_news: checked})}
                       />
                     </SettingRow>
-                    <SettingRow htmlFor="show-calculator-section" label="Show quick calculators" inline>
-                      <Switch
-                        id="show-calculator-section"
-                        name="show-calculator-section"
-                        checked={preferences.dashboard_show_calculator ?? true}
-                        onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_calculator: checked})}
-                      />
-                    </SettingRow>
                   </SettingsGroup>
 
-                  <SettingsGroup id="privacy-settings" title="Privacy settings" description="Manage how your data is used and shared">
-                    <SettingRow htmlFor="allow-data-collection" label="Allow data collection for personalization" inline>
+                  <SettingsGroup id="privacy-settings" title="Privacy" description="Your History page always keeps the full record.">
+                    <SettingRow htmlFor="allow-data-collection" label="Use my risk profile in AI portfolio reviews" description="Off means the AI sees only the percentages in your portfolio" inline>
                       <Switch
                         id="allow-data-collection"
                         name="allow-data-collection"
-                        checked={preferences.privacy_allow_data_collection ?? true}
+                        checked={preferences.privacy_allow_data_collection ?? false}
                         onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_data_collection: checked})}
                       />
                     </SettingRow>
-                    <SettingRow htmlFor="allow-marketing" label="Receive marketing communications" inline>
-                      <Switch
-                        id="allow-marketing"
-                        name="allow-marketing"
-                        checked={preferences.privacy_allow_marketing ?? false}
-                        onCheckedChange={(checked) => setPreferences({...preferences, privacy_allow_marketing: checked})}
-                      />
-                    </SettingRow>
-                    <SettingRow htmlFor="show-activity-history" label="Show activity history" inline>
+                    <SettingRow htmlFor="show-activity-history" label="Show recent activity on my Profile page" description="Useful to turn off when others can see your screen" inline>
                       <Switch
                         id="show-activity-history"
                         name="show-activity-history"
@@ -677,21 +646,12 @@ const Settings = () => {
                 <SettingsRegion
                   footer={
                     <Button type="button" onClick={saveNotificationPreferences} loading={loading} className="w-full sm:w-auto">
-                      {loading ? 'Saving…' : 'Save notification settings'}
+                      {loading ? 'Saving…' : 'Save alerts'}
                     </Button>
                   }
                 >
-                  <SettingsGroup id="notification-preferences" title="Notification preferences" description="Manage how and when you receive notifications.">
-                    <RowHeading>Investment notifications</RowHeading>
-                    <SettingRow htmlFor="market-updates" label="Market updates and news" inline>
-                      <Switch
-                        id="market-updates"
-                        name="market-updates"
-                        checked={notifications.market_updates ?? true}
-                        onCheckedChange={(checked) => setNotifications({...notifications, market_updates: checked})}
-                      />
-                    </SettingRow>
-                    <SettingRow htmlFor="investment-changes" label="Investment value changes (±5%)" inline>
+                  <SettingsGroup id="notification-preferences" title="Alerts" description="Alerts appear under the bell at the top of the page. FinSage does not send emails or push messages.">
+                    <SettingRow htmlFor="investment-changes" label="Price moves of 5% or more" description="Checked when prices update at 12:00 and 00:00" inline>
                       <Switch
                         id="investment-changes"
                         name="investment-changes"
@@ -699,61 +659,13 @@ const Settings = () => {
                         onCheckedChange={(checked) => setNotifications({...notifications, investment_changes: checked})}
                       />
                     </SettingRow>
-
-                    <RowHeading>Debt notifications</RowHeading>
-                    <SettingRow htmlFor="debt-reminders" label="Payment reminders" inline>
+                    <SettingRow htmlFor="debt-reminders" label="Debt payment reminders" description="From 3 days before the payment day you set on a debt" inline>
                       <Switch
                         id="debt-reminders"
                         name="debt-reminders"
                         checked={notifications.debt_reminders ?? true}
                         onCheckedChange={(checked) => setNotifications({...notifications, debt_reminders: checked})}
                       />
-                    </SettingRow>
-
-                    <RowHeading>General notifications</RowHeading>
-                    <SettingRow htmlFor="newsletters" label="Educational newsletters" inline>
-                      <Switch
-                        id="newsletters"
-                        name="newsletters"
-                        checked={notifications.newsletters ?? false}
-                        onCheckedChange={(checked) => setNotifications({...notifications, newsletters: checked})}
-                      />
-                    </SettingRow>
-                  </SettingsGroup>
-
-                  <SettingsGroup id="delivery-methods" title="Delivery methods" description="Choose how you want to receive notifications.">
-                    <SettingRow htmlFor="email-frequency" label="Email notifications">
-                      <Select
-                        name="email-frequency"
-                        value={notifications.email_frequency || 'important'}
-                        onValueChange={(value) => setNotifications({...notifications, email_frequency: value})}
-                      >
-                        <SelectTrigger id="email-frequency">
-                          <SelectValue placeholder="Select email frequency" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All notifications</SelectItem>
-                          <SelectItem value="important">Important only</SelectItem>
-                          <SelectItem value="digest">Daily digest</SelectItem>
-                          <SelectItem value="none">None</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </SettingRow>
-                    <SettingRow htmlFor="push-frequency" label="Push notifications">
-                      <Select
-                        name="push-frequency"
-                        value={notifications.push_frequency || 'all'}
-                        onValueChange={(value) => setNotifications({...notifications, push_frequency: value})}
-                      >
-                        <SelectTrigger id="push-frequency">
-                          <SelectValue placeholder="Select push notification frequency" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All notifications</SelectItem>
-                          <SelectItem value="important">Important only</SelectItem>
-                          <SelectItem value="none">None</SelectItem>
-                        </SelectContent>
-                      </Select>
                     </SettingRow>
                   </SettingsGroup>
                 </SettingsRegion>
