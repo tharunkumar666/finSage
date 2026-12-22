@@ -23,14 +23,20 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ```mermaid
 flowchart LR
     U[Browser] --> W[React + Vite app on Vercel]
-    W -->|Auth and user data| S[Supabase]
-    S --> D[(PostgreSQL with RLS)]
-    W -->|Signed-in calls| E[Supabase Edge Functions]
-    C[pg_cron schedules] -->|HMAC-signed calls| E
-    E -->|AI| G[Gemini, OpenRouter fallback]
-    E -->|Prices| Y[Yahoo Finance chart API]
-    E -->|Headlines| N[Google News and Yahoo Finance RSS]
-    E --> D
+    W -->|Sign-in| A[Supabase Auth]
+    W -->|Own rows only| D[(PostgreSQL with RLS)]
+    W -->|Signed-in calls| E[User Edge Functions]
+    C[pg_cron schedules] -->|HMAC-signed calls| J[Scheduled Edge Functions]
+    D -->|Triggers write activity history| D
+    E --> G[Gemini, OpenRouter fallback]
+    J -->|Market summary| G
+    E -->|Search, prices, exchange rates| Y[Yahoo Finance]
+    E -->|Fund search and NAV| M[AMFI]
+    J -->|Prices, exchange rates| Y
+    J -->|Fund NAV| M
+    J -->|Headlines| N[Google News and Yahoo Finance RSS]
+    J -->|Stock lists| X[NSE and BSE]
+    J --> D
 ```
 
 | Edge Function | Called by | What it does |
@@ -41,9 +47,40 @@ flowchart LR
 | `financial-data` | Signed-in user | Price history |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
-| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved holding, in rupees |
+| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees |
 
-User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. All rate-limit checks fail closed. A symbol that can't be priced keeps its last price; it is never set to zero.
+User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. The rate limits fail closed, and the database accepts only the limit names listed in its migrations. `portfolio-price-refresh` has no limit because it is signed and safe to repeat. A symbol that can't be priced keeps its last price; it is never set to zero.
+
+### How the main flows work
+
+- **Adding an investment:** you search by name. `instrument-search` asks Yahoo Finance for stocks and ETFs and AMFI for Indian mutual funds, then returns the chosen one's price in rupees. The app saves the code its price source needs (`TCS.NS`, `MF:<AMFI scheme code>`, or `OWN:…` for items added by hand) and shows people a plain name instead.
+- **Keeping prices fresh:** twice a day the price job reads every distinct saved code, fetches each price, converts it to rupees and updates the holdings. Items added by hand are left alone.
+- **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, stores the headlines and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
+- **Goal questions:** fixed rules in the browser pick one question at a time from your goals. No AI is involved, and a goal changes only when you confirm.
+- **Activity history:** database triggers record real changes, gathered into one entry per area per day (Indian time). The browser can only report sign-in and account events by name; it cannot choose the wording or read internal codes.
+
+### Data
+
+Every table has row-level security.
+
+| Tables | Who can reach them |
+| --- | --- |
+| `profiles`, `user_preferences`, `notification_preferences`, `emergency_contacts`, `bank_accounts` | The owner. Bank accounts hold only the last four digits |
+| `investments`, `investment_plans`, `debts`, `financial_goals`, `goal_question_answers` | The owner |
+| `activity_history`, `login_sessions` | The owner can read; only the server writes |
+| `market_news`, `market_news_digest`, `market_stock_universe` | Shared market data, written by scheduled functions |
+| `rate_limits`, `system_rate_limits`, `market_stock_sync_runs` | Server only |
+
+### Code layout
+
+| Path | What is there |
+| --- | --- |
+| `src/pages`, `src/components` | Screens and interface parts |
+| `src/hooks`, `src/services` | Data loading and calls to Supabase |
+| `src/lib` | Calculations and rules with no interface: reports, payoff, goal questions, symbols, price times |
+| `supabase/functions` | Edge Functions; shared code in `_shared` |
+| `supabase/migrations`, `supabase/cron` | Database changes and schedules |
+| `tests` | Regression tests |
 
 ## Tech stack
 
@@ -61,7 +98,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search and goal-question tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question and activity-history tests
 - `npm run build`
 
 ## Deploy

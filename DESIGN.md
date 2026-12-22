@@ -112,15 +112,17 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 
 `dose-plastic` (+ `--investments`, `--goals`, `--debt`) for a tinted tray or chip, `dose-label` and `dose-label__stub` for a pharmacy label (mono, tear-off stub), `dose-stamp` for a confirmation stamp (the green double ring, rotated 2deg) naming the time, e.g. "Plan saved at 14:32". Use the stamp only after a real save resolved. Inside the app keep them flat: a `dose-label` takes `shadow-none border` there (its lifted shadow is for the landing), and never put a `dose-plastic` inside a card.
 
-## Legacy call sites to fix in your screen
+## Shared app components
 
-These still paint signal green or old tokens where Dose says they should not: `text-primary` used as link or icon colour in AddInvestmentDialog, Settings, ProfileCompletion, Profile, MarketNewsPanel, RiskQuiz, History, DebtAdvisor, InvestmentRecommendations, DashboardGoals and ErrorBoundary (links become ink with `underline decoration-signal` on hover, icons `text-muted-foreground`); `var(--color-seal)` on the PortfolioChart bars (use an ink or compartment tint, never the signal); raw `font-display font-semibold` figures (money moves to `font-figure`); `text-destructive` loss figures (use `DeltaPill` or `text-loss`); MarketNewsPanel's summary should carry `<AIDisclosure />`; `auth-backdrop` panels are the ink band. Pages wrapped in `lp-*`/`pg-*` classes already render in Dose and can be moved to Tailwind as you rebuild.
+- `InstrumentSearch` (`src/components/investments`): the only way to pick a stock, ETF or fund. A labelled combobox; results show a name, a type and a plain exchange name. Never show a stored code (`.NS`, `MF:`, `OWN:`): use `symbolLine` or `holdingLabel` from `src/lib/symbols.ts`.
+- `GoalQuestionCard` (`src/components/goals`): one question at a time on a flat card, answers as secondary buttons, "Not now" and "Don’t ask again" below a rule. Focus moves to the next question after an answer. A button that changes a goal says what it changes.
+- History entries: a plain title, then a bulleted list of that day's changes. Never show internal action names or raw data.
 
 ## Shell (do not rebuild in screens)
 
 - `Header`: sticky top bar. Signed in: Dashboard | Investments, Goals, Debt payoff | Calculators, Reports, History from `lg` up, a menu button below `lg`, theme toggle, profile menu (Profile, Settings, History, Sign out). Signed out: Features, About, Contact, and **both** Sign in and Get started at every width down to 320px. Skip link to `#main-content`: every page's `<main>` keeps `id="main-content"`.
 - `BottomNav` (signed in, below `md`): Home, Invest, Goals, Calc, Profile; each tab at least 56px tall and 44px wide; the current tab is marked by the signal. Page wrappers keep `pb-20 md:pb-0` so content clears it.
-- `Footer`: colophon, every link a 44px target.
+- `Footer`: colophon; links are 44px targets on touch and 32px rows for a mouse.
 - `PageTransition`: arrival only, opacity plus a 6px rise over 220ms, a plain fade under reduced motion.
 
 ## Flat app rule

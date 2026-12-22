@@ -1,5 +1,19 @@
 # FinSage Session Handoff
 
+## START HERE: CURRENT STATE (2026-12-22)
+
+- **Live:** `main` deploys to Vercel project `fin-sage` (https://fin-sage-olive.vercel.app). Last app change: `1fd410c`. Database and functions: Supabase `Finsagev1` (`ersufspjnyabtdswqusb`).
+- **Architecture, data map and flows:** see [README.md](README.md#architecture). Design rules: [DESIGN.md](DESIGN.md).
+- **Functions (all active):** ai-advisor v10, stock-insights v8, financial-data v6, instrument-search v1, market-news-ingest v9, stock-universe-sync v4, portfolio-price-refresh v3.
+- **Schedules (all active, UTC):** `finsage-market-news-15m` `*/15 * * * *`; `finsage-portfolio-prices-ist-noon-midnight` `30 6,18 * * *`; `finsage-stock-universe-12h` `0 */12 * * *`.
+- **Migrations:** applied by hand through `20261222200000`. Never run `supabase db push`; apply one file at a time with `supabase db query`.
+- **Checks:** typecheck, lint (0 errors, 10 old warnings), 46 regression tests and the build pass. The Hallmark sweep reports 1 FAIL: the Google price link in `AddInvestmentDialog.tsx` was reworded, not removed.
+- **Not yet proven live:** a scheduled price update for a mutual fund (none is saved yet), and a trigger-written history entry from a real signed-in change (tested only in a rolled-back transaction).
+- **Watch:** up to 96 AI summaries a day; the Gemini and OpenRouter free limits were not checked.
+- **Still open:** account deletion only records a request; no saved debt plan; Settings and profile setup default to USD/United States; Privacy and Terms show today's date as "Last updated"; removing an investment has no confirmation; the risk quiz shows complete even if saving fails; nothing writes `login_sessions`; the shared test password should be reset.
+
+Sections 1 to 10 below are a dated record. Where they disagree with this section or Section 11, these are current.
+
 ## 1. THE GOAL
 
 - **Current release:** Incorporate the latest PR #3 work with current `main`, preserve the improvements from both branches, verify, and deploy the user-approved changes.
@@ -91,15 +105,15 @@
 
 - **Dashboard (`3ccf0bb`):** vertical holdings bars with the name on hover/tap/arrow keys; holdings and goals side by side, market briefing full width below with the "Here is a concise summary" opener stripped.
 - **Reports (`c938736`):** all sample data removed. `src/lib/reportStats.ts` computes portfolio (invested, value, return, per-holding return, best/weakest only when returns differ), allocation by holding with concentration, and debts (total, minimums, balance-weighted rate, payoff at minimums and interest via `calculatePayoffPlan`, avalanche saving vs snowball). Period select removed (no price history is stored); Export became "Print or save as PDF" (`window.print()`). Empty and error states per tab.
-- **Price refresh (`c938736`, live):** Edge Function `portfolio-price-refresh` deployed to `Finsagev1`; HMAC-signed with `NEWS_INGEST_SECRET`, at most once per 6 h (`check_system_rate_limit`), reads distinct `investments.symbol`, fetches Yahoo `regularMarketPrice` (5 at a time), updates `current_price` only for finite prices > 0. pg_cron job `finsage-portfolio-prices-ist-noon-midnight` (`30 6,18 * * *` UTC) created from `supabase/cron/portfolio-prices.sql` using the existing Vault secrets. Unsigned POST returns 401. **First real run: 22 Dec 06:30 UTC, not yet observed.** Check `cron.job_run_details` and the function logs, and that `updated` > 0.
+- **Price refresh (`c938736`, live):** Edge Function `portfolio-price-refresh` deployed to `Finsagev1`; HMAC-signed with `NEWS_INGEST_SECRET` (the original 6 h limit was removed, see Section 11), reads distinct `investments.symbol`, fetches Yahoo `regularMarketPrice` (5 at a time), updates `current_price` only for finite prices > 0. pg_cron job `finsage-portfolio-prices-ist-noon-midnight` (`30 6,18 * * *` UTC) created from `supabase/cron/portfolio-prices.sql` using the existing Vault secrets. Unsigned POST returns 401. The first run (22 Dec 06:30 UTC) failed; Section 11 has the cause and fix.
 - **Auto re-read (`722d959`):** `useInvestments` uses `refetchInterval` = time until the next run + 5 min (`src/lib/priceSchedule.ts`) and refetches on focus; Dashboard and Reports show "prices as of" from the newest `investments.updated_at` (edits also bump it). Verified with a Playwright fake clock: an open dashboard re-read at 12:05 IST and showed the new time.
 - **Footer (`8b4267d`):** desktop 430→294px, phone ~1100→483px; three link columns on every width, 32px link rows for fine pointers (44px on touch), duplicate Contact and privacy links removed.
 - **Docs and licence:** README rewritten for the current product; proprietary "all rights reserved" `LICENSE` (holder Tharun Kumar M), `package.json` `"license": "UNLICENSED"`; GitHub repo description and topics set.
 - **Checks:** tsc OK, lint 0 errors (10 old warnings), regression 20/20, build OK, Hallmark sweep 0 FAIL / 0 REFLEX.
-- **Known data issue:** the owner's TCS.NS holding is saved at ₹309.10; Yahoo gives ~₹2,513. The first run will change the dashboard value sharply.
+- **Known data issue (fixed 2026-12-22):** the owner's TCS.NS holding was saved at ₹309.10; it now holds the real price (₹2,533).
 - **Price source:** Yahoo's chart endpoint is unofficial. Google Finance and Moneycontrol have no public price API; do not scrape them. If Yahoo stops working, use a paid market-data provider.
 
-## 11. PRICE JOB FIX AND WORLD MARKETS (2026-12-22)
+## 11. PRICES, WORLD NEWS, SEARCH, GOAL QUESTIONS AND HISTORY (2026-12-22)
 
 - **Fault:** the first scheduled run (22 Dec 06:30 UTC) updated nothing. `check_system_rate_limit` only allows the two `market-news-ingest_*` endpoint names, so `portfolio-price-refresh` got an error and returned 503. The check was removed from that function (signed calls only, safe to repeat). `cron.job_run_details` says "succeeded" even when the function fails; check `net._http_response` (kept about 6 hours) instead.
 - **Rupee conversion:** `supabase/functions/_shared/quotes.ts` converts Yahoo quotes to INR (including pence and other minor units) for the price job and `stock-insights`. A missing price or rate leaves the holding untouched.
