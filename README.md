@@ -13,7 +13,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections.
-- **Goals, calculators and risk quiz:** savings goals, SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
+- **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
 - **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
 - **Account:** Supabase sign-in, profile, preferences, and a light theme with an optional night theme.
 

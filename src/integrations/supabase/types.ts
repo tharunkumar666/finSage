@@ -191,6 +191,27 @@ export type Database = {
         }
         Relationships: []
       }
+      goal_question_answers: {
+        Row: {
+          hidden_until: string | null
+          question_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          hidden_until?: string | null
+          question_key: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          hidden_until?: string | null
+          question_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       investments: {
         Row: {
           created_at: string | null

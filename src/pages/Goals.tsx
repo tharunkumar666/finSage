@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
+import GoalQuestionCard from '@/components/goals/GoalQuestionCard';
 import PageTransition from '@/components/PageTransition';
 import { useCreateGoal, useDeleteGoal, useGoals, useUpdateGoal } from '@/hooks/useGoals';
 import { toast } from '@/hooks/use-toast';
@@ -92,6 +93,11 @@ const Goals = () => {
     }
     setNewGoalErrors({});
     addGoal();
+  };
+
+  const addGoalFromQuestion = (preset?: 'emergency-fund') => {
+    if (preset) setNewGoal({ name: 'Emergency fund', target: 0, current: 0, deadline: '', category: 'Safety' });
+    setIsDialogOpen(true);
   };
 
   const updateGoal = (id: string, updates: Partial<Goal>) => {
@@ -218,6 +224,8 @@ const Goals = () => {
             </DialogContent>
           </Dialog>
         </div>
+
+        {!isLoading && !isError && <GoalQuestionCard goals={goalRows} onAddGoal={addGoalFromQuestion} />}
 
         <AnimatePresence mode="wait" initial={false}>
           {isLoading ? (

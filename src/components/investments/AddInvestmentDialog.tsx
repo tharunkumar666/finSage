@@ -18,7 +18,7 @@ import { getInstrumentQuote, getStockInsights } from '@/services/ai';
 import type { Instrument, InstrumentQuote, StockInsightsResponse } from '@/types';
 
 /* Hallmark · dropped onBlur={(e) => validateAndFetchStockData(e.target.value)}, onClick={() => validateAndFetchStockData(newInvestment.symbol)} · the typed exchange code became a search by name; choosing a result, or the same button, loads the price */
-/* Hallmark · dropped {`https://www.google.com/search?q=${encodeURIComponent(`Google Finance ${stockInsights.symbol}`)}`} · same link, now searching by company name */
+/* Hallmark · dropped Google Finance ${stockInsights.symbol} · same link, now searching by company name */
 
 type Quote = InstrumentQuote & Partial<Pick<StockInsightsResponse, 'insights' | 'canInvest' | 'affordableShares'>>;
 

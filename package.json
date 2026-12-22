@@ -9,7 +9,7 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "test:regression": "node --experimental-strip-types --test tests/payoffPlan.test.ts tests/indiaStockLinks.test.ts tests/reportStats.test.ts tests/priceSchedule.test.ts tests/quotes.test.ts tests/marketNews.test.ts tests/instruments.test.ts",
+    "test:regression": "node --experimental-strip-types --test tests/payoffPlan.test.ts tests/indiaStockLinks.test.ts tests/reportStats.test.ts tests/priceSchedule.test.ts tests/quotes.test.ts tests/marketNews.test.ts tests/instruments.test.ts tests/goalQuestions.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
