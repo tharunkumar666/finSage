@@ -15,6 +15,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
 - **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
+- **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, written by the database so entries can't be made up from the browser.
 - **Account:** Supabase sign-in, profile, preferences, and a light theme with an optional night theme.
 
 ## Architecture

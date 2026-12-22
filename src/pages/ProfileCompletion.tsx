@@ -131,14 +131,6 @@ const ProfileCompletion = () => {
         setCompletionSteps(prev => ({ ...prev, bankAccount: true }));
       }
 
-      // Log profile completion page view
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'profile_completion_viewed',
-        p_description: 'User viewed profile completion page',
-        p_category: 'profile'
-      });
-
     } catch (error) {
       console.error('Error loading profile data:', error);
     }
@@ -158,14 +150,6 @@ const ProfileCompletion = () => {
           currency: profileData.currency
         }, { onConflict: 'user_id' });
       if (error) throw error;
-
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'profile_basic_info_updated',
-        p_description: 'Basic profile information updated',
-        p_category: 'profile',
-        p_metadata: { country: profileData.country, currency: profileData.currency }
-      });
 
       setCompletionSteps(prev => ({ ...prev, basicInfo: true }));
       setSavedAt(new Date());
@@ -219,14 +203,6 @@ const ProfileCompletion = () => {
         });
       if (insertError) throw insertError;
 
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'emergency_contact_added',
-        p_description: 'Emergency contact added',
-        p_category: 'profile',
-        p_metadata: { relationship: validationResult.data.relationship }
-      });
-
       setCompletionSteps(prev => ({ ...prev, emergencyContact: true }));
       setSavedAt(new Date());
       setCurrentStep(3);
@@ -277,14 +253,6 @@ const ProfileCompletion = () => {
           is_primary: true
         });
       if (insertError) throw insertError;
-
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'bank_account_connected',
-        p_description: 'Bank account connected',
-        p_category: 'account',
-        p_metadata: { bank_name: validationResult.data.bankName, account_type: validationResult.data.accountType }
-      });
 
       setCompletionSteps(prev => ({ ...prev, bankAccount: true }));
       setSavedAt(new Date());

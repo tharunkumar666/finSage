@@ -135,15 +135,6 @@ const Profile = () => {
 
       if (error) throw error;
 
-      // Log the profile update activity
-      const { error: activityError } = await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'profile_updated',
-        p_description: 'User updated their profile information',
-        p_category: 'profile'
-      });
-      if (activityError && import.meta.env.DEV) console.warn('Profile saved but activity could not be logged:', activityError.message);
-
       setProfileData({ ...validationResult.data, avatar_url: validationResult.data.avatar_url || '' });
       void queryClient.invalidateQueries({ queryKey: ['activities', user.id] });
 

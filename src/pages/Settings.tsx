@@ -247,13 +247,6 @@ const Settings = () => {
         }, { onConflict: 'user_id' });
       if (upsertError) throw upsertError;
 
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'profile_updated',
-        p_description: 'Profile information updated',
-        p_category: 'profile'
-      });
-
       queryClient.invalidateQueries({ queryKey: ['settings-data'] });
 
       toast({
@@ -284,13 +277,6 @@ const Settings = () => {
         }, { onConflict: 'user_id' });
       if (upsertError) throw upsertError;
 
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'preferences_updated',
-        p_description: 'User preferences updated',
-        p_category: 'settings'
-      });
-
       queryClient.invalidateQueries({ queryKey: ['settings-data'] });
 
       toast({
@@ -320,13 +306,6 @@ const Settings = () => {
         }, { onConflict: 'user_id' });
       if (upsertError) throw upsertError;
 
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'notification_preferences_updated',
-        p_description: 'Notification preferences updated',
-        p_category: 'settings'
-      });
-
       queryClient.invalidateQueries({ queryKey: ['settings-data'] });
 
       toast({
@@ -347,12 +326,14 @@ const Settings = () => {
     if (!user) return;
 
     try {
-      await supabase.rpc('log_activity', {
+      const { error } = await supabase.rpc('log_activity', {
         p_user_id: user.id,
         p_action: 'account_deletion_requested',
         p_description: 'User requested account deletion',
         p_category: 'account'
       });
+      // This entry is the request itself, so a failure must not look like success.
+      if (error) throw error;
 
       toast({
         title: "Account deletion requested",

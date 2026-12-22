@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
+import { activityText, categoryLabel } from '@/lib/activity';
 import type { ActivityLog } from '@/types';
 
 interface DashboardActivityProps {
@@ -49,12 +50,12 @@ const DashboardActivity = ({ activities, isLoading = false, isError = false, onR
             {activities.map((activity) => (
               <li key={activity.id} className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <p className="break-words text-sm font-medium leading-5 text-foreground">{activity.description}</p>
+                  <p className="break-words text-sm font-medium leading-5 text-foreground">{activityText(activity.description)}</p>
                   <p className="mt-1 font-figure text-sm text-muted-foreground">
                     {activity.created_at ? new Date(activity.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : ''}
                   </p>
                 </div>
-                <span className="shrink-0 text-sm text-muted-foreground">{activity.category}</span>
+                <span className="shrink-0 text-sm text-muted-foreground">{categoryLabel(activity.category)}</span>
               </li>
             ))}
           </ul>

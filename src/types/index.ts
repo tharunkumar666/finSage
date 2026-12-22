@@ -1,6 +1,5 @@
 // === Database row types ===
 
-import type { Json } from '@/integrations/supabase/types';
 
 export interface Investment {
   id: string;
@@ -42,12 +41,9 @@ export interface FinancialGoal {
 
 export interface ActivityLog {
   id: string;
-  user_id: string;
-  action: string;
   description: string;
   category: string;
-  metadata: Json | null;
-  created_at: string | null;
+  created_at: string;
 }
 
 // === DTO types (for creating/updating) ===

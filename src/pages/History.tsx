@@ -1,7 +1,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { History as HistoryIcon, Clock, User, Settings, CreditCard, TrendingUp, Shield, Search, RefreshCw, Calculator, Target, AlertCircle } from 'lucide-react';
+import { History as HistoryIcon, Clock, User, Settings, CreditCard, TrendingUp, Shield, Search, RefreshCw, Target, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -11,16 +11,14 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
-import type { Json } from '@/integrations/supabase/types';
+import { ACTIVITY_CATEGORIES, ACTIVITY_COLUMNS, activityText, categoryLabel, timeAgo } from '@/lib/activity';
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
 interface ActivityItem {
   id: string;
-  action: string;
   description: string;
   category: string;
-  metadata: Json | null;
   created_at: string;
 }
 
@@ -44,7 +42,7 @@ const History = () => {
       setRefreshing(true);
       const { data, error } = await supabase
         .from('activity_history')
-        .select('*')
+        .select(ACTIVITY_COLUMNS)
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(100);
@@ -52,14 +50,6 @@ const History = () => {
       if (error) throw error;
 
       setActivities(data ?? []);
-
-      // Log the history view activity
-      await supabase.rpc('log_activity', {
-        p_user_id: user.id,
-        p_action: 'history_viewed',
-        p_description: 'User viewed activity history',
-        p_category: 'account'
-      });
 
     } catch (error) {
       console.error('Error loading activity history:', error);
@@ -91,8 +81,6 @@ const History = () => {
         return <Settings className="h-4 w-4" />;
       case 'account':
         return <CreditCard className="h-4 w-4" />;
-      case 'calculators':
-        return <Calculator className="h-4 w-4" />;
       case 'debt':
         return <AlertCircle className="h-4 w-4" />;
       case 'goals':
@@ -102,28 +90,11 @@ const History = () => {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffInMinutes = Math.floor((now.getTime() - date.getTime()) / (1000 * 60));
-
-    if (diffInMinutes < 1) return 'Just now';
-    if (diffInMinutes < 60) return `${diffInMinutes} minutes ago`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)} hours ago`;
-    if (diffInMinutes < 10080) return `${Math.floor(diffInMinutes / 1440)} days ago`;
-
-    return date.toLocaleString();
-  };
-
   const filteredActivities = activities.filter(activity => {
-    const matchesSearch = activity.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         activity.action.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = `${activityText(activity.description)} ${categoryLabel(activity.category)}`.toLowerCase().includes(searchTerm.trim().toLowerCase());
     const matchesCategory = categoryFilter === 'all' || activity.category === categoryFilter;
     return matchesSearch && matchesCategory;
   });
-
-  const formatCategory = (category: string) =>
-    category ? category.charAt(0).toUpperCase() + category.slice(1) : category;
 
   const enter = prefersReducedMotion ? { opacity: 0 } : { opacity: 0, y: 6 };
   const fade = { duration: prefersReducedMotion ? 0.15 : 0.22, ease: EASE_OUT };
@@ -144,7 +115,7 @@ const History = () => {
             Activity history
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            Track all your account activities and changes
+            Your sign-ins and the changes you make to your account
           </p>
 
           {/* Filters */}
@@ -175,14 +146,7 @@ const History = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All categories</SelectItem>
-                  <SelectItem value="authentication">Authentication</SelectItem>
-                  <SelectItem value="profile">Profile</SelectItem>
-                  <SelectItem value="investment">Investment</SelectItem>
-                  <SelectItem value="debt">Debt</SelectItem>
-                  <SelectItem value="goals">Goals</SelectItem>
-                  <SelectItem value="calculators">Calculators</SelectItem>
-                  <SelectItem value="settings">Settings</SelectItem>
-                  <SelectItem value="account">Account</SelectItem>
+                  {Object.entries(ACTIVITY_CATEGORIES).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
@@ -258,33 +222,20 @@ const History = () => {
                         <div className="min-w-0 flex-1 rounded-card border border-border bg-card px-4 py-3.5 sm:px-5">
                           <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
                             <p className="text-base font-medium text-foreground">
-                              {activity.description}
+                              {activityText(activity.description)}
                             </p>
                             <time
                               dateTime={activity.created_at}
                               className="shrink-0 font-figure text-sm text-muted-foreground"
                             >
-                              {formatDate(activity.created_at)}
+                              {timeAgo(activity.created_at)}
                             </time>
                           </div>
                           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span className="inline-flex items-center rounded-pill bg-secondary px-2.5 py-0.5 text-sm text-foreground">
-                              {formatCategory(activity.category)}
-                            </span>
-                            <span className="break-words text-sm text-muted-foreground">
-                              Action: {activity.action}
+                              {categoryLabel(activity.category)}
                             </span>
                           </div>
-                          {activity.metadata && Object.keys(activity.metadata).length > 0 && (
-                            <details className="mt-1">
-                              <summary className="inline-flex min-h-11 cursor-pointer select-none items-center rounded-control text-sm font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-signal hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                                View details
-                              </summary>
-                              <pre className="mt-1 overflow-x-auto whitespace-pre-wrap break-words rounded-control bg-secondary p-3 font-figure text-sm text-muted-foreground">
-                                {JSON.stringify(activity.metadata, null, 2)}
-                              </pre>
-                            </details>
-                          )}
                         </div>
                       </li>
                     ))}
