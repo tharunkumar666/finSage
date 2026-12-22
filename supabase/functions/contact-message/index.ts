@@ -2,6 +2,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 import { getSecretKey } from '../_shared/auth.ts';
+import { contactEmail } from '../_shared/contactEmail.ts';
 import { getCorsHeaders } from '../_shared/cors.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
 
@@ -32,9 +33,7 @@ async function emailOwner(row: Saved, apiKey: string): Promise<boolean> {
       from: 'FinSage <onboarding@resend.dev>',
       to: [OWNER_EMAIL],
       reply_to: row.email,
-      subject: `[FinSage ${row.category}] ${row.subject}`,
-      // Plain text only, so nothing a sender types can become a link or a script.
-      text: `From: ${row.name} <${row.email}>\nAbout: ${row.category}\nSent: ${row.created_at}\n\n${row.message}`,
+      ...contactEmail(row),
     }),
   });
   if (!response.ok) console.error('Email provider refused the message:', response.status);

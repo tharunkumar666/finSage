@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import test from 'node:test';
 import { alertText } from '../src/lib/alerts.ts';
+import { contactEmail } from '../supabase/functions/_shared/contactEmail.ts';
 
 const root = new URL('../', import.meta.url);
 const read = (path: string) => readFileSync(new URL(path, root), 'utf8');
@@ -45,4 +46,17 @@ test('one contact address is used everywhere', () => {
   for (const path of [...files('src'), ...files('supabase'), ...files('docs'), 'README.md', 'handoff.md']) {
     for (const [address] of read(path).matchAll(/[\w.+-]+@gmail\.com/gi)) assert.equal(address.toLowerCase(), owner, path);
   }
+});
+
+test('the contact email shows what was typed as text, never as markup', () => {
+  const row = { name: '<b>Eve</b>', email: 'eve@example.com', category: 'privacy', subject: 'Hi "you" <img src=x>', message: '<script>alert(1)</script>\nline 2 & <a href="https://bad.example">click</a>', created_at: '2026-12-22T18:46:06Z' };
+  const { html, text, subject } = contactEmail(row);
+  assert.doesNotMatch(html, /<script|<img src=x|bad\.example">click<\/a>|<b>Eve/);
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;<br>line 2 &amp;/);
+  assert.match(html, /finsage-email-logo\.png/);
+  assert.match(html, /Privacy request or complaint/);
+  assert.match(html, /within one month/);
+  assert.match(html, /23 Dec 2026, 12:16/);
+  assert.ok(text.includes(row.message) && subject.startsWith('[FinSage privacy]'));
+  assert.doesNotMatch(contactEmail({ ...row, category: 'general' }).html, /within one month/);
 });
