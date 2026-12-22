@@ -6,23 +6,17 @@ import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import AIResponseContent from '@/components/AIResponseContent';
-
-interface MarketDigest {
-  summary: string;
-  generated_at: string | null;
-  cachedAt: number;
-}
+import { DIGEST_KEEP_MS as digestCacheLifetime, digestQueryTiming, usableDigest, type MarketDigest } from '@/lib/marketDigest';
 
 const digestCacheKey = 'finsage:market-digest:v1';
-const digestCacheLifetime = 24 * 60 * 60 * 1000;
 
 // The model often opens with "Here is a concise summary of…:", which only repeats the heading above it.
 const withoutLeadIn = (summary: string) => summary.replace(/^\s*here(?: is|’s|'s| are)\b[^\n]*:\s*\n+/i, '');
 
 function readCachedDigest(): MarketDigest | undefined {
   try {
-    const cached = JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null;
-    if (cached && cached.summary && cached.cachedAt <= Date.now() && Date.now() - cached.cachedAt < digestCacheLifetime) return cached;
+    const cached = usableDigest(JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null);
+    if (cached) return cached;
     localStorage.removeItem(digestCacheKey);
   } catch {
     // The network-backed query remains available when browser storage is blocked.
@@ -68,9 +62,7 @@ const MarketNewsPanel = () => {
     },
     initialData: cachedDigest,
     initialDataUpdatedAt: cachedDigest?.cachedAt,
-    staleTime: digestCacheLifetime,
-    refetchInterval: digestCacheLifetime,
-    refetchOnWindowFocus: false,
+    ...digestQueryTiming,
   });
 
   useEffect(() => {
@@ -169,7 +161,7 @@ const MarketNewsPanel = () => {
         ) : (
           <p className="text-sm leading-6 text-muted-foreground">The latest AI summary is not available yet. Tap refresh to try again.</p>
         )}
-        <p className="mt-3 text-sm leading-5 text-muted-foreground">Saved on this device for up to 24 hours. Refresh any time for the latest summary. News context only; not investment advice.</p>
+        <p className="mt-3 text-sm leading-5 text-muted-foreground">New summaries appear here by themselves. A copy stays on this device for up to 24 hours in case you go offline. News context only; not investment advice.</p>
       </section>
 
       <div className="space-y-3 border-t border-border pt-4 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">

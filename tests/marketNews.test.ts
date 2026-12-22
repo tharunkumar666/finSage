@@ -1,0 +1,57 @@
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import test from 'node:test';
+import { digestQueryTiming, usableDigest } from '../src/lib/marketDigest.ts';
+import { FALLBACK_PREFIX, keepPreviousDigest } from '../supabase/functions/_shared/digest.ts';
+
+const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const minute = 60_000;
+const now = Date.parse('2026-12-22T15:28:00Z');
+
+test('an open page re-reads the summary within the 15-minute news cycle', () => {
+  assert.ok(digestQueryTiming.refetchInterval <= 15 * minute);
+  assert.ok(digestQueryTiming.staleTime < digestQueryTiming.refetchInterval);
+  assert.equal(digestQueryTiming.refetchOnWindowFocus, true);
+});
+
+test('a two-hour-old device copy is shown but counts as stale, so it is re-read', () => {
+  const copy = { summary: 'Old', generated_at: '2026-12-22T13:30:08Z', cachedAt: now - 118 * minute };
+  assert.equal(usableDigest(copy, now), copy);
+  assert.ok(now - copy.cachedAt > digestQueryTiming.staleTime);
+  assert.equal(usableDigest({ ...copy, cachedAt: now - 25 * 60 * minute }, now), undefined);
+});
+
+test('a failed AI call keeps a real recent summary but never an old or fallback one', () => {
+  const at = '2026-12-22T13:30:08Z';
+  assert.equal(keepPreviousDigest({ summary: 'Markets rose', generated_at: at }, now), true);
+  assert.equal(keepPreviousDigest({ summary: `${FALLBACK_PREFIX} Recent`, generated_at: at }, now), false);
+  assert.equal(keepPreviousDigest({ summary: 'Markets rose', generated_at: '2026-12-20T00:00:00Z' }, now), false);
+  assert.equal(keepPreviousDigest(null, now), false);
+});
+
+test('schedule, page text and function all say 15 minutes, with no longer hold on the summary', () => {
+  const ingest = read('supabase/functions/market-news-ingest/index.ts');
+  assert.match(read('supabase/cron/market-news.sql'), /'\*\/15 \* \* \* \*'/);
+  assert.match(read('src/components/dashboard/MarketNewsPanel.tsx'), /refreshed every 15 minutes/);
+  assert.match(ingest, /p_window_seconds: 900/);
+  assert.doesNotMatch(ingest, /DIGEST_MAX_AGE|digest: 'kept'/);
+});
+
+test('the database accepts every system rate limit the functions ask for', () => {
+  const latest = readdirSync(new URL('../supabase/migrations/', import.meta.url)).sort()
+    .map((file) => read(`supabase/migrations/${file}`))
+    .filter((sql) => sql.includes('FUNCTION public.check_system_rate_limit')).at(-1)!;
+  let checked = 0;
+  for (const entry of readdirSync(new URL('../supabase/functions/', import.meta.url))) {
+    if (entry.startsWith('_') || entry.includes('.')) continue;
+    const source = read(`supabase/functions/${entry}/index.ts`);
+    const calls = source.match(/check_system_rate_limit/g)?.length ?? 0;
+    const limits = [...source.matchAll(/p_endpoint: '([^']+)', p_max_requests: (\d+), p_window_seconds: (\d+)/g)];
+    assert.equal(limits.length, calls, `${entry}: every limit must be readable by this test`);
+    for (const [, name, max, seconds] of limits) {
+      assert.ok(latest.includes(`('${name}', ${max}, ${seconds})`), `${entry}: ${name} is not allowed by the database`);
+      checked += 1;
+    }
+  }
+  assert.ok(checked >= 2);
+});

@@ -3,6 +3,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { errorResponse } from '../_shared/errors.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
 import { completeGeminiFirst } from '../_shared/llm.ts';
+import { FALLBACK_PREFIX, keepPreviousDigest } from '../_shared/digest.ts';
 import { parseRss, type FeedItem } from '../_shared/rss.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
@@ -129,19 +130,7 @@ serve(async (req) => {
       return [`${region}:`, ...feed.value.slice(0, HEADLINES_PER_REGION).map((item) =>
         `- ${item.title}${item.publisher ? ` (${item.publisher})` : ''}`)];
     }).join('\n') || uniqueItems.slice(0, 30).map((item) => `- ${item.title}`).join('\n');
-    // The AI summary is regenerated at most every 2 hours to stay inside the Gemini free tier;
-    // headlines above still refresh on every run.
-    const DIGEST_MAX_AGE_MS = 2 * 60 * 60 * 1000;
-    const FALLBACK_PREFIX = 'AI summary temporarily unavailable.';
-    const { data: previous } = await supabase.from('market_news_digest').select('summary, generated_at').eq('id', 1).maybeSingle();
-    const previousIsFresh = Boolean(
-      previous?.summary && !previous.summary.startsWith(FALLBACK_PREFIX) && previous.generated_at
-      && Date.now() - new Date(previous.generated_at).getTime() < DIGEST_MAX_AGE_MS,
-    );
-    if (previousIsFresh) {
-      return new Response(JSON.stringify({ ingested: uniqueItems.length, failedFeeds, digest: 'kept' }), { headers: { 'Content-Type': 'application/json' } });
-    }
-
+    // Rewritten on every run: runs are already limited to one per 15 minutes above.
     let digest: string;
     try {
       digest = await completeGeminiFirst([
@@ -152,7 +141,11 @@ serve(async (req) => {
         { role: 'user', content: headlines },
       ], 1200, 0.2);
     } catch (caught) {
-      console.error('AI digest unavailable from Gemini and OpenRouter; saving headline fallback:', caught);
+      console.error('AI digest unavailable from Gemini and OpenRouter:', caught);
+      const { data: previous } = await supabase.from('market_news_digest').select('summary, generated_at').eq('id', 1).maybeSingle();
+      if (keepPreviousDigest(previous)) {
+        return new Response(JSON.stringify({ ingested: uniqueItems.length, failedFeeds, digest: 'previous summary kept' }), { headers: { 'Content-Type': 'application/json' } });
+      }
       digest = [
         `${FALLBACK_PREFIX} Recent market headlines:`,
         ...uniqueItems.slice(0, 5).map((item) =>
