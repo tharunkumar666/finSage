@@ -1,70 +1,94 @@
 # FinSage
 
-FinSage is a React web app for tracking investments, debts, and financial goals. It includes portfolio and debt tools, calculators, a risk quiz, and AI-assisted market insights for Indian investors.
+FinSage is a personal-finance workspace for young investors in India. Track your stocks, debts and goals in rupees, see reports built from your own numbers, and get plain-language AI explanations of your portfolio and the market.
 
-## Current architecture
+**Live app:** https://fin-sage-olive.vercel.app
+
+> FinSage is for education and context. It is not investment, tax or legal advice.
+
+## Features
+
+- **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a daily market briefing.
+- **Investments:** add NSE (`.NS`) and BSE (`.BO`) holdings, check a symbol and its price before saving, and open Moneycontrol and Sensibull pages for each listed stock.
+- **Automatic prices:** holding prices refresh from Yahoo Finance at 12:00 and 00:00 IST. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
+- **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
+- **Debt payoff:** avalanche and snowball plans with month-by-month projections.
+- **Goals, calculators and risk quiz:** savings goals, SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
+- **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
+- **Account:** Supabase sign-in, profile, preferences, and a light theme with an optional night theme.
+
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[Browser] --> W[React + Vite app]
+    U[Browser] --> W[React + Vite app on Vercel]
     W -->|Auth and user data| S[Supabase]
-    S --> A[Supabase Auth]
     S --> D[(PostgreSQL with RLS)]
-    W -->|Authenticated function calls| E[Supabase Edge Functions]
-    E -->|AI requests| O[OpenRouter free model router]
-    E -->|Financial prices| Y[Yahoo Finance chart API]
-    E -->|News RSS| N[Google News and Yahoo Finance]
+    W -->|Signed-in calls| E[Supabase Edge Functions]
+    C[pg_cron schedules] -->|HMAC-signed calls| E
+    E -->|AI| G[Gemini, OpenRouter fallback]
+    E -->|Prices| Y[Yahoo Finance chart API]
+    E -->|Headlines| N[Google News and Yahoo Finance RSS]
     E --> D
 ```
 
-The browser uses Supabase Auth and the Supabase client. User investment, debt, and goal records are stored in PostgreSQL with row-level security policies. The `ai-advisor`, `stock-insights`, and `financial-data` Edge Functions authenticate requests, validate input, and apply per-user rate limits before calling external services. The `market-news-ingest` Edge Function runs on a 30-minute schedule, ingests fixed India and US market feeds, stores normalized items, and refreshes the latest news brief.
+| Edge Function | Called by | What it does |
+| --- | --- | --- |
+| `ai-advisor` | Signed-in user | Portfolio analysis and recommendations (Gemini first) |
+| `stock-insights` | Signed-in user | Validates a symbol and returns price and insights |
+| `financial-data` | Signed-in user | Price history |
+| `market-news-ingest` | Cron, every 30 min | Stores headlines and refreshes the market summary |
+| `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
+| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved holding |
 
-AI requests use OpenRouter's `openrouter/free` router from server-side Edge Functions; the API key is never exposed to the browser. The router selects an available free model, so the model and availability can vary. Market prices and history are requested from Yahoo Finance by the Edge Functions.
+User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. All rate-limit checks fail closed. A symbol that can't be priced keeps its last price; it is never set to zero.
 
-## Implemented features
+## Tech stack
 
-- Dashboard and portfolio tracking
-- Investment, debt, and financial goal CRUD
-- Risk quiz, calculators, reports, and account settings
-- Supabase authentication and protected application routes
-- AI advisor and stock insights through Supabase Edge Functions
-- OpenRouter market brief generated from Google News and Yahoo Finance RSS headlines
-- Scheduled, deduplicated market-news ingestion with read-only access for signed-in users
-- Stock price history through Yahoo Finance
-- Request validation, authentication, and database-backed rate limits that fail closed
-
-## Profile, dashboard, and AI summary behavior
-
-- The dashboard focuses on portfolio value, net position, debt, holdings, goals, and the market briefing. Recent activity is shown on the Profile page.
-- Profile reads support users without an existing profile row and show a retryable error when the database request fails. Saving uses an upsert keyed by `user_id`.
-- `supabase/migrations/20261212120000_restore_profiles_table.sql` creates/repairs the profile table, enforces one row per user, and applies own-row RLS policies. It has been applied to production project `Finsagev1`; apply it to other environments before deploying the profile repair there.
-- Portfolio learning notes are cached in that user’s browser for up to 24 hours or until manually refreshed. The market digest uses the same 24-hour browser cache and can also be refreshed manually. Browser storage may be unavailable in private/restricted contexts, in which case caching lasts only in the current app session/query cache.
-- AI summaries render headings, emphasis, lists, and Markdown tables as readable responsive content. Tables use semantic table markup on wider screens and labeled row cards on phones. AI output is treated as text; raw HTML is not injected.
-- The holdings chart uses the theme’s primary color, readable value labels, and exact currency values in its tooltip.
-
-## Not yet implemented
-
-- Premium subscriptions and payment processing: the premium page says Stripe integration is coming soon; there is no Stripe integration in the current source.
+React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), TanStack Query, Recharts and Framer Motion on the front end; Supabase Auth, Postgres with row-level security and Deno Edge Functions on the back end; Vercel for hosting. The design system is documented in [DESIGN.md](DESIGN.md).
 
 ## Run locally
 
-Requirements: Node.js 22.6 or later and npm. The regression command uses Node's `--experimental-strip-types` flag.
+Requires Node.js 22.6 or later.
 
-1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env` and configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
-3. Start the Vite development server with `npm run dev`.
+1. `npm install`
+2. Copy `.env.example` to `.env` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+3. `npm run dev`
 
-Deploying the Edge Functions also requires server-side secrets, including `OPENROUTER_API_KEY` for AI features. Do not commit secret values.
+Checks:
 
-## Deploy the news pipeline
+- `npx tsc -p tsconfig.app.json --noEmit`: typecheck
+- `npm run lint`
+- `npm run test:regression`: payoff, stock-link, report and price-schedule tests
+- `npm run build`
 
-1. With Docker running, start the local Supabase stack with `supabase start` and run `supabase test db`. The SQL injection and quota proof is in `supabase/tests/security.test.sql`.
-2. Push the tested migrations to the project with `supabase db push`.
-3. In Supabase Edge Function secrets, set `OPENROUTER_API_KEY` and a long random `NEWS_INGEST_SECRET`.
-4. Deploy the updated functions: `ai-advisor`, `stock-insights`, and `market-news-ingest`. The ingestion function validates a timestamped HMAC signed with `NEWS_INGEST_SECRET` and writes with the server-side Supabase service key.
-5. Enable `pg_cron`, `pg_net`, and `supabase_vault`, then run [`supabase/cron/market-news.sql`](supabase/cron/market-news.sql) once in the SQL editor. Replace the placeholders and store the same random token in Vault as `finsage_news_ingest_secret`.
+## Deploy
 
-The scheduler collects a fixed starter list of India and US tickers from the Edge Function. Update that list in `market-news-ingest/index.ts` to change coverage. Old RSS rows are pruned after 14 days. The database enforces one ingestion per 30-minute window and 48 per day; existing user-facing AI and market-data functions also use per-user quotas. If the rate-limit database call fails, requests are denied.
+**Front end:** pushing to `main` deploys to Vercel production.
 
-RSS feeds contain headlines and links, not full article text. Google News search feeds and Yahoo Finance's symbol feeds can change or become unavailable; failed feeds are skipped and reported in the ingestion result. The OpenRouter free router costs $0 per token at the time of writing, but its free model availability and request limits are provider-controlled. Run `deno test --config supabase/functions/market-news-ingest/deno.json supabase/functions/_shared/rss_test.ts supabase/functions/_shared/cronAuth_test.ts` for parser and cron-auth checks.
+**Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY` and `NEWS_INGEST_SECRET`. `GEMINI_MODEL` is optional.
 
+**Database:** SQL lives in `supabase/migrations`. The production project's migration history is not tracked by the Supabase CLI, so do not run `supabase db push` there: it would replay every migration. Apply new migrations one at a time with `supabase db query` and check the result.
+
+**Schedules:** enable `pg_cron`, `pg_net` and `supabase_vault`, create the three Vault secrets named in [`supabase/cron/market-news.sql`](supabase/cron/market-news.sql), then run each file in `supabase/cron/` once:
+
+- `market-news.sql`: every 30 minutes
+- `stock-universe.sql`: every 12 hours
+- `portfolio-prices.sql`: 06:30 and 18:30 UTC (12:00 and 00:00 IST)
+
+## Data sources and limits
+
+- **Prices** come from Yahoo Finance's public chart endpoint. It has no official API or service guarantee, so it can change or limit requests without notice. Google Finance and Moneycontrol offer no public price API, and FinSage does not scrape them.
+- **Price history** is not stored. FinSage keeps each holding's latest price, so Reports shows returns since purchase, not month by month.
+- **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
+- **AI** uses Gemini's low-cost Flash-Lite model with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.
+
+## Not yet built
+
+- Premium subscriptions and payments
+- Account deletion (the Settings option currently only records the request)
+- A saved debt plan
+
+## Licence
+
+Copyright (c) 2025-2026 Tharun Kumar M. All rights reserved. The code is public to view, but you may not copy, modify, host or distribute it without written permission. See [LICENSE](LICENSE).
