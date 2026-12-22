@@ -14,7 +14,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections. Your chosen order and extra amount can be saved.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
-- **AI help:** portfolio analysis, recommendations and the market summary use Google Gemini first, with OpenRouter as a fallback. AI output is labelled and educational only.
+- **AI help:** the portfolio review and the market summary use Google Gemini first, with OpenRouter as a fallback; stock notes use OpenRouter. FinSage explains and never recommends what to buy or sell. AI output is labelled and educational only.
 - **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, with each day's changes gathered into one entry per area, written by the database so entries can't be made up from the browser.
 - **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, a list of signed-in devices with sign-out, and permanent account deletion confirmed with your password. For people aged 18 or over.
 
@@ -23,31 +23,44 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ```mermaid
 flowchart LR
     U[Browser] --> W[React + Vite app on Vercel]
-    W -->|Sign-in| A[Supabase Auth]
-    W -->|Own rows only| D[(PostgreSQL with RLS)]
-    W -->|Signed-in calls| E[User Edge Functions]
-    C[pg_cron schedules] -->|HMAC-signed calls| J[Scheduled Edge Functions]
+
+    subgraph SB[Supabase, Sydney]
+        A[Auth: accounts and sessions]
+        D[(PostgreSQL with RLS)]
+        E[User Edge Functions]
+        J[Scheduled Edge Functions]
+        C[pg_cron schedules]
+    end
+
+    W -->|Sign in, sign out| A
+    W -->|Own rows, own devices| D
+    W -->|Signed-in calls| E
+    A -->|Deleting an account removes its rows| D
     D -->|Triggers write activity history| D
+    E -->|Check session, delete account| A
+    E -->|Rate limits| D
+    C -->|HMAC-signed calls| J
+    J -->|Prices, headlines, summary, stock list| D
+
     E --> G[Gemini, OpenRouter fallback]
     J -->|Market summary| G
     E -->|Search, prices, exchange rates| Y[Yahoo Finance]
+    J -->|Prices, exchange rates, headlines| Y
     E -->|Fund search and NAV| M[AMFI]
-    J -->|Prices, exchange rates| Y
     J -->|Fund NAV| M
-    J -->|Headlines| N[Google News and Yahoo Finance RSS]
+    J -->|Headlines| N[Google News]
     J -->|Stock lists| X[NSE and BSE]
-    J --> D
 ```
 
 | Edge Function | Called by | What it does |
 | --- | --- | --- |
-| `ai-advisor` | Signed-in user | Portfolio analysis and recommendations (Gemini first) |
-| `stock-insights` | Signed-in user | Validates a symbol and returns price and insights |
+| `ai-advisor` | Signed-in user | Educational portfolio review (Gemini first). Receives holdings as percentages without names, and a risk profile |
+| `stock-insights` | Signed-in user | Price in rupees and AI notes for one stock (OpenRouter) |
 | `instrument-search` | Signed-in user | Finds stocks, ETFs and mutual funds by name and prices the chosen one |
 | `delete-account` | Signed-in user | Checks the password, then permanently deletes the caller's account and data |
-| `financial-data` | Signed-in user | Price history |
+| `financial-data` | Signed-in user | Price history. Not used by any screen at the moment |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
-| `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list |
+| `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list. Name search now uses Yahoo and AMFI, so no screen reads this list at the moment |
 | `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees |
 
 User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. The rate limits fail closed, and the database accepts only the limit names listed in its migrations. `portfolio-price-refresh` has no limit because it is signed and safe to repeat. A symbol that can't be priced keeps its last price; it is never set to zero.
@@ -59,12 +72,13 @@ User functions check the user's session, validate input and apply per-user rate 
 - **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, stores the headlines and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
 - **Goal questions:** fixed rules in the browser pick one question at a time from your goals. No AI is involved, and a goal changes only when you confirm.
 - **Activity history:** database triggers record real changes, gathered into one entry per area per day (Indian time). The browser can only report sign-in and account events by name; it cannot choose the wording or read internal codes.
-
+- **Signed-in devices:** Settings lists the sessions Supabase Auth already keeps, through two database functions that only see the caller's own sessions and never return IP addresses.
+- **Signing up:** people confirm they are 18 or over and agree to the Terms and Privacy Policy. The version and time are saved with the account.
 - **Deleting an account:** `delete-account` takes the account from the verified session, never from the request. Every table with personal data cascades from the sign-in record, so one delete removes everything together.
 
 ### Data
 
-Every table has row-level security.
+All 19 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
 
 | Tables | Who can reach them |
 | --- | --- |
@@ -81,7 +95,7 @@ Every table has row-level security.
 | --- | --- |
 | `src/pages`, `src/components` | Screens and interface parts |
 | `src/hooks`, `src/services` | Data loading and calls to Supabase |
-| `src/lib` | Calculations and rules with no interface: reports, payoff, goal questions, symbols, price times |
+| `src/lib` | Calculations and rules with no interface: reports, payoff, goal questions, symbols, price times, device names, legal details |
 | `supabase/functions` | Edge Functions; shared code in `_shared` |
 | `supabase/migrations`, `supabase/cron` | Database changes and schedules |
 | `tests` | Regression tests |
@@ -125,12 +139,20 @@ Checks:
 - **Mutual fund prices** (NAV) come from AMFI's official daily file, so they are for the last published day.
 - **Price history** is not stored. FinSage keeps each holding's latest price, so Reports shows returns since purchase, not month by month.
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
-- **AI** uses Gemini's low-cost Flash-Lite model with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.
+- **AI limits:** the market summary alone makes up to 96 AI calls a day.
+- **AI models:** Gemini's low-cost Flash-Lite model, with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.
 
 ## Not yet built
 
 - Premium subscriptions and payments
-- A working contact form
+- A working contact form (the page shows an email address instead)
+- Two-factor authentication
+- Buy and sell transaction history
+- Email or push notifications: the Settings switches save a choice that nothing uses yet
+
+## Privacy and law
+
+The [Privacy Policy](https://fin-sage-olive.vercel.app/privacy) and [Terms](https://fin-sage-olive.vercel.app/terms) are written for Indian users. Their date, version, Grievance Officer and contact address live in `src/lib/legal.ts`; change the date and version there whenever the text changes. FinSage is not registered with SEBI and does not give investment advice.
 
 ## Licence
 
