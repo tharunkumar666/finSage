@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { AlertCircle, RefreshCw } from 'lucide-react';
+import { AlertCircle, MoreVertical, Plus, RefreshCw } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -15,6 +15,7 @@ import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import PageTransition from '@/components/PageTransition';
 import { useDebts, useCreateDebt, useUpdateDebt, useDeleteDebt } from '@/hooks/useDebts';
 import { useDebtPlan, type DebtPlan } from '@/hooks/useDebtPlan';
+import { useOpenOnArrival } from '@/hooks/useOpenOnArrival';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { calculatePayoffPlan, type PayoffStrategy } from '@/lib/payoffPlan';
@@ -62,6 +63,8 @@ const DebtAdvisor = () => {
   const planIsSaved = savedPlan.data?.strategy === strategy && savedPlan.data.extraPayment === extraPayment;
   const [newDebt, setNewDebt] = useState<DebtDraft>(emptyDraft);
   const [editingDebt, setEditingDebt] = useState<Debt | null>(null);
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  useOpenOnArrival(setIsAddDialogOpen);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [removing, setRemoving] = useState<Debt | null>(null);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
@@ -120,7 +123,6 @@ const DebtAdvisor = () => {
       const firstId = Object.keys(invalid)[0];
       if (firstId) document.getElementById(firstId)?.focus();
       shake(addFormShake);
-      toast({ title: 'Check the debt details', description: 'Enter a name, positive balance, a rate from 0 to 100%, and a non-negative minimum payment.', variant: 'destructive' });
       return;
     }
     try {
@@ -133,6 +135,7 @@ const DebtAdvisor = () => {
         due_day: newDebt.dueDay ? Number(newDebt.dueDay) : null,
       });
       setNewDebt(emptyDraft);
+      setIsAddDialogOpen(false);
       toast({ title: 'Debt saved', description: 'The balance is now included in your payoff plan.' });
     } catch {
       toast({ title: 'Could not save debt', description: 'Check your connection and try again.', variant: 'destructive' });
@@ -209,8 +212,9 @@ const DebtAdvisor = () => {
             <div>
               <h1 className="text-3xl text-foreground sm:text-4xl">Debt payoff planner</h1>
               <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">Compare payoff order, understand the interest cost, and see how your balance changes month by month.</p>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Estimates use the rates and minimums you enter. Your lender’s terms may differ.</p>
             </div>
-            <p className="max-w-xs text-sm leading-6 text-muted-foreground">Estimates use the rates and minimums you enter. Your lender’s terms may differ.</p>
+            <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={() => setIsAddDialogOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Add debt</Button>
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -226,18 +230,19 @@ const DebtAdvisor = () => {
                 <Button type="button" className="mt-5" variant="secondary" onClick={() => queryClient.invalidateQueries({ queryKey: ['debts'] })}><RefreshCw className="h-4 w-4" aria-hidden="true" />Retry</Button>
               </motion.div>
             ) : (
-              <motion.div key="content" {...arrive} className="grid items-start gap-10 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-14">
-                <div className="min-w-0">
+              <motion.div key="content" {...arrive} className={`grid grid-cols-1 items-start gap-10 ${debts.length ? 'xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-14' : ''}`}>
+                {/* Below xl the wrappers step aside, so the payoff order can sit right after the plan it changes. */}
+                <div className="contents min-w-0 xl:block">
                   <AnimatePresence mode="wait" initial={false}>
                     {debts.length === 0 ? (
                       <motion.section key="empty" {...arrive} aria-labelledby="empty-title" className="dose-plastic dose-plastic--debt px-6 py-10 sm:px-10 sm:py-12">
                         <h2 id="empty-title" className="text-2xl text-foreground">Start with one balance</h2>
                         <p className="mt-3 max-w-md text-base leading-7 text-foreground/80">Add your debt details to compare payoff methods and see a month-by-month estimate.</p>
-                        <Button asChild className="mt-6"><a href="#add-debt" onClick={() => window.setTimeout(() => document.getElementById('debtName')?.focus(), 0)}>Add a balance</a></Button>
+                        <Button type="button" variant="secondary" className="mt-6" onClick={() => setIsAddDialogOpen(true)}>Add debt</Button>
                       </motion.section>
                     ) : (
-                      <motion.div key="plan" {...arrive} className="space-y-10">
-                        <section aria-labelledby="plan-title">
+                      <motion.div key="plan" {...arrive} className="contents xl:block xl:space-y-10">
+                        <section aria-labelledby="plan-title" className="order-1 min-w-0">
                           {/* The plan on its debt tray: headline left, the pharmacy label naming the next step right */}
                           <div className="dose-plastic dose-plastic--debt grid gap-6 p-5 sm:p-7 md:grid-cols-[minmax(0,1fr)_17rem] md:items-center">
                             <div className="min-w-0">
@@ -282,7 +287,7 @@ const DebtAdvisor = () => {
                           </dl>
                         </section>
 
-                        <section aria-labelledby="ledger-title">
+                        <section aria-labelledby="ledger-title" className="order-3 min-w-0">
                           <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
                             <h2 id="ledger-title" className="text-xl text-foreground">Your debts</h2>
                             <p className="text-sm text-muted-foreground">Priority follows the selected strategy. Edit details to update the chart.</p>
@@ -306,7 +311,7 @@ const DebtAdvisor = () => {
                                 const savedDebt = debts.find((item) => item.id === debt.id);
                                 if (!savedDebt) return null;
                                 return (
-                                  <tr key={debt.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-4 sm:table-row sm:py-0">
+                                  <tr key={debt.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 py-4 sm:table-row sm:py-0">
                                     <td className="font-figure text-muted-foreground sm:py-3 sm:pr-3">{index + 1}</td>
                                     <th scope="row" className="min-w-0 truncate text-left font-medium text-foreground sm:max-w-[16rem] sm:py-3 sm:pr-3">{debt.name}</th>
                                     <td className="text-right sm:hidden">
@@ -317,9 +322,9 @@ const DebtAdvisor = () => {
                                     <td className="hidden text-right font-figure font-medium text-foreground sm:table-cell sm:py-3 sm:pr-3">{formatRupees(debt.balance)}</td>
                                     <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground">{debt.payoffMonth ? <><span className="sm:hidden">Cleared in </span>month <span className="font-figure">{debt.payoffMonth}</span></> : 'No payoff date yet'}</td>
                                     <td className="col-start-2 col-end-4 text-sm text-muted-foreground sm:table-cell sm:py-3 sm:pr-3 sm:text-right sm:text-foreground"><span className="font-figure">{formatRupees(debt.interestAccrued)}</span><span className="sm:hidden"> interest</span></td>
-                                    <td className="col-start-2 col-end-4 pt-2 sm:table-cell sm:py-2 sm:pt-2 sm:text-right">
+                                    <td className="col-start-4 row-start-1 -my-3 sm:table-cell sm:py-1.5 sm:text-right">
                                       <DropdownMenu>
-                                        <DropdownMenuTrigger asChild><Button type="button" variant="outline" size="sm" aria-label={`Options for ${debt.name}`}>Options</Button></DropdownMenuTrigger>
+                                        <DropdownMenuTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label={`Options for ${debt.name}`}><MoreVertical className="h-4 w-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
                                         <DropdownMenuContent align="end">
                                           <DropdownMenuItem onClick={() => openEdit(savedDebt)}>Edit debt</DropdownMenuItem>
                                           <DropdownMenuItem className="text-error focus:text-error" onClick={() => { setRemoving(savedDebt); setIsRemoveOpen(true); }}>Remove debt…</DropdownMenuItem>
@@ -333,7 +338,7 @@ const DebtAdvisor = () => {
                           </table>
                         </section>
 
-                        <section aria-labelledby="chart-title" className="border-t border-border pt-8">
+                        <section aria-labelledby="chart-title" className="order-4 min-w-0 border-t border-border pt-8">
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                               <h2 id="chart-title" className="text-xl text-foreground">Balance over time</h2>
@@ -363,7 +368,7 @@ const DebtAdvisor = () => {
                   </AnimatePresence>
                 </div>
 
-                <aside className="space-y-8">
+                {debts.length > 0 && <aside className="order-2 min-w-0 xl:order-none">
                   <section aria-labelledby="order-title">
                     <h2 id="order-title" className="text-xl text-foreground">Choose a payoff order</h2>
                     <div role="group" aria-labelledby="order-title" className="mt-4 grid grid-cols-2 gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1">
@@ -386,33 +391,39 @@ const DebtAdvisor = () => {
                         : 'Save your choices to see the same plan next time.'}
                     </p>
                   </section>
-
-                  <section id="add-debt" aria-labelledby="add-title" className="scroll-mt-24 rounded-card border border-border bg-card p-5 sm:p-6">
-                    <h2 id="add-title" className="text-xl text-foreground">Add a balance</h2>
-                    <p className="mt-2 text-sm text-muted-foreground">Saved privately to your account</p>
-                    <motion.form animate={addFormShake} className="mt-5 space-y-1" onSubmit={addDebt}>
-                      <div className="space-y-2"><Label htmlFor="debtName">Debt name</Label><Input id="debtName" maxLength={100} required disabled={createDebt.isPending} aria-invalid={Boolean(fieldErrors.debtName)} aria-describedby="debtName-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.name} onChange={(event) => { clearError('debtName'); setNewDebt({ ...newDebt, name: event.target.value }); }} placeholder="Credit card" />{fieldError('debtName')}</div>
-                      <div className="space-y-2 pb-6"><Label htmlFor="debtType">Type</Label><Select disabled={createDebt.isPending} value={newDebt.type} onValueChange={(type) => setNewDebt({ ...newDebt, type })}><SelectTrigger id="debtType"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="credit_card">Credit card</SelectItem><SelectItem value="student_loan">Student loan</SelectItem><SelectItem value="personal_loan">Personal loan</SelectItem><SelectItem value="auto_loan">Auto loan</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-2"><Label htmlFor="balance">Balance (₹)</Label><Input id="balance" type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.balance)} aria-describedby="balance-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.balance} onChange={(event) => { clearError('balance'); setNewDebt({ ...newDebt, balance: event.target.value }); }} />{fieldError('balance')}</div>
-                        <div className="space-y-2"><Label htmlFor="interestRate">APR (%)</Label><Input id="interestRate" type="number" inputMode="decimal" min="0" max="100" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.interestRate)} aria-describedby="interestRate-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.interestRate} onChange={(event) => { clearError('interestRate'); setNewDebt({ ...newDebt, interestRate: event.target.value }); }} />{fieldError('interestRate')}</div>
-                      </div>
-                      <div className="space-y-2"><Label htmlFor="minimumPayment">Minimum monthly payment (₹)</Label><Input id="minimumPayment" type="number" inputMode="decimal" min="0" step="0.01" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.minimumPayment)} aria-describedby="minimumPayment-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.minimumPayment} onChange={(event) => { clearError('minimumPayment'); setNewDebt({ ...newDebt, minimumPayment: event.target.value }); }} />{fieldError('minimumPayment')}</div>
-                      <div className="space-y-2"><Label htmlFor="dueDay">Payment day of the month <span className="font-normal text-muted-foreground">(optional, for reminders)</span></Label><Input id="dueDay" type="number" inputMode="numeric" min="1" max="31" step="1" placeholder="e.g., 5" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.dueDay)} aria-describedby="dueDay-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.dueDay} onChange={(event) => { clearError('dueDay'); setNewDebt({ ...newDebt, dueDay: event.target.value }); }} />{fieldError('dueDay')}</div>
-                      <Button className="w-full" type="submit" disabled={createDebt.isPending} aria-busy={createDebt.isPending || undefined}>{createDebt.isPending ? 'Saving…' : 'Save debt'}</Button>
-                    </motion.form>
-                  </section>
-                </aside>
+                </aside>}
               </motion.div>
             )}
           </AnimatePresence>
         </main>
       </PageTransition>
 
+      <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+        <DialogContent sections>
+          <DialogHeader><DialogTitle>Add a debt</DialogTitle><DialogDescription>Saved privately to your account</DialogDescription></DialogHeader>
+          <motion.form animate={addFormShake} className="flex min-h-0 flex-col" onSubmit={addDebt}>
+            <DialogBody className="space-y-2">
+              <div className="space-y-2"><Label htmlFor="debtName">Debt name</Label><Input id="debtName" maxLength={100} required disabled={createDebt.isPending} aria-invalid={Boolean(fieldErrors.debtName)} aria-describedby="debtName-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.name} onChange={(event) => { clearError('debtName'); setNewDebt({ ...newDebt, name: event.target.value }); }} placeholder="Credit card" />{fieldError('debtName')}</div>
+              <div className="space-y-2 pb-5"><Label htmlFor="debtType">Type</Label><Select disabled={createDebt.isPending} value={newDebt.type} onValueChange={(type) => setNewDebt({ ...newDebt, type })}><SelectTrigger id="debtType"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="credit_card">Credit card</SelectItem><SelectItem value="student_loan">Student loan</SelectItem><SelectItem value="personal_loan">Personal loan</SelectItem><SelectItem value="auto_loan">Auto loan</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-2"><Label htmlFor="balance">Balance (₹)</Label><Input id="balance" type="number" inputMode="decimal" min="0.01" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.balance)} aria-describedby="balance-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.balance} onChange={(event) => { clearError('balance'); setNewDebt({ ...newDebt, balance: event.target.value }); }} />{fieldError('balance')}</div>
+                <div className="space-y-2"><Label htmlFor="interestRate">APR (%)</Label><Input id="interestRate" type="number" inputMode="decimal" min="0" max="100" step="0.01" required disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.interestRate)} aria-describedby="interestRate-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.interestRate} onChange={(event) => { clearError('interestRate'); setNewDebt({ ...newDebt, interestRate: event.target.value }); }} />{fieldError('interestRate')}</div>
+              </div>
+              <div className="space-y-2"><Label htmlFor="minimumPayment">Minimum monthly payment (₹)</Label><Input id="minimumPayment" type="number" inputMode="decimal" min="0" step="0.01" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.minimumPayment)} aria-describedby="minimumPayment-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.minimumPayment} onChange={(event) => { clearError('minimumPayment'); setNewDebt({ ...newDebt, minimumPayment: event.target.value }); }} />{fieldError('minimumPayment')}</div>
+              <div className="space-y-2"><Label htmlFor="dueDay">Payment day of the month <span className="font-normal text-muted-foreground">(optional, for reminders)</span></Label><Input id="dueDay" type="number" inputMode="numeric" min="1" max="31" step="1" placeholder="e.g., 5" disabled={createDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.dueDay)} aria-describedby="dueDay-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.dueDay} onChange={(event) => { clearError('dueDay'); setNewDebt({ ...newDebt, dueDay: event.target.value }); }} />{fieldError('dueDay')}</div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+              <Button type="submit" loading={createDebt.isPending}>{createDebt.isPending ? 'Saving…' : 'Save debt'}</Button>
+            </DialogFooter>
+          </motion.form>
+        </DialogContent>
+      </Dialog>
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-        <DialogContent>
+        <DialogContent sections>
           <DialogHeader><DialogTitle>Edit debt details</DialogTitle><DialogDescription>Update the saved balance and payment amounts.</DialogDescription></DialogHeader>
-          {editingDebt && <motion.form animate={editFormShake} className="space-y-1" onSubmit={saveDebt}>
+          {editingDebt && <motion.form animate={editFormShake} className="flex min-h-0 flex-col" onSubmit={saveDebt}>
+            <DialogBody className="space-y-2">
             <div className="space-y-2"><Label htmlFor="editName">Debt name</Label><Input id="editName" required maxLength={100} disabled={updateDebt.isPending} aria-invalid={Boolean(fieldErrors.editName)} aria-describedby="editName-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.name} onChange={(event) => { clearError('editName'); setEditingDebt({ ...editingDebt, name: event.target.value }); }} />{fieldError('editName')}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2"><Label htmlFor="editBalance">Balance (₹)</Label><Input id="editBalance" type="number" min="0" step="0.01" required disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editBalance)} aria-describedby="editBalance-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.balance} onChange={(event) => { clearError('editBalance'); setEditingDebt({ ...editingDebt, balance: Number(event.target.value) }); }} />{fieldError('editBalance')}</div>
@@ -420,7 +431,11 @@ const DebtAdvisor = () => {
             </div>
             <div className="space-y-2"><Label htmlFor="editMinimum">Minimum monthly payment (₹)</Label><Input id="editMinimum" type="number" min="0" step="0.01" disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editMinimum)} aria-describedby="editMinimum-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.minimum_payment ?? 0} onChange={(event) => { clearError('editMinimum'); setEditingDebt({ ...editingDebt, minimum_payment: Number(event.target.value) }); }} />{fieldError('editMinimum')}</div>
             <div className="space-y-2"><Label htmlFor="editDueDay">Payment day of the month <span className="font-normal text-muted-foreground">(optional, for reminders)</span></Label><Input id="editDueDay" type="number" inputMode="numeric" min="1" max="31" step="1" disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editDueDay)} aria-describedby="editDueDay-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.due_day ?? ''} onChange={(event) => { clearError('editDueDay'); setEditingDebt({ ...editingDebt, due_day: event.target.value ? Number(event.target.value) : null }); }} />{fieldError('editDueDay')}</div>
-            <Button className="w-full" type="submit" disabled={updateDebt.isPending} aria-busy={updateDebt.isPending || undefined}>{updateDebt.isPending ? 'Saving…' : 'Save changes'}</Button>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="secondary" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+              <Button type="submit" loading={updateDebt.isPending}>{updateDebt.isPending ? 'Saving…' : 'Save changes'}</Button>
+            </DialogFooter>
           </motion.form>}
         </DialogContent>
       </Dialog>

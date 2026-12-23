@@ -65,7 +65,7 @@
 .pg-form--loose { gap: var(--space-md); }
 .pg-field { display: grid; gap: var(--space-xs); }
 .pg-help { min-height: 1.25rem; font-size: var(--text-sm); line-height: 1.25rem; color: var(--color-muted); }
-.pg-alert { min-height: 1.25rem; }
+.pg-alert:empty { display: none; }
 .pg-input-wrap { position: relative; }
 .pg-check { display: flex; align-items: flex-start; gap: var(--space-sm); padding-block: var(--space-xs); }
 .pg-check label { font-weight: 400; color: var(--color-ink-2); line-height: 1.5; }

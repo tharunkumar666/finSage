@@ -3,7 +3,7 @@ import InstrumentSearch from './InstrumentSearch';
 import { keepDialogForList } from './keepDialogForList';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -101,7 +101,6 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
         setFieldErrors(next);
         const first = fieldOrder.find((key) => next[key]);
         if (first) document.getElementById(fieldIds[first])?.focus();
-        toast({ title: 'Invalid input', description: error.issues[0].message, variant: 'destructive' });
       } else {
         toast({ title: 'Error', description: 'Failed to update investment', variant: 'destructive' });
       }
@@ -127,13 +126,14 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto" onEscapeKeyDown={keepDialogForList}>
+      <DialogContent sections onEscapeKeyDown={keepDialogForList}>
         <DialogHeader>
           <DialogTitle>Edit investment</DialogTitle>
           <DialogDescription>Update the details of your investment.</DialogDescription>
         </DialogHeader>
         {editing && (
-          <div className="space-y-5">
+          <>
+          <DialogBody className="space-y-5">
             <div>
               <Label htmlFor="edit-name">Name in your portfolio</Label>
               <Input {...nameField.input} className="mt-1.5" value={editing.name} onChange={(e) => { clearError('name'); setEditing({ ...editing, name: e.target.value }); }} placeholder="e.g., Reliance Industries" />
@@ -166,10 +166,14 @@ const EditInvestmentDialog = ({ investment, open, onOpenChange, onSuccess }: Edi
                 {purchaseDateField.message}
               </div>
             </div>
-            <Button type="button" size="lg" onClick={updateInvestmentHandler} className="w-full" loading={updateMutation.isPending}>
+          </DialogBody>
+          <DialogFooter>
+            <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="button" onClick={updateInvestmentHandler} loading={updateMutation.isPending}>
               {updateMutation.isPending ? 'Updating…' : 'Update investment'}
             </Button>
-          </div>
+          </DialogFooter>
+          </>
         )}
       </DialogContent>
     </Dialog>

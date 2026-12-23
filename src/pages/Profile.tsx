@@ -319,7 +319,7 @@ const Profile = () => {
                         <p className="min-h-5 text-sm leading-5 text-muted-foreground">Take the <Link to="/quiz" className="rounded-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors duration-micro hover:decoration-signal hover:decoration-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">risk quiz</Link> to review your comfort with risk.</p>
                       </div>
 
-                      <div className="mt-4 flex border-t border-border pt-5 sm:justify-end">
+                      <div className="mt-6 flex border-t border-border pt-5 sm:justify-end">
                         <Button
                           type="submit"
                           loading={loading}

@@ -85,7 +85,7 @@ const AlertsMenu = () => {
             })}
           </ul>
         )}
-        <Link to="/settings" onClick={() => change(false)} className="flex min-h-11 items-center border-t border-border px-4 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+        <Link to="/settings#alerts" onClick={() => change(false)} className="flex min-h-11 items-center border-t border-border px-4 text-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
           Choose alerts in Settings
         </Link>
       </PopoverContent>

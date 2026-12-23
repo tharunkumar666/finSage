@@ -77,7 +77,7 @@ const DeleteAccountDialog = () => {
               onChange={(event) => { setError(''); setPassword(event.target.value); }} />
             {error ? <FieldError id="delete-password-message">{error}</FieldError> : <p id="delete-password-message" className="min-h-5" />}
           </div>
-          <AlertDialogFooter className="gap-2 sm:gap-0">
+          <AlertDialogFooter>
             <AlertDialogCancel type="button" disabled={deleting}>Keep my account</AlertDialogCancel>
             <Button type="submit" variant="destructive" loading={deleting}>Delete account</Button>
           </AlertDialogFooter>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { revealResult } from '@/lib/revealResult';
 import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -194,6 +195,7 @@ const Calculators = () => {
       void formShake.start({ x: [0, -6, 6, -3, 0], transition: { duration: 0.12, ease: 'linear' } });
     }
     handleCalculate();
+    if (activeCalculator !== 'debt' || !debtHasInvalid) revealResult('results-title');
   };
 
   const calculatorTabs = [
@@ -398,7 +400,7 @@ const Calculators = () => {
 
           {/* Results Section */}
           <section aria-labelledby="results-title" className="min-w-0">
-            <h2 id="results-title" className="text-xl text-foreground">Results</h2>
+            <h2 id="results-title" tabIndex={-1} className="scroll-mt-24 focus:outline-none text-xl text-foreground">Results</h2>
             <p className="mt-2 text-sm text-muted-foreground">Your calculation results</p>
             <div className="mt-6">
               {activeCalculator === 'sip' && (sipCalculated ? (

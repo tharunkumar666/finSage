@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Settings as SettingsIcon, Bell, Shield, Check, User, Moon, Sun } from 'lucide-react';
 import { z } from 'zod';
 import { useAnimate, useReducedMotion } from 'framer-motion';
@@ -46,7 +47,7 @@ interface NotificationPreferences {
 }
 
 // The left index collapses into a sideways-scrolling tab row under 60rem.
-const WIDE_QUERY = '(min-width: 60rem)';
+const WIDE_QUERY = '(min-width: 1024px)';
 const subscribeWide = (onChange: () => void) => {
   const media = window.matchMedia(WIDE_QUERY);
   media.addEventListener('change', onChange);
@@ -91,6 +92,12 @@ const SettingRow = ({ htmlFor, label, description, inline = false, children }: {
 );
 
 const Settings = () => {
+  // The alerts panel links to /settings#alerts.
+  const { hash } = useLocation();
+  const [section, setSection] = useState(hash === '#alerts' ? 'notifications' : 'account');
+  useEffect(() => {
+    if (hash === '#alerts') setSection('notifications');
+  }, [hash]);
   const isWide = useSyncExternalStore(subscribeWide, getWide, () => false);
   const reduceMotion = useReducedMotion();
   const [passwordScope, animateShake] = useAnimate<HTMLFormElement>();
@@ -336,7 +343,7 @@ const Settings = () => {
   );
   const confirmMismatch = passwordFormData.confirmPassword.length > 0 && passwordFormData.newPassword !== passwordFormData.confirmPassword;
 
-  const triggerClass = 'min-h-11 shrink-0 justify-start gap-2.5 rounded-control px-3 text-sm font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-signal-soft data-[state=active]:text-signal-on-soft data-[state=active]:shadow-none data-[state=active]:hover:bg-signal-soft motion-reduce:transition-none';
+  const triggerClass = 'min-h-11 flex-auto justify-center gap-2.5 rounded-control px-1.5 sm:flex-none sm:justify-start sm:px-3 max-sm:[&_svg]:hidden text-sm font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-signal-soft data-[state=active]:text-signal-on-soft data-[state=active]:shadow-none data-[state=active]:hover:bg-signal-soft motion-reduce:transition-none';
 
   return (
     <div className="min-h-screen bg-background pb-20 md:pb-0">
@@ -355,13 +362,14 @@ const Settings = () => {
           </header>
 
           <Tabs
-            defaultValue="account"
+            value={section}
+            onValueChange={setSection}
             orientation={isWide ? 'vertical' : 'horizontal'}
-            className="grid min-w-0 gap-6 min-[60rem]:grid-cols-[13rem_minmax(0,1fr)] min-[60rem]:gap-12"
+            className="grid min-w-0 gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-12"
           >
             <TabsList
               aria-label="Settings sections"
-              className="-mx-4 flex h-auto min-h-0 w-auto justify-start gap-1 overflow-x-auto rounded-none border-b border-border bg-transparent px-4 pb-3 pt-0 sm:mx-0 sm:px-0 min-[60rem]:sticky min-[60rem]:top-24 min-[60rem]:mx-0 min-[60rem]:flex-col min-[60rem]:items-stretch min-[60rem]:self-start min-[60rem]:overflow-visible min-[60rem]:border-b-0 min-[60rem]:p-0"
+              className="-mx-4 flex h-auto min-h-0 w-auto justify-start gap-0.5 overflow-x-auto sm:gap-1 rounded-none border-b border-border bg-transparent px-4 pb-3 pt-0 sm:mx-0 sm:px-0 lg:sticky lg:top-24 lg:mx-0 lg:flex-col lg:items-stretch lg:self-start lg:overflow-visible lg:border-b-0 lg:p-0"
             >
               <TabsTrigger value="account" className={triggerClass}><User className="h-4 w-4" aria-hidden="true" />Account</TabsTrigger>
               <TabsTrigger value="security" className={triggerClass}><Shield className="h-4 w-4" aria-hidden="true" />Security</TabsTrigger>
@@ -512,7 +520,7 @@ const Settings = () => {
                         )}
                       </div>
 
-                      <div className="pt-3">
+                      <div className="flex pt-3 sm:justify-end">
                         <Button
                           type="submit"
                           loading={loading}
@@ -575,7 +583,7 @@ const Settings = () => {
                             >
                               <Icon className="h-4 w-4" aria-hidden="true" />
                               {label}
-                              <span className={cn('text-xs', selected ? 'text-signal-on-soft' : 'text-muted-foreground')}>{note}</span>
+                              <span className={cn('hidden text-xs sm:inline', selected ? 'text-signal-on-soft' : 'text-muted-foreground')}>{note}</span>
                               {selected && <Check className="h-4 w-4" aria-hidden="true" />}
                             </button>
                           );

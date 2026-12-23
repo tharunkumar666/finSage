@@ -1,12 +1,14 @@
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
-import { AlertCircle, Plus, Edit2, Trash2 } from 'lucide-react';
+import { AlertCircle, Plus, Edit2, MoreVertical, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import GoalQuestionCard from '@/components/goals/GoalQuestionCard';
@@ -59,6 +61,8 @@ const Goals = () => {
   });
 
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null);
+  const [removing, setRemoving] = useState<Goal | null>(null);
+  const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [newGoalErrors, setNewGoalErrors] = useState<{ name?: string; target?: string }>({});
   const reduceMotion = useReducedMotion();
@@ -110,8 +114,12 @@ const Goals = () => {
     );
   };
 
-  const deleteGoal = (id: string) => {
-    deleteGoalMutation.mutate(id, { onError: (error) => toast({ title: 'Goal not deleted', description: error.message, variant: 'destructive' }) });
+  const removeGoal = () => {
+    if (!removing) return;
+    deleteGoalMutation.mutate(removing.id, {
+      onSuccess: () => setIsRemoveOpen(false),
+      onError: (error) => toast({ title: 'Goal not removed', description: error.message, variant: 'destructive' }),
+    });
   };
 
   const totalGoalsAmount = goals.reduce((sum, goal) => sum + goal.target, 0);
@@ -136,17 +144,18 @@ const Goals = () => {
 
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setNewGoalErrors({}); }}>
             <DialogTrigger asChild>
-              <Button type="button" className="self-start sm:self-auto">
+              <Button type="button" className="w-full sm:w-auto">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add goal
               </Button>
             </DialogTrigger>
-            <DialogContent>
+            <DialogContent sections>
               <DialogHeader>
                 <DialogTitle>Add a goal</DialogTitle>
                 <DialogDescription>Set a new financial goal to work towards</DialogDescription>
               </DialogHeader>
-              <motion.form animate={addFormShake} onSubmit={submitNewGoal} className="space-y-1">
+              <motion.form animate={addFormShake} onSubmit={submitNewGoal} className="flex min-h-0 flex-col">
+                <DialogBody className="space-y-2">
                 <div className="space-y-2">
                   <Label htmlFor="goalName">Goal name</Label>
                   <Input
@@ -189,7 +198,7 @@ const Goals = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 pb-6">
+                <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
                     <Label htmlFor="deadline">Target date</Label>
                     <Input
@@ -217,9 +226,11 @@ const Goals = () => {
                   </div>
                 </div>
 
-                <Button type="submit" className="w-full" loading={createGoalMutation.isPending}>
-                  Add goal
-                </Button>
+                </DialogBody>
+                <DialogFooter>
+                  <Button type="button" variant="secondary" onClick={() => setIsDialogOpen(false)}>Cancel</Button>
+                  <Button type="submit" loading={createGoalMutation.isPending}>Add goal</Button>
+                </DialogFooter>
               </motion.form>
             </DialogContent>
           </Dialog>
@@ -256,18 +267,18 @@ const Goals = () => {
                   <p className="font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{Math.round(overallProgress)}%</p>
                 </div>
                 <Track value={overallProgress} label="Total progress" className="mt-5 h-3 bg-card" />
-                <dl className="mt-6 grid grid-cols-3 divide-x divide-foreground/15 border-t border-foreground/15">
+                <dl className="mt-6 grid grid-cols-[auto_1fr_1fr] divide-x sm:grid-cols-3 divide-foreground/15 border-t border-foreground/15">
                   <div className="min-w-0 pr-3 pt-4">
                     <dt className="text-sm text-foreground/80">Total goals</dt>
-                    <dd className="mt-1 font-figure text-lg font-medium text-foreground sm:text-xl">{goals.length}</dd>
+                    <dd className="mt-1 font-figure text-sm font-medium text-foreground sm:text-xl">{goals.length}</dd>
                   </div>
                   <div className="min-w-0 px-3 pt-4">
                     <dt className="text-sm text-foreground/80">Total saved</dt>
-                    <dd className="mt-1 truncate font-figure text-lg font-medium text-foreground sm:text-xl">{formatRupees(totalSavedAmount)}</dd>
+                    <dd className="mt-1 truncate font-figure text-sm font-medium text-foreground sm:text-xl">{formatRupees(totalSavedAmount)}</dd>
                   </div>
                   <div className="min-w-0 pl-3 pt-4">
                     <dt className="text-sm text-foreground/80">Total target</dt>
-                    <dd className="mt-1 truncate font-figure text-lg font-medium text-foreground sm:text-xl">{formatRupees(totalGoalsAmount)}</dd>
+                    <dd className="mt-1 truncate font-figure text-sm font-medium text-foreground sm:text-xl">{formatRupees(totalGoalsAmount)}</dd>
                   </div>
                 </dl>
               </section>
@@ -278,7 +289,7 @@ const Goals = () => {
                 <ul className="mt-3 divide-y divide-border border-y border-border">
                   <AnimatePresence initial={false}>
                     {goals.map((goal) => (
-                      <motion.li key={goal.id} {...arrive} className="grid gap-4 py-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center md:gap-6">
+                      <motion.li key={goal.id} {...arrive} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center md:gap-6">
                         <div className="min-w-0">
                           <h3 className="truncate text-lg text-foreground">{goal.name}</h3>
                           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -287,7 +298,25 @@ const Goals = () => {
                           </p>
                         </div>
 
-                        <div className="min-w-0">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon" className="md:order-last" aria-label={`Options for ${goal.name}`}>
+                              <MoreVertical className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => setEditingGoal(goal)} className="min-h-11">
+                              <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                              Edit
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => { setRemoving(goal); setIsRemoveOpen(true); }} className="min-h-11 text-error focus:bg-error-soft focus:text-error">
+                              <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                              Remove…
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+
+                        <div className="col-span-2 min-w-0 md:col-span-1">
                           <div className="flex items-baseline justify-between gap-3 font-figure text-sm">
                             <span className="min-w-0 truncate"><span className="font-medium text-foreground">{formatRupees(goal.current)}</span> <span className="text-muted-foreground">of {formatRupees(goal.target)}</span></span>
                             <span className="font-medium text-foreground">{goal.progress}%</span>
@@ -295,7 +324,7 @@ const Goals = () => {
                           <Track value={goal.progress} label={`${goal.name} progress`} className="mt-2 h-2" />
                         </div>
 
-                        <div className="flex gap-2">
+                        <div className="col-span-2 flex gap-2 md:col-span-1">
                           <Input
                             type="number"
                             inputMode="numeric"
@@ -328,19 +357,6 @@ const Goals = () => {
                           </Button>
                         </div>
 
-                        <div className="flex gap-1 md:justify-end">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Edit ${goal.name}`}
-                            className="text-muted-foreground hover:text-foreground"
-                            onClick={() => setEditingGoal(goal)}
-                          >
-                            <Edit2 className="h-4 w-4" aria-hidden="true" />
-                          </Button>
-                          <HoldToDelete label={`Delete ${goal.name}`} onConfirm={() => deleteGoal(goal.id)} />
-                        </div>
                       </motion.li>
                     ))}
                   </AnimatePresence>
@@ -353,12 +369,12 @@ const Goals = () => {
         {/* Edit Goal Dialog */}
         {editingGoal && (
           <Dialog open={!!editingGoal} onOpenChange={() => setEditingGoal(null)}>
-            <DialogContent>
+            <DialogContent sections>
               <DialogHeader>
                 <DialogTitle>Edit goal</DialogTitle>
                 <DialogDescription>Update your goal details</DialogDescription>
               </DialogHeader>
-              <div className="space-y-4">
+              <DialogBody className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="editName">Goal name</Label>
                   <Input
@@ -405,32 +421,28 @@ const Goals = () => {
                   />
                 </div>
 
-                <div className="flex gap-2 pt-2">
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      updateGoal(editingGoal.id, editingGoal);
-                      setEditingGoal(null);
-                    }}
-                    className="flex-1"
-                  >
-                    Update goal
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    onClick={() => setEditingGoal(null)}
-                  >
-                    Cancel
-                  </Button>
-                </div>
-              </div>
+              </DialogBody>
+              <DialogFooter>
+                <Button type="button" variant="secondary" onClick={() => setEditingGoal(null)}>Cancel</Button>
+                <Button
+                  type="button"
+                  onClick={() => {
+                    updateGoal(editingGoal.id, editingGoal);
+                    setEditingGoal(null);
+                  }}
+                >
+                  Update goal
+                </Button>
+              </DialogFooter>
             </DialogContent>
           </Dialog>
         )}
       </main>
 
       </PageTransition>
+      <ConfirmRemoveDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen} name={removing?.name} busy={deleteGoalMutation.isPending}
+        description="Its target and the amount you have saved will be deleted. This cannot be undone, but you can add it again."
+        action="Remove goal" onConfirm={removeGoal} />
       <Footer />
     </div>
   );
@@ -481,84 +493,6 @@ function Track({ value, label, className = '' }: { value: number; label: string;
         style={{ transform: `scaleX(${clamped / 100})` }}
       />
     </div>
-  );
-}
-
-/*
- * Press and hold 900ms to delete (pointer). Keyboard activation (Enter or Space, click detail 0)
- * keeps the existing one-step delete. Under reduced motion a plain click deletes, as before.
- */
-function HoldToDelete({ label, onConfirm }: { label: string; onConfirm: () => void }) {
-  const reduceMotion = useReducedMotion();
-  const [holding, setHolding] = useState(false);
-  const [showHint, setShowHint] = useState(false);
-  const timer = useRef<number | null>(null);
-  const hintTimer = useRef<number | null>(null);
-  const confirmed = useRef(false);
-
-  useEffect(() => () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    if (hintTimer.current) window.clearTimeout(hintTimer.current);
-  }, []);
-
-  const cancel = () => {
-    if (timer.current) window.clearTimeout(timer.current);
-    timer.current = null;
-    setHolding(false);
-  };
-
-  const start = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (reduceMotion || event.button !== 0) return;
-    confirmed.current = false;
-    setShowHint(false);
-    setHolding(true);
-    timer.current = window.setTimeout(() => {
-      confirmed.current = true;
-      timer.current = null;
-      setHolding(false);
-      onConfirm();
-    }, 900);
-  };
-
-  const release = () => {
-    const wasHolding = timer.current !== null;
-    cancel();
-    if (wasHolding && !confirmed.current) {
-      setShowHint(true);
-      if (hintTimer.current) window.clearTimeout(hintTimer.current);
-      hintTimer.current = window.setTimeout(() => setShowHint(false), 2500);
-    }
-  };
-
-  return (
-    <span className="relative inline-flex items-center">
-      <span aria-live="polite" className={`pointer-events-none absolute bottom-full right-0 mb-1 whitespace-nowrap text-xs text-muted-foreground transition-opacity duration-short motion-reduce:transition-none ${showHint ? 'opacity-100' : 'opacity-0'}`}>
-        {showHint ? 'Hold to delete' : ''}
-      </span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={label}
-        title={reduceMotion ? undefined : 'Hold to delete'}
-        className="relative touch-manipulation select-none overflow-hidden text-error hover:bg-error-soft hover:text-error"
-        onPointerDown={start}
-        onPointerUp={release}
-        onPointerLeave={cancel}
-        onPointerCancel={cancel}
-        onContextMenu={(event) => event.preventDefault()}
-        onClick={(event) => {
-          if (event.detail === 0 || reduceMotion) onConfirm();
-        }}
-      >
-        <span
-          aria-hidden="true"
-          className={`absolute inset-0 origin-left bg-error-soft ${holding ? 'transition-transform duration-[900ms] ease-linear' : 'transition-transform duration-micro'}`}
-          style={{ transform: `scaleX(${holding ? 1 : 0})` }}
-        />
-        <Trash2 className="relative h-4 w-4" aria-hidden="true" />
-      </Button>
-    </span>
   );
 }
 

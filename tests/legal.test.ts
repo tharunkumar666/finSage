@@ -39,7 +39,7 @@ test('Privacy and Terms cover what Indian law asks an app like this to say', () 
 });
 
 test('removing an investment or a debt asks first', () => {
-  for (const page of ['Investments', 'DebtAdvisor']) assert.match(read(`src/pages/${page}.tsx`), /<ConfirmRemoveDialog/);
+  for (const page of ['Investments', 'DebtAdvisor', 'Goals']) assert.match(read(`src/pages/${page}.tsx`), /<ConfirmRemoveDialog/);
 });
 
 test('a contact address is published for complaints, and the licence is stated the same everywhere', () => {
@@ -47,4 +47,12 @@ test('a contact address is published for complaints, and the licence is stated t
   assert.match(read('LICENSE'), /Apache License\s+Version 2\.0/);
   assert.equal(JSON.parse(read('package.json')).license, 'Apache-2.0');
   assert.doesNotMatch(read('README.md'), /all rights reserved/i);
+});
+
+test('no goal is deleted without asking, and every Add button opens a form', () => {
+  const goals = read('src/pages/Goals.tsx');
+  assert.doesNotMatch(goals, /HoldToDelete/);
+  assert.match(goals, /setRemoving\(goal\); setIsRemoveOpen\(true\)/);
+  assert.match(read('src/components/investments/InvestmentHoldings.tsx'), /onClick=\{onAdd\}/);
+  for (const page of ['Investments', 'DebtAdvisor']) assert.match(read(`src/pages/${page}.tsx`), /useOpenOnArrival\(setIsAddDialogOpen\)/);
 });

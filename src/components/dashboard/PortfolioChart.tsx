@@ -44,7 +44,7 @@ const PortfolioChart = ({ investments }: PortfolioChartProps) => {
         <h3 className="mt-3 font-display text-lg text-foreground">No investments yet</h3>
         <p className="max-w-prose text-sm text-foreground">Start building your portfolio by adding your first investment.</p>
         <Button asChild className="mt-2">
-          <Link to="/investments">Add investment</Link>
+          <Link to="/investments" state={{ add: true }}>Add investment</Link>
         </Button>
       </section>
     );

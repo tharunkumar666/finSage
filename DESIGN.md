@@ -116,7 +116,9 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 
 - `InstrumentSearch` (`src/components/investments`): the only way to pick a stock, ETF or fund. A labelled combobox; results show a name, a type and a plain exchange name. Never show a stored code (`.NS`, `MF:`, `OWN:`): use `symbolLine` or `holdingLabel` from `src/lib/symbols.ts`.
 - `GoalQuestionCard` (`src/components/goals`): one question at a time on a flat card, answers as secondary buttons, "Not now" and "Don’t ask again" below a rule. Focus moves to the next question after an answer. A button that changes a goal says what it changes.
-- `ConfirmRemoveDialog` (`src/components`): asks before an investment or debt is removed. Names the item, offers "Keep it", and stays open if removing fails.
+- Form dialogs: `<DialogContent sections>` with `DialogBody` and `DialogFooter`. Only the body scrolls, so the main button is always visible. Every button pair goes through `DialogFooter` or `AlertDialogFooter`: Cancel (secondary) first, the main action last. On phones they share the row; dialogs keep a 16px margin.
+- Button placement: a page header holds one main action, full width on phones and natural width from `sm`. Saves in forms sit on the right from `sm`. Row actions (edit, remove) live in one options menu, never as loose icons.
+- `ConfirmRemoveDialog` (`src/components`): asks before an investment, debt or goal is removed. Names the item, offers "Keep it", and stays open if removing fails.
 - History entries: a plain title, then a bulleted list of that day's changes. Never show internal action names or raw data.
 
 ## Shell (do not rebuild in screens)
@@ -140,7 +142,7 @@ Every interactive control is at least 44 × 44 CSS px: buttons, links in nav and
 - Durations: 120ms (press, tick, colour), 220ms (hover, menu, tooltip, tab), 420ms (dialog, drawer, disclosure). Arrivals ease out; exits at 60 to 75% of the enter.
 - Press: plastic sinks 3px; other controls 1px. Focus rings appear instantly, never animate.
 - Every animation has a `prefers-reduced-motion` path (`motion-safe:`, `useReducedMotion()`); content is visible without it. No loops other than the spinner; no parallax, bounce or pulsing dots.
-- Allowed where the screen already has the behaviour: skeleton cross-fading to content, `scaleX` progress bars, one 120ms shake on a failed submit (never under reduced motion), the label stamp landing on a real save, hold-to-delete as an alternative to an existing confirm.
+- Allowed where the screen already has the behaviour: skeleton cross-fading to content, `scaleX` progress bars, one 120ms shake on a failed submit (never under reduced motion), the label stamp landing on a real save.
 
 ## Every data region has four states
 

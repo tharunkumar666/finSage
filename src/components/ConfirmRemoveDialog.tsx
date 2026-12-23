@@ -21,7 +21,7 @@ const ConfirmRemoveDialog = ({ open, onOpenChange, name, description, action, bu
         <AlertDialogTitle className="break-words font-display text-xl">Remove {name}?</AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
       </AlertDialogHeader>
-      <AlertDialogFooter className="gap-2 sm:gap-0">
+      <AlertDialogFooter>
         <AlertDialogCancel disabled={busy}>Keep it</AlertDialogCancel>
         <Button type="button" variant="destructive" loading={busy} onClick={onConfirm}>{action}</Button>
       </AlertDialogFooter>

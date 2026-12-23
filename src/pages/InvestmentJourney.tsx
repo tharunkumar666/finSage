@@ -14,6 +14,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
 import { clockTime } from '@/components/investments/figures';
 import { cn } from '@/lib/utils';
+import { revealResult } from '@/lib/revealResult';
 import type { Json } from '@/integrations/supabase/types';
 
 interface InvestmentSuggestion {
@@ -272,6 +273,10 @@ const InvestmentJourney = () => {
     setSelectedInvestments(new Set(options.map((option) => `${option.category}-${option.name}`)));
   };
 
+  useEffect(() => {
+    if (suggestions.length > 0) revealResult('options-title');
+  }, [suggestions]);
+
   const toggleInvestmentSelection = (investmentKey: string) => {
     setSavedPlan(null);
     setSelectedInvestments(prev => {
@@ -505,7 +510,7 @@ const InvestmentJourney = () => {
           {suggestions.length > 0 && (
             <>
               <section aria-labelledby="options-title">
-                <h2 id="options-title" className="text-xl text-foreground">Options to research</h2>
+                <h2 id="options-title" tabIndex={-1} className="scroll-mt-24 focus:outline-none text-xl text-foreground">Options to research</h2>
                 <p className="mt-1 max-w-3xl text-sm text-muted-foreground">
                   Illustrative category weights for <span className="font-figure text-sm text-foreground">₹{investmentAmount.toLocaleString('en-IN')}</span> {frequency}. Select topics to save for further research; these are not buy or sell recommendations.
                 </p>
@@ -573,20 +578,19 @@ const InvestmentJourney = () => {
                 </div>
               </section>
 
-              <section aria-label="Save research plan" className="flex flex-col gap-4 rounded-card border border-border bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+              <section aria-label="Save research plan" className={cn('flex flex-col gap-3 rounded-card border border-border bg-secondary p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6', selectedInvestments.size > 0 && 'sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 md:bottom-4')}>
                 <div>
                   <h3 className="text-lg text-foreground">
                     <span className="font-figure">{selectedInvestments.size}</span> research topic{selectedInvestments.size !== 1 ? 's' : ''} selected
                   </h3>
-                  <p className="mt-1 text-sm text-muted-foreground">
+                  <p className="mt-1 text-sm text-muted-foreground max-sm:sr-only">
                     Save selected topics as a plan. This will not create portfolio holdings.
                   </p>
                 </div>
                 <Button
                   type="button"
                   onClick={handleProceed}
-                  size="lg"
-                  className="w-full shrink-0 px-6 sm:w-auto"
+                  className="w-full shrink-0 sm:w-auto"
                   loading={isSaving}
                   disabled={selectedInvestments.size === 0}
                 >

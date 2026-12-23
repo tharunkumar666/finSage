@@ -525,7 +525,7 @@ const ProfileCompletion = () => {
                       </div>
                     )}
 
-                    <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:gap-4">
+                    <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row-reverse sm:items-center sm:gap-4">
                       <Button
                         type="button"
                         onClick={saveBasicInfo}
@@ -629,7 +629,7 @@ const ProfileCompletion = () => {
                         </div>
                       </div>
 
-                      <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row">
+                      <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row-reverse">
                         <Button
                           type="button"
                           onClick={saveEmergencyContact}
@@ -717,7 +717,7 @@ const ProfileCompletion = () => {
                         )}
                       </div>
 
-                      <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row">
+                      <div className="!mt-4 flex flex-col gap-2 border-t border-border pt-5 sm:flex-row-reverse">
                         <Button
                           type="button"
                           onClick={saveBankAccount}

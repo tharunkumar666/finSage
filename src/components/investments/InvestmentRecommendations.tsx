@@ -164,7 +164,7 @@ const InvestmentRecommendations = ({ investments }: InvestmentRecommendationsPro
         )}
         {!recommendations && !isLoading && (
           <div className="dose-plastic dose-plastic--investments rounded-card px-6 py-10 text-center">
-            <h3 className="text-lg text-foreground">No learning notes yet</h3>
+            <h3 className="mx-auto text-lg text-foreground">No learning notes yet</h3>
             <p className="mx-auto mb-5 mt-2 max-w-md text-sm text-muted-foreground">Generate an educational summary. It may be incomplete or inaccurate and is not investment advice.</p>
             <Button onClick={fetchRecommendations} disabled={isLoading}>
               <Sparkles className="h-4 w-4" aria-hidden="true" />

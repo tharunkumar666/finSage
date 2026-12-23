@@ -68,7 +68,7 @@ const EmptyState = ({ title, body, to, action, tone }: { title: string; body: st
     <h2 className="font-display text-xl text-foreground">{title}</h2>
     <p className="max-w-prose text-sm text-foreground">{body}</p>
     <Button asChild className="mt-2">
-      <Link to={to}>{action}</Link>
+      <Link to={to} state={{ add: true }}>{action}</Link>
     </Button>
   </section>
 );
@@ -94,9 +94,9 @@ const Reports = () => {
   const swatch = (index: number) => swatches[Math.min(index, swatches.length - 1)];
 
   const reportTypes = [
-    { key: 'portfolio', label: 'Portfolio performance', icon: TrendingUp },
-    { key: 'allocation', label: 'Allocation', icon: PieChart },
-    { key: 'debt', label: 'Debt analysis', icon: Calendar }
+    { key: 'portfolio', label: 'Portfolio performance', short: 'Performance', icon: TrendingUp },
+    { key: 'allocation', label: 'Allocation', short: 'Allocation', icon: PieChart },
+    { key: 'debt', label: 'Debt analysis', short: 'Debt', icon: Calendar }
   ];
 
   const panelMotion = {
@@ -165,7 +165,7 @@ const Reports = () => {
         <div
           role="group"
           aria-label="Report type"
-          className="mt-10 flex gap-1 overflow-x-auto rounded-card border border-border bg-secondary p-1 print:hidden"
+          className="mt-10 grid grid-cols-3 gap-1 sm:flex rounded-card border border-border bg-secondary p-1 print:hidden"
         >
           {reportTypes.map((report) => {
             const isActive = selectedReport === report.key;
@@ -175,14 +175,16 @@ const Reports = () => {
                 type="button"
                 onClick={() => setSelectedReport(report.key)}
                 aria-pressed={isActive}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-control px-4 text-sm font-medium transition-[background-color,color,transform] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px ${
+                aria-label={report.label}
+                className={`inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-control px-2 sm:shrink-0 sm:px-4 text-sm font-medium transition-[background-color,color,transform] duration-micro ease-dose focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:translate-y-px ${
                   isActive
                     ? 'bg-signal-soft text-signal-on-soft'
                     : 'text-muted-foreground hover:bg-accent hover:text-foreground'
                 }`}
               >
-                <report.icon className="h-4 w-4" aria-hidden="true" />
-                {report.label}
+                <report.icon className="hidden h-4 w-4 sm:block" aria-hidden="true" />
+                <span className="sm:hidden">{report.short}</span>
+                <span className="hidden sm:inline">{report.label}</span>
               </button>
             );
           })}

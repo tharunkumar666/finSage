@@ -13,12 +13,14 @@ import EditInvestmentDialog from '@/components/investments/EditInvestmentDialog'
 import InvestmentRecommendations from '@/components/investments/InvestmentRecommendations';
 import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import { useInvestments, useDeleteInvestment } from '@/hooks/useInvestments';
+import { useOpenOnArrival } from '@/hooks/useOpenOnArrival';
 import { useToast } from '@/hooks/use-toast';
 import type { InvestmentWithMetrics } from '@/types';
 
 const Investments = () => {
   const { toast } = useToast();
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  useOpenOnArrival(setIsAddDialogOpen);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingInvestment, setEditingInvestment] = useState<InvestmentWithMetrics | null>(null);
 
@@ -126,7 +128,7 @@ const Investments = () => {
 
             <TabsContent value="holdings" className="space-y-6">
               {loadFailed ? errorPanel : (
-                <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={askToRemove} />
+                <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={askToRemove} onAdd={() => setIsAddDialogOpen(true)} />
               )}
             </TabsContent>
 

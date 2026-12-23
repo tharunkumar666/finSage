@@ -6,7 +6,7 @@ import { ArrowUpRight, RefreshCw, Sparkles } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { z } from 'zod';
 import { useToast } from '@/hooks/use-toast';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ const investmentSchema = z.object({
 type FieldKey = 'name' | 'symbol' | 'shares' | 'currentPrice' | 'purchasePrice' | 'purchaseDate';
 // Schema keys mapped to the input ids they describe; order is the visual order, so the first error gets focus.
 const fieldIds: Record<FieldKey, string> = { name: 'name', symbol: 'symbol', shares: 'shares', currentPrice: 'price', purchasePrice: 'purchasePrice', purchaseDate: 'purchaseDate' };
-const fieldOrder: FieldKey[] = ['name', 'symbol', 'shares', 'currentPrice', 'purchasePrice', 'purchaseDate'];
+const fieldOrder: FieldKey[] = ['symbol', 'name', 'shares', 'currentPrice', 'purchasePrice', 'purchaseDate'];
 
 // Ink link, underline turns green on hover; 44px target.
 const inkLink = 'inline-flex min-h-11 items-center gap-1 rounded-control text-sm font-medium text-foreground underline decoration-border underline-offset-4 transition-colors duration-micro hover:decoration-signal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
@@ -139,7 +139,6 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
         setFieldErrors(next);
         const first = fieldOrder.find((key) => next[key]);
         if (first) document.getElementById(fieldIds[first])?.focus();
-        toast({ title: 'Invalid input', description: error.issues[0].message, variant: 'destructive' });
       } else {
         toast({ title: 'Error', description: 'Failed to add investment', variant: 'destructive' });
       }
@@ -163,12 +162,12 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto" onEscapeKeyDown={keepDialogForList}>
+      <DialogContent sections onEscapeKeyDown={keepDialogForList}>
         <DialogHeader>
           <DialogTitle>Add new investment</DialogTitle>
           <DialogDescription>Enter the details of your new investment.</DialogDescription>
         </DialogHeader>
-        <div className="space-y-5">
+        <DialogBody className="space-y-5">
           <div>
             <Label htmlFor="symbol">Stock or mutual fund</Label>
             <div className="flex items-start gap-2">
@@ -260,10 +259,13 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
               {purchaseDateField.message}
             </div>
           </div>
-          <Button type="button" size="lg" onClick={addInvestment} className="w-full" loading={createMutation.isPending}>
+        </DialogBody>
+        <DialogFooter>
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" onClick={addInvestment} loading={createMutation.isPending}>
             {createMutation.isPending ? 'Adding…' : 'Add investment'}
           </Button>
-        </div>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

@@ -153,11 +153,11 @@ const Contact = () => {
               </div>
 
               {error && <FieldError role="alert">{error}</FieldError>}
-              <Button type="submit" variant="secondary" size="lg" className="mt-2 w-full" loading={status === 'sending'}>
+              <Button type="submit" size="lg" className="mt-2 w-full" loading={status === 'sending'}>
                 {status !== 'sending' && <Send aria-hidden="true" />}
                 Send message
               </Button>
-              <p className="pg-help" role="status" aria-live="polite">{status === 'sent' && 'Thank you. We have your message and will reply by email within one month.'}</p>
+              <p className="pg-help empty:hidden" role="status" aria-live="polite">{status === 'sent' && 'Thank you. We have your message and will reply by email within one month.'}</p>
             </form>
           </div>
         </section>

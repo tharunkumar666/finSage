@@ -1,6 +1,5 @@
-import IndiaStockLinks from './IndiaStockLinks';
+import IndiaStockLinks, { IndiaStockMenuItems } from './IndiaStockLinks';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Trash2, Edit2, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -16,12 +15,13 @@ interface InvestmentHoldingsProps {
   isLoading: boolean;
   onEdit: (investment: InvestmentWithMetrics) => void;
   onDelete: (id: string) => void;
+  onAdd: () => void;
 }
 
 const headClass = 'px-3 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap';
 const cellClass = 'px-3 py-3.5 align-top';
 
-const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: InvestmentHoldingsProps) => {
+const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
   // Cross-fade from the skeleton only when this mount actually showed one; cached data appears at once.
   const [sawLoading, setSawLoading] = useState(isLoading);
@@ -44,28 +44,26 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
       {isLoading ? (
         <div aria-busy="true" aria-label="Loading holdings" className="border-t border-border">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-4 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_1fr_44px]">
+            <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-4 lg:grid-cols-[minmax(0,2fr)_1fr_1fr_1fr_1fr_44px]">
               <div className="space-y-2">
                 <Skeleton className="h-4 w-40" />
                 <Skeleton className="h-3 w-20" />
               </div>
-              <Skeleton className="hidden h-4 w-12 justify-self-end sm:block" />
-              <Skeleton className="hidden h-4 w-20 justify-self-end sm:block" />
+              <Skeleton className="hidden h-4 w-12 justify-self-end lg:block" />
+              <Skeleton className="hidden h-4 w-20 justify-self-end lg:block" />
               <Skeleton className="h-4 w-24 justify-self-end" />
-              <Skeleton className="hidden h-6 w-28 justify-self-end rounded-pill sm:block" />
-              <Skeleton className="hidden h-11 w-11 rounded-control sm:block" />
+              <Skeleton className="hidden h-6 w-28 justify-self-end rounded-pill lg:block" />
+              <Skeleton className="hidden h-11 w-11 rounded-control lg:block" />
             </div>
           ))}
         </div>
       ) : investments.length === 0 ? (
         <motion.div {...arrive} className="rounded-card bg-secondary px-6 py-10 text-center">
-          <h3 className="text-lg text-foreground">No investments yet</h3>
+          <h3 className="mx-auto text-lg text-foreground">No investments yet</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
             Add your first holding to see its value and gain or loss here.
           </p>
-          <Button asChild variant="secondary" className="mt-5">
-            <Link to="/investments">Add investment</Link>
-          </Button>
+          <Button type="button" variant="secondary" className="mt-5" onClick={onAdd}>Add investment</Button>
         </motion.div>
       ) : (
         <motion.div {...arrive} className="overflow-x-auto">
@@ -74,10 +72,10 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
             <thead>
               <tr className="border-y border-border text-left">
                 <th scope="col" className={headClass}>Holding</th>
-                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Shares or units</th>
-                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Price each</th>
+                <th scope="col" className={`${headClass} hidden text-right lg:table-cell`}>Shares or units</th>
+                <th scope="col" className={`${headClass} hidden text-right lg:table-cell`}>Price each</th>
                 <th scope="col" className={`${headClass} text-right`}>Total value</th>
-                <th scope="col" className={`${headClass} hidden text-right sm:table-cell`}>Gain/loss</th>
+                <th scope="col" className={`${headClass} hidden text-right lg:table-cell`}>Gain/loss</th>
                 <th scope="col" className={`${headClass} w-14`}><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
@@ -87,22 +85,22 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                   <th scope="row" className={`${cellClass} pl-0 text-left font-normal sm:pl-3`}>
                     <span className="block font-medium text-foreground">{investment.name}</span>
                     <span className="mt-0.5 block font-figure text-sm text-muted-foreground">{symbolLine(investment.symbol)}</span>
-                    <IndiaStockLinks symbol={investment.symbol} className="-ml-1 mt-1" />
-                    <span className="mt-1 block font-figure text-sm text-muted-foreground sm:hidden">
+                    <IndiaStockLinks symbol={investment.symbol} className="-ml-1 mt-1 hidden lg:flex" />
+                    <span className="mt-1 block font-figure text-sm text-muted-foreground lg:hidden">
                       {investment.shares} at {inr(investment.current_price)}
                     </span>
                   </th>
-                  <td className={`${cellClass} hidden text-right font-figure text-foreground sm:table-cell`}>{investment.shares}</td>
-                  <td className={`${cellClass} hidden text-right font-figure text-foreground sm:table-cell`}>{inr(investment.current_price)}</td>
+                  <td className={`${cellClass} hidden text-right font-figure text-foreground lg:table-cell`}>{investment.shares}</td>
+                  <td className={`${cellClass} hidden text-right font-figure text-foreground lg:table-cell`}>{inr(investment.current_price)}</td>
                   <td className={`${cellClass} text-right`}>
                     <span className="block font-figure text-base text-foreground">{inr(investment.totalValue)}</span>
                     <DeltaPill
                       value={investment.gainLoss}
                       percent={investment.gainLossPercent}
-                      className="mt-1.5 whitespace-normal text-right sm:hidden"
+                      className="mt-1.5 whitespace-normal text-right lg:hidden"
                     />
                   </td>
-                  <td className={`${cellClass} hidden text-right sm:table-cell`}>
+                  <td className={`${cellClass} hidden text-right lg:table-cell`}>
                     <DeltaPill value={investment.gainLoss} percent={investment.gainLossPercent} />
                   </td>
                   <td className="py-2 pl-1 pr-0 align-top text-right sm:pr-1">
@@ -113,6 +111,7 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete }: Invest
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <IndiaStockMenuItems symbol={investment.symbol} />
                         <DropdownMenuItem onClick={() => onEdit(investment)} className="min-h-11">
                           <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
                           Edit

@@ -119,7 +119,7 @@ const Header = () => {
           )}
 
           {/* Right side actions */}
-          <div className="ml-auto flex items-center gap-1 sm:gap-2">
+          <div className="ml-auto flex items-center gap-2">
             {user && (
               <kbd className="hidden items-center rounded-[6px] border border-border bg-card px-1.5 py-0.5 font-figure text-xs text-muted-foreground xl:inline-flex">
                 ⌘K
@@ -127,7 +127,7 @@ const Header = () => {
             )}
             {user && <AlertsMenu />}
             {/* Under 360px the signed-out bar keeps Sign in and Get started; the theme toggle moves into the menu. */}
-            <ThemeToggle className={user ? '' : 'fs-hide-narrow'} />
+            <ThemeToggle className={user ? 'max-sm:hidden' : 'fs-hide-narrow'} />
 
             {user ? (
               <DropdownMenu>
@@ -253,6 +253,10 @@ const Header = () => {
                     <div className="my-2 border-t border-border" />
                     <Link to="/profile" className={`${linkBase} ${linkIdle}`} onClick={() => setIsMobileMenuOpen(false)}>Profile</Link>
                     <Link to="/settings" className={`${linkBase} ${linkIdle}`} onClick={() => setIsMobileMenuOpen(false)}>Settings</Link>
+                    <div className="flex min-h-11 items-center justify-between pl-3 text-sm text-muted-foreground sm:hidden">
+                      Theme
+                      <ThemeToggle />
+                    </div>
                     <button
                       type="button"
                       onClick={() => { handleSignOut(); setIsMobileMenuOpen(false); }}
