@@ -1,12 +1,14 @@
 import IndiaStockLinks, { IndiaStockMenuItems } from './IndiaStockLinks';
 import { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Trash2, Edit2, MoreVertical } from 'lucide-react';
+import { BarChart3, Trash2, Edit2, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeltaPill } from '@/components/ui/delta-pill';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { inr } from '@/components/investments/figures';
+import StockInsightsDialog from '@/components/investments/StockInsightsDialog';
+import { nseKey, useNseSnapshots } from '@/hooks/useNseSnapshots';
 import { symbolLine } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -23,6 +25,11 @@ const cellClass = 'px-3 py-3.5 align-top';
 
 const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
+  const { market, stocks } = useNseSnapshots();
+  const [insightsFor, setInsightsFor] = useState<InvestmentWithMetrics | null>(null);
+  const [insightsOpen, setInsightsOpen] = useState(false);
+  // Offered only once NSE figures are arriving, and only for stocks NSE lists.
+  const hasInsights = (symbol: string) => Boolean(market && nseKey(symbol));
   // Cross-fade from the skeleton only when this mount actually showed one; cached data appears at once.
   const [sawLoading, setSawLoading] = useState(isLoading);
   useEffect(() => {
@@ -111,6 +118,12 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        {hasInsights(investment.symbol) && (
+                          <DropdownMenuItem onClick={() => { setInsightsFor(investment); setInsightsOpen(true); }} className="min-h-11">
+                            <BarChart3 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                            Stock insights
+                          </DropdownMenuItem>
+                        )}
                         <IndiaStockMenuItems symbol={investment.symbol} />
                         <DropdownMenuItem onClick={() => onEdit(investment)} className="min-h-11">
                           <Edit2 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
@@ -132,6 +145,12 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
           </table>
         </motion.div>
       )}
+      <StockInsightsDialog
+        name={insightsFor?.name ?? ''}
+        snapshot={insightsFor ? stocks.get(nseKey(insightsFor.symbol) ?? '') : undefined}
+        open={insightsOpen}
+        onOpenChange={setInsightsOpen}
+      />
     </section>
   );
 };

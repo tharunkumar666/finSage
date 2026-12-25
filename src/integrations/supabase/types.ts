@@ -451,6 +451,27 @@ export type Database = {
         }
         Relationships: []
       }
+      nse_snapshots: {
+        Row: {
+          as_of: string | null
+          data: Json
+          key: string
+          updated_at: string
+        }
+        Insert: {
+          as_of?: string | null
+          data: Json
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          as_of?: string | null
+          data?: Json
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

@@ -101,6 +101,7 @@ const Privacy = () => {
               <li><strong>Gmail (Google):</strong> delivers account emails, such as confirming your address or resetting your password. It handles your email address and the message.</li>
               <li><strong>Resend:</strong> delivers messages from our Contact form to our inbox. It handles the name, email address and message you type there.</li>
               <li><strong>Yahoo Finance:</strong> stock prices, exchange rates and headlines. It receives the name or code being looked up, not who you are.</li>
+              <li><strong>NSE India:</strong> end-of-day stock and market figures. It receives only a combined list of stock codes held by everyone using FinSage, not who holds them.</li>
               <li><strong>AMFI and Google News:</strong> Indian mutual fund prices and headlines. We download these without sending any of your information.</li>
             </ul>
             <p>We share information with anyone else only if the law requires it. Links to other sites, such as Moneycontrol, Sensibull and Google Finance, follow those sites’ own policies.</p>

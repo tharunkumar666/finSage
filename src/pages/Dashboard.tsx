@@ -9,6 +9,7 @@ import PageTransition from '@/components/PageTransition';
 import PortfolioChart from '@/components/dashboard/PortfolioChart';
 import DashboardMetrics from '@/components/dashboard/DashboardMetrics';
 import DashboardGoals from '@/components/dashboard/DashboardGoals';
+import MarketView from '@/components/dashboard/MarketView';
 import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
@@ -91,6 +92,7 @@ const Dashboard = () => {
                   {showInvestments && <PortfolioChart investments={investments} />}
                   <DashboardGoals goals={goals} />
                 </div>
+                {showNews && <MarketView />}
                 {showNews && <MarketNewsPanel />}
               </section>
             </main>
