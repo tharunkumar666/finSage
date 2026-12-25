@@ -11,7 +11,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a market briefing covering India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa, refreshed every 15 minutes.
 - **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
-- **Market view and stock insights:** end-of-day figures from NSE India: main indices, sectors, India VIX, and for each NSE stock you hold its past year's range, average prices, comparison with the Nifty 50, shares traded, dividends, splits and bonuses. The job ships switched off; both stay hidden until it has collected figures.
+- **Market view and stock insights:** end-of-day figures from NSE India: main indices, sectors, India VIX, and for each NSE stock you hold its past year's range, average prices, comparison with the Nifty 50, shares traded, dividends, splits and bonuses. Both stay hidden until the job has collected figures.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections. Your chosen order and extra amount can be saved.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
@@ -159,7 +159,7 @@ Checks:
 - `stock-universe.sql`: every 12 hours
 - `debt-reminders.sql`: 02:30 UTC (08:00 IST)
 - `portfolio-prices.sql`: 06:30 and 18:30 UTC (12:00 and 00:00 IST)
-- `nse-end-of-day.sql`: every minute, 14:00 to 17:59 UTC on weekdays. Switch on with `UPDATE nse_feed_state SET enabled = true;` and off with `false`
+- `nse-end-of-day.sql`: every minute, 14:00 to 17:59 UTC on weekdays. A new database starts with it off. Switch on with `UPDATE nse_feed_state SET enabled = true;` and off with `false`
 
 ## Data sources and limits
 
