@@ -191,7 +191,7 @@ const Index = () => {
                 <details>
                   <summary><h3>Where do quotes come from?</h3><Plus className="h-5 w-5" aria-hidden="true" /></summary>
                   <div className="lp-faq__answer"><div>
-                    <p>Stocks and ETFs show an indicative Yahoo Finance quote you can cross-check on Google Finance. Indian mutual funds show the latest price published by AMFI.</p>
+                    <p>Stocks and ETFs show an indicative Yahoo Finance quote you can cross-check on Google Finance. Indian mutual funds show the latest price published by AMFI. The market view and stock insights use end-of-day figures from NSE India.</p>
                   </div></div>
                 </details>
               </li>

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, Calculator, CircleDollarSign, Compass, Newspaper, ShieldCheck, Target } from 'lucide-react';
+import { ArrowRight, BarChart3, Calculator, CircleDollarSign, Compass, LineChart, Newspaper, ShieldCheck, Target } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
@@ -13,6 +13,7 @@ const features: { icon: typeof BarChart3; title: string; description: string; hr
   { icon: CircleDollarSign, title: 'Plan debt repayment', description: 'Compare snowball and avalanche payoff approaches.', href: '/debt', part: 'debt' },
   { icon: Calculator, title: 'Run the numbers', description: 'Explore savings, investment, and repayment scenarios with calculators.', href: '/calculators' },
   { icon: Compass, title: 'Explore your risk profile', description: 'Use a short questionnaire to reflect on how you view investment risk.', href: '/quiz' },
+  { icon: LineChart, title: 'See the market at the close', description: 'Check the main Indian indices and sectors, and how your NSE stocks compare with their past year. End-of-day figures from NSE India.', href: '/dashboard' },
   { icon: Newspaper, title: 'Read market briefings', description: 'Review market headlines from India and around the world, from Google News and Yahoo Finance, refreshed every 15 minutes.', href: '/dashboard' },
 ];
 

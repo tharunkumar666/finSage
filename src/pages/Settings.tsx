@@ -618,7 +618,7 @@ const Settings = () => {
                         onCheckedChange={(checked) => setPreferences({...preferences, dashboard_show_debt: checked})}
                       />
                     </SettingRow>
-                    <SettingRow htmlFor="show-news-section" label="Market briefing" description="News summary and headlines" inline>
+                    <SettingRow htmlFor="show-news-section" label="Market view and briefing" description="Closing figures, news summary and headlines" inline>
                       <Switch
                         id="show-news-section"
                         name="show-news-section"

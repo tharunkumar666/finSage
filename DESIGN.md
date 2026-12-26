@@ -118,6 +118,8 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 - `GoalQuestionCard` (`src/components/goals`): one question at a time on a flat card, answers as secondary buttons, "Not now" and "Don’t ask again" below a rule. Focus moves to the next question after an answer. A button that changes a goal says what it changes.
 - Form dialogs: `<DialogContent sections>` with `DialogBody` and `DialogFooter`. Only the body scrolls, so the main button is always visible. Every button pair goes through `DialogFooter` or `AlertDialogFooter`: Cancel (secondary) first, the main action last. On phones they share the row; dialogs keep a 16px margin.
 - Button placement: a page header holds one main action, full width on phones and natural width from `sm`. Saves in forms sit on the right from `sm`. Row actions (edit, remove) live in one options menu, never as loose icons.
+- `MarketView` (`src/components/dashboard`): end-of-day market figures above the market briefing. Shows nothing until figures exist, and always names the day and the source. Sector bars repeat what the `DeltaPill` says, so they are hidden from screen readers.
+- `StockInsightsDialog` (`src/components/investments`): opened from the holding’s options menu, only for NSE stocks. One fact per ruled row; a row without data is left out, never shown as zero. When figures are missing or cannot be trusted, one plain sentence says why.
 - `ConfirmRemoveDialog` (`src/components`): asks before an investment, debt or goal is removed. Names the item, offers "Keep it", and stays open if removing fails.
 - History entries: a plain title, then a bulleted list of that day's changes. Never show internal action names or raw data.
 

@@ -36,7 +36,7 @@ flowchart LR
     O[Resend: contact messages to the owner]
 
     W -->|Sign in and out| A
-    W -->|Own rows and devices| D
+    W -->|Own rows, news and saved NSE figures| D
     W -->|Signed-in calls| E
     E --> Y
     E --> M
@@ -71,7 +71,7 @@ Reminders run inside the database. Every other scheduled call is signed with a s
 
 | Edge Function | Called by | What it does |
 | --- | --- | --- |
-| `ai-advisor` | Signed-in user | Educational portfolio review (Gemini first). Receives holdings as percentages without names, and a risk profile |
+| `ai-advisor` | Signed-in user | Educational portfolio review (Gemini first). Receives holdings as percentages without names, and the risk profile only if the person allows it |
 | `stock-insights` | Signed-in user | Price in rupees and AI notes for one stock (OpenRouter) |
 | `instrument-search` | Signed-in user | Finds stocks, ETFs and mutual funds by name and prices the chosen one |
 | `delete-account` | Signed-in user | Checks the password, then permanently deletes the caller's account and data |
@@ -80,7 +80,7 @@ Reminders run inside the database. Every other scheduled call is signed with a s
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list. Name search now uses Yahoo and AMFI, so no screen reads this list at the moment |
 | `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees |
-| `nse-refresh` | Cron, every minute 19:30 to 23:29 IST on weekdays | Sends NSE at most one request per run and saves the results. Does nothing while `nse_feed_state.enabled` is false |
+| `nse-refresh` | Cron, every minute 19:30 to 23:29 IST on weekdays | Sends NSE at most one request per run and saves the results. Has its own pacing and on/off switch: see [docs/nse-data.md](docs/nse-data.md) |
 
 User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. The rate limits fail closed, and the database accepts only the limit names listed in its migrations. `portfolio-price-refresh` has no limit because it is signed and safe to repeat. A symbol that can't be priced keeps its last price; it is never set to zero.
 
@@ -89,7 +89,7 @@ User functions check the user's session, validate input and apply per-user rate 
 - **Adding an investment:** you search by name. `instrument-search` asks Yahoo Finance for stocks and ETFs and AMFI for Indian mutual funds, then returns the chosen one's price in rupees. The app saves the code its price source needs (`TCS.NS`, `MF:<AMFI scheme code>`, or `OWN:…` for items added by hand) and shows people a plain name instead.
 - **Keeping prices fresh:** twice a day the price job reads every distinct saved code, fetches each price, converts it to rupees and updates the holdings. Items added by hand are left alone.
 - **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, stores the headlines and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
-- **NSE figures:** people never trigger a request to NSE; the app reads saved rows. The database hands out one request slot at a time, at least 45 seconds apart, up to 200 a day. One request updates 50 stocks. If NSE refuses, hangs or sends something that is not data, the job stops at once and waits 1 hour, then 2, 4 and so on up to 24, and the last saved figures stay on screen with their date. A price that does not follow from the previous close is looked up again, and block-deal prices are ignored. NSE data is never sent to an AI provider.
+- **NSE figures:** on weekday evenings `nse-refresh` asks NSE for one thing at a time and saves the answer. Opening a page only reads what is saved. If NSE refuses, the job pauses for hours and the last saved figures stay on screen with their date. NSE data is never sent to an AI provider. Limits, calculations and the off switch are in [docs/nse-data.md](docs/nse-data.md).
 - **Alerts:** the database compares each new price with the price at the last alert, and writes payment reminders every morning from three days before a debt's payment day. Alerts are shown in the app only; FinSage does not email people.
 - **Contact form:** every message is saved first, then emailed to the owner. If the email fails, it is tried again with the next message. Limits: 3 messages a day per sender and 30 an hour in total.
 - **Privacy choices:** the AI portfolio review includes the risk profile only when the person turns that on in Settings.
@@ -119,6 +119,7 @@ All 24 tables have row-level security. The database is hosted in Sydney, Austral
 
 | Path | What is there |
 | --- | --- |
+| `docs` | How the NSE data works, and the archive of earlier work |
 | `src/pages`, `src/components` | Screens and interface parts |
 | `src/hooks`, `src/services` | Data loading and calls to Supabase |
 | `src/lib` | Calculations and rules with no interface: reports, payoff, goal questions, symbols, price times, device names, legal details |
@@ -142,7 +143,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account, legal-page and alert tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account, legal-page, alert and NSE-data tests
 - `npm run build`
 
 ## Deploy
@@ -159,13 +160,13 @@ Checks:
 - `stock-universe.sql`: every 12 hours
 - `debt-reminders.sql`: 02:30 UTC (08:00 IST)
 - `portfolio-prices.sql`: 06:30 and 18:30 UTC (12:00 and 00:00 IST)
-- `nse-end-of-day.sql`: every minute, 14:00 to 17:59 UTC on weekdays. A new database starts with it off. Switch on with `UPDATE nse_feed_state SET enabled = true;` and off with `false`
+- `nse-end-of-day.sql`: every minute, 14:00 to 17:59 UTC (19:30 to 23:29 IST) on weekdays. A new database starts with NSE switched off; see [docs/nse-data.md](docs/nse-data.md)
 
 ## Data sources and limits
 
 - **Prices** come from Yahoo Finance's public chart endpoint. It has no official API or service guarantee, so it can change or limit requests without notice. Google Finance and Moneycontrol offer no public price API, and FinSage does not scrape them.
 - **Mutual fund prices** (NAV) come from AMFI's official daily file, so they are for the last published day.
-- **NSE figures** come from NSE's official, free [MCP server](https://www.nseindia.in/nse-mcp), for information and learning only. NSE publishes no request limit, so FinSage uses its own. NSE's terms restrict storing and displaying its data and rule out commercial products and AI training: get NSE's permission before relying on this in a public or paid product. Prices are adjusted for splits and bonuses, not for rights issues or demergers. There is no option chain; the app links to Sensibull.
+- **NSE figures** come from NSE's official, free [MCP server](https://www.nseindia.in/nse-mcp), for information and learning only. NSE publishes no request limit, so FinSage uses its own. NSE's terms restrict storing and displaying its data and rule out commercial products and AI training: get NSE's permission before relying on this in a public or paid product. Prices are adjusted for splits and bonuses, not for rights issues or demergers. There is no option chain; the app links to Sensibull. Details: [docs/nse-data.md](docs/nse-data.md).
 - **Price history** is not shown. For holdings, FinSage keeps only the latest price, so Reports shows returns since purchase, not month by month.
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
 - **AI limits:** the market summary alone makes up to 96 AI calls a day.

@@ -15,6 +15,10 @@ const helpItems = [
     answer: 'It brings together headlines about markets in India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa from Google News and Yahoo Finance. The feed is scheduled to refresh every 15 minutes. Headlines may be delayed, incomplete, or unavailable.'
   },
   {
+    question: 'Where are the market view and stock insights?',
+    answer: 'The market view is on your dashboard. For a stock listed on NSE, open Investments, tap the options button beside the holding and choose Stock insights. The figures come from NSE India after the market closes and are collected on weekday evenings, so a stock you add today appears after the next update. They can be delayed, incomplete, or unavailable.'
+  },
+  {
     question: 'Does FinSage tell me what to buy or sell?',
     answer: 'No. FinSage provides tracking tools, calculations, and educational summaries. It does not provide personalized financial, investment, or tax advice. Check information with reliable sources and a qualified professional before acting.'
   },
