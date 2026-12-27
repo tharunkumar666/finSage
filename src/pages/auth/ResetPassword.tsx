@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { linkProblem } from '@/lib/authMessages';
 import Brand from '@/components/Brand';
 import '@/styles/pages.css';
 
@@ -42,7 +43,7 @@ const ResetPassword = () => {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState(() => linkProblem(window.location.hash, 'reset') ?? '');
   const [shake, setShake] = useState(0);
   const newRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);

@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import type { Json } from '@/integrations/supabase/types';
 import { toast } from '@/hooks/use-toast';
+import { confirmedUrl, signInMessage } from '@/lib/authMessages';
 
 interface AuthContextType {
   user: User | null;
@@ -85,13 +86,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [logActivity, queryClient]);
 
   const signUp = async (email: string, password: string, metadata?: Record<string, Json>) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl,
+        emailRedirectTo: confirmedUrl(window.location.origin),
         data: metadata
       }
     });
@@ -101,11 +100,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         title: "Sign Up Failed",
         description: error.message,
         variant: "destructive"
-      });
-    } else {
-      toast({
-        title: "Sign Up Successful",
-        description: "Please check your email to verify your account.",
       });
     }
 
@@ -121,7 +115,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (error) {
       toast({
         title: "Sign In Failed",
-        description: error.message,
+        description: signInMessage(error.message),
         variant: "destructive"
       });
     } else {

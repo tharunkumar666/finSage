@@ -1,12 +1,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Check, Mail } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { confirmedUrl } from '@/lib/authMessages';
 import { TERMS_VERSION } from '@/lib/legal';
 import Brand from '@/components/Brand';
 import '@/styles/pages.css';
@@ -27,6 +29,8 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState('');
+  const [sentTo, setSentTo] = useState('');
+  const [resend, setResend] = useState<{ busy?: boolean; note?: string; error?: string }>({});
   const [shake, setShake] = useState(0);
   const refs = {
     name: useRef<HTMLInputElement>(null),
@@ -39,7 +43,8 @@ const Register = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (user) navigate('/dashboard');
+    // Opening the email link in another tab signs this one in too, so it moves on by itself.
+    if (user) navigate('/dashboard', { replace: true });
   }, [user, navigate]);
 
   const validate = (v = { name, email, password, confirmPassword, acceptTerms }): Errors => ({
@@ -70,12 +75,18 @@ const Register = () => {
     }
     setLoading(true);
     const { error } = await signUp(email, password, { name, terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(), confirmed_adult: true });
-    if (!error) navigate('/profile-completion');
+    if (!error) setSentTo(email.trim());
     else {
       setFormError(error.message);
       setShake((n) => n + 1);
     }
     setLoading(false);
+  };
+
+  const sendAgain = async () => {
+    setResend({ busy: true });
+    const { error } = await supabase.auth.resend({ type: 'signup', email: sentTo, options: { emailRedirectTo: confirmedUrl(window.location.origin) } });
+    setResend(error ? { error: error.message } : { note: 'Sent again. Use the newest email.' });
   };
 
   if (user) return null;
@@ -121,10 +132,25 @@ const Register = () => {
             <Link to="/" aria-label="FinSage home" className="pg-auth__home"><Brand /></Link>
           </div>
 
-          <h1>Create your account</h1>
-          <p className="pg-auth__intro">Create a private workspace for the money decisions you want to track.</p>
+          <h1>{sentTo ? 'Confirm your email' : 'Create your account'}</h1>
+          <p className="pg-auth__intro">{sentTo ? 'One last step before your workspace opens.' : 'Create a private workspace for the money decisions you want to track.'}</p>
 
           <div className="pg-auth__body">
+            {sentTo ? (
+              <div className="pg-done">
+                <Mail className="h-6 w-6" aria-hidden="true" />
+                <strong role="status">Check your email</strong>
+                <p>Open the link we sent to <b className="break-words font-medium text-foreground">{sentTo}</b>. If you open it in this browser, this page moves on by itself. If it is not there, look in spam.</p>
+                <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+                  <Button type="button" variant="secondary" loading={resend.busy} onClick={() => void sendAgain()}>Send it again</Button>
+                  <Link to="/auth/login" className="lp-link">Go to sign in</Link>
+                </div>
+                <div role="status" className="min-h-6">
+                  {resend.note && <p>{resend.note}</p>}
+                  {resend.error && <FieldError>{resend.error}</FieldError>}
+                </div>
+              </div>
+            ) : (
             <form
               onSubmit={handleSignUp}
               noValidate
@@ -196,11 +222,14 @@ const Register = () => {
                 {loading ? 'Creating account…' : 'Create account'}
               </Button>
             </form>
+            )}
 
-            <p className="pg-auth__aside">
-              Already have an account?{' '}
-              <Link to="/auth/login">Sign in</Link>
-            </p>
+            {!sentTo && (
+              <p className="pg-auth__aside">
+                Already have an account?{' '}
+                <Link to="/auth/login">Sign in</Link>
+              </p>
+            )}
           </div>
         </div>
       </main>

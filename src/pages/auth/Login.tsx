@@ -1,11 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { useAuth } from '@/contexts/AuthContext';
+import { toast } from '@/hooks/use-toast';
+import { linkProblem, signInMessage } from '@/lib/authMessages';
 import Brand from '@/components/Brand';
 import '@/styles/pages.css';
 
@@ -23,16 +25,21 @@ const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [formError, setFormError] = useState('');
+  // Set when someone arrives from an email link that no longer works.
+  const [formError, setFormError] = useState(() => linkProblem(window.location.hash, 'confirm') ?? '');
   const [shake, setShake] = useState(0);
   const emailRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
-  const { signIn, user } = useAuth();
+  const { signIn, user, loading: checkingSession } = useAuth();
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const confirmed = params.get('confirmed') === '1';
 
   useEffect(() => {
-    if (user) navigate('/dashboard');
-  }, [user, navigate]);
+    if (!user) return;
+    if (confirmed) toast({ title: 'Email confirmed', description: 'Your account is ready and you are signed in.' });
+    navigate('/dashboard', { replace: true });
+  }, [user, navigate, confirmed]);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +55,7 @@ const Login = () => {
     const { error } = await signIn(email, password);
     if (!error) navigate('/dashboard');
     else {
-      setFormError(error.message);
+      setFormError(signInMessage(error.message));
       setShake((n) => n + 1);
     }
     setLoading(false);
@@ -83,6 +90,9 @@ const Login = () => {
           <p className="pg-auth__intro">Sign in to continue to your dashboard.</p>
 
           <div className="pg-auth__body">
+            {confirmed && !checkingSession && !formError && (
+              <p role="status" className="mb-5 rounded-control border border-border bg-secondary p-3 text-sm text-foreground">Your email is confirmed. Sign in to continue.</p>
+            )}
             <form
               onSubmit={handleSignIn}
               noValidate
