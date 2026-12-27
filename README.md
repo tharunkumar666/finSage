@@ -58,7 +58,7 @@ flowchart LR
     NS[Google News and Yahoo headlines] --> N
     AI[Gemini or OpenRouter: summary] --> N
     PS[Yahoo and AMFI prices] --> P
-    X[NSE and BSE lists] --> S
+    X[NSE and BSE lists, AMFI funds] --> S
     NM[NSE MCP server: end-of-day data] --> Q
     N --> D[(PostgreSQL)]
     P --> D
@@ -78,7 +78,7 @@ Reminders run inside the database. Every other scheduled call is signed with a s
 | `financial-data` | Signed-in user | Price history for one stock. Kept for future price charts; the twice-daily prices come from `portfolio-price-refresh` |
 | `contact-message` | Anyone, limited | Saves a Contact form message, then emails it to the owner through Resend |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary |
-| `stock-universe-sync` | Cron, every 12 h | Refreshes the NSE/BSE stock list. Name search now uses Yahoo and AMFI, so no screen reads this list at the moment |
+| `stock-universe-sync` | Cron, every 12 h | Refreshes the mutual fund list that search uses, and the NSE/BSE stock list, which no screen reads at the moment |
 | `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees |
 | `nse-refresh` | Cron, every minute 19:30 to 23:29 IST on weekdays | Sends NSE at most one request per run and saves the results. Has its own pacing and on/off switch: see [docs/nse-data.md](docs/nse-data.md) |
 
@@ -86,9 +86,9 @@ User functions check the user's session, validate input and apply per-user rate 
 
 ### How the main flows work
 
-- **Adding an investment:** you search by name. `instrument-search` asks Yahoo Finance for stocks and ETFs and AMFI for Indian mutual funds, then returns the chosen one's price in rupees. The app saves the code its price source needs (`TCS.NS`, `MF:<AMFI scheme code>`, or `OWN:…` for items added by hand) and shows people a plain name instead.
+- **Adding an investment:** you search by name. `instrument-search` asks Yahoo Finance for stocks and ETFs and our own copy of AMFI's list for Indian mutual funds, then returns the chosen one's price in rupees. The app saves the code its price source needs (`TCS.NS`, `MF:<AMFI scheme code>`, or `OWN:…` for items added by hand) and shows people a plain name instead.
 - **Keeping prices fresh:** twice a day the price job reads every distinct saved code, fetches each price, converts it to rupees and updates the holdings. Items added by hand are left alone.
-- **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, stores the headlines and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
+- **Market briefing:** every 15 minutes the news job reads six regional searches and 13 company feeds, saves the new headlines, picks the five that everyone sees and rewrites the summary. If both AI providers fail, the last good summary stays with its own time.
 - **NSE figures:** on weekday evenings `nse-refresh` asks NSE for one thing at a time and saves the answer. Opening a page only reads what is saved. If NSE refuses, the job pauses for hours and the last saved figures stay on screen with their date. NSE data is never sent to an AI provider. Limits, calculations and the off switch are in [docs/nse-data.md](docs/nse-data.md).
 - **Alerts:** the database compares each new price with the price at the last alert, and writes payment reminders every morning from three days before a debt's payment day. Alerts are shown in the app only; FinSage does not email people.
 - **Contact form:** every message is saved first, then emailed to the owner. If the email fails, it is tried again with the next message. Limits: 3 messages a day per sender and 30 an hour in total.
@@ -101,7 +101,7 @@ User functions check the user's session, validate input and apply per-user rate 
 
 ### Data
 
-All 24 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
+All 25 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
 
 | Tables | Who can reach them |
 | --- | --- |
@@ -110,7 +110,7 @@ All 24 tables have row-level security. The database is hosted in Sydney, Austral
 | `activity_history` | The owner can read; only the server writes |
 | `login_sessions` | Unused. Settings lists devices from Supabase's own session records through `list_my_sessions` and `end_my_session`, without IP addresses |
 | `nse_snapshots` | NSE figures. A signed-in person can read the market view and the stocks they hold |
-| `market_news`, `market_news_digest`, `market_stock_universe` | Shared market data, written by scheduled functions |
+| `market_news`, `market_news_digest`, `market_stock_universe`, `mutual_funds` | Shared market data, written by scheduled functions |
 | `alerts` | The owner can read them and mark them read; only the server writes |
 | `contact_messages` | Server only. Deleted after one year |
 | `rate_limits`, `system_rate_limits`, `market_stock_sync_runs`, `nse_feed_state`, `nse_stocks` | Server only |
@@ -119,7 +119,7 @@ All 24 tables have row-level security. The database is hosted in Sydney, Austral
 
 | Path | What is there |
 | --- | --- |
-| `docs` | How the NSE data works, and the archive of earlier work |
+| `docs` | How the NSE data works, the load test, and the archive of earlier work |
 | `src/pages`, `src/components` | Screens and interface parts |
 | `src/hooks`, `src/services` | Data loading and calls to Supabase |
 | `src/lib` | Calculations and rules with no interface: reports, payoff, goal questions, symbols, price times, device names, legal details |
@@ -169,6 +169,7 @@ Checks:
 - **NSE figures** come from NSE's official, free [MCP server](https://www.nseindia.in/nse-mcp), for information and learning only. NSE publishes no request limit, so FinSage uses its own. NSE's terms restrict storing and displaying its data and rule out commercial products and AI training: get NSE's permission before relying on this in a public or paid product. Prices are adjusted for splits and bonuses, not for rights issues or demergers. There is no option chain; the app links to Sensibull. Details: [docs/nse-data.md](docs/nse-data.md).
 - **Price history** is not shown. For holdings, FinSage keeps only the latest price, so Reports shows returns since purchase, not month by month.
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
+- **Capacity:** an estimated 1,500 people active at the same moment on the current plan. See [docs/load-test.md](docs/load-test.md).
 - **AI limits:** the market summary alone makes up to 96 AI calls a day.
 - **AI models:** Gemini's low-cost Flash-Lite model, with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.
 

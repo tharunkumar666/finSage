@@ -12,3 +12,16 @@ export function keepPreviousDigest(previous: StoredDigest | null, now: number = 
   const age = now - Date.parse(previous.generated_at);
   return Number.isFinite(age) && age < KEEP_MS;
 }
+
+export interface Headline { id: string; source: string; symbol: string | null; title: string; publisher: string | null; article_url: string; published_at: string | null }
+
+/** Newest first, one per company and publisher, so a single busy market does not fill the list. Chosen once for everyone. */
+export function pickHeadlines(newestFirst: Headline[], count = 5): Headline[] {
+  const seen = new Set<string>();
+  return newestFirst.filter((item) => {
+    const keys = [item.symbol, item.publisher].filter((key): key is string => Boolean(key));
+    if (keys.some((key) => seen.has(key))) return false;
+    keys.forEach((key) => seen.add(key));
+    return true;
+  }).slice(0, count);
+}
