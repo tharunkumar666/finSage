@@ -96,7 +96,8 @@ User functions check the user's session, validate input and apply per-user rate 
 - **Goal questions:** fixed rules in the browser pick one question at a time from your goals. No AI is involved, and a goal changes only when you confirm.
 - **Activity history:** database triggers record real changes, gathered into one entry per area per day (Indian time). The browser can only report sign-in and account events by name; it cannot choose the wording or read internal codes.
 - **Signed-in devices:** Settings lists the sessions Supabase Auth already keeps, through two database functions that only see the caller's own sessions and never return IP addresses.
-- **Signing up:** people confirm they are 18 or over and agree to the Terms and Privacy Policy. The version and time are saved with the account.
+- **Signing up:** people confirm they are 18 or over and agree to the Terms and Privacy Policy. The version and time are saved with the account. The page then waits for the email link, can send it again, and moves on by itself when the link is opened in the same browser.
+- **New releases:** each page is a separate file that a release replaces. A tab left open reloads itself once when its file is gone (`src/lib/loadPage.ts`).
 - **Deleting an account:** `delete-account` takes the account from the verified session, never from the request. Every table with personal data cascades from the sign-in record, so one delete removes everything together.
 
 ### Data
@@ -143,7 +144,7 @@ Checks:
 
 - `npx tsc -p tsconfig.app.json --noEmit`: typecheck
 - `npm run lint`
-- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account, legal-page, alert and NSE-data tests
+- `npm run test:regression`: payoff, stock-link, report, price-schedule, currency, market-news, name-search, goal-question, activity-history, account, legal-page, alert, NSE-data and sign-in tests
 - `npm run build`
 
 ## Deploy
@@ -153,6 +154,8 @@ Checks:
 **Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NEWS_INGEST_SECRET` and `RESEND_API_KEY` (Contact form emails; without it messages are only saved). `GEMINI_MODEL` is optional.
 
 **Database:** SQL lives in `supabase/migrations`. The production project's migration history is not tracked by the Supabase CLI, so do not run `supabase db push` there: it would replay every migration. Apply new migrations one at a time with `supabase db query` and check the result.
+
+**Email links:** in Supabase, Authentication, URL configuration, set the Site URL to the live address and allow `<live address>/**`. Without this, confirmation and reset emails point to `localhost`.
 
 **Schedules:** enable `pg_cron`, `pg_net` and `supabase_vault`, create the three Vault secrets named in [`supabase/cron/market-news.sql`](supabase/cron/market-news.sql), then run each file in `supabase/cron/` once:
 

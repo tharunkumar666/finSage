@@ -9,6 +9,7 @@ import { AuthProvider } from "./contexts/AuthContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { Loader2 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
+import { loadPage } from "@/lib/loadPage";
 
 // Critical path — static imports
 import Login from "./pages/auth/Login";
@@ -35,29 +36,29 @@ function RouteTitle() {
 }
 
 // Lazy-loaded pages
-const Index = React.lazy(() => import("./pages/Index"));
-const ForgotPassword = React.lazy(() => import("./pages/auth/ForgotPassword"));
-const ResetPassword = React.lazy(() => import("./pages/auth/ResetPassword"));
-const RiskQuiz = React.lazy(() => import("./pages/RiskQuiz"));
-const Dashboard = React.lazy(() => import("./pages/Dashboard"));
-const Investments = React.lazy(() => import("./pages/Investments"));
-const DebtAdvisor = React.lazy(() => import("./pages/DebtAdvisor"));
-const Calculators = React.lazy(() => import("./pages/Calculators"));
-const History = React.lazy(() => import("./pages/History"));
-const Profile = React.lazy(() => import("./pages/Profile"));
-const Settings = React.lazy(() => import("./pages/Settings"));
-const Premium = React.lazy(() => import("./pages/Premium"));
-const Reports = React.lazy(() => import("./pages/Reports"));
-const NotFound = React.lazy(() => import("./pages/NotFound"));
-const About = React.lazy(() => import("./pages/About"));
-const Contact = React.lazy(() => import("./pages/Contact"));
-const Features = React.lazy(() => import("./pages/Features"));
-const Goals = React.lazy(() => import("./pages/Goals"));
-const ProfileCompletion = React.lazy(() => import("./pages/ProfileCompletion"));
-const InvestmentJourney = React.lazy(() => import("./pages/InvestmentJourney"));
-const Privacy = React.lazy(() => import("./pages/Privacy"));
-const Terms = React.lazy(() => import("./pages/Terms"));
-const Help = React.lazy(() => import("./pages/Help"));
+const Index = React.lazy(() => loadPage(() => import("./pages/Index")));
+const ForgotPassword = React.lazy(() => loadPage(() => import("./pages/auth/ForgotPassword")));
+const ResetPassword = React.lazy(() => loadPage(() => import("./pages/auth/ResetPassword")));
+const RiskQuiz = React.lazy(() => loadPage(() => import("./pages/RiskQuiz")));
+const Dashboard = React.lazy(() => loadPage(() => import("./pages/Dashboard")));
+const Investments = React.lazy(() => loadPage(() => import("./pages/Investments")));
+const DebtAdvisor = React.lazy(() => loadPage(() => import("./pages/DebtAdvisor")));
+const Calculators = React.lazy(() => loadPage(() => import("./pages/Calculators")));
+const History = React.lazy(() => loadPage(() => import("./pages/History")));
+const Profile = React.lazy(() => loadPage(() => import("./pages/Profile")));
+const Settings = React.lazy(() => loadPage(() => import("./pages/Settings")));
+const Premium = React.lazy(() => loadPage(() => import("./pages/Premium")));
+const Reports = React.lazy(() => loadPage(() => import("./pages/Reports")));
+const NotFound = React.lazy(() => loadPage(() => import("./pages/NotFound")));
+const About = React.lazy(() => loadPage(() => import("./pages/About")));
+const Contact = React.lazy(() => loadPage(() => import("./pages/Contact")));
+const Features = React.lazy(() => loadPage(() => import("./pages/Features")));
+const Goals = React.lazy(() => loadPage(() => import("./pages/Goals")));
+const ProfileCompletion = React.lazy(() => loadPage(() => import("./pages/ProfileCompletion")));
+const InvestmentJourney = React.lazy(() => loadPage(() => import("./pages/InvestmentJourney")));
+const Privacy = React.lazy(() => loadPage(() => import("./pages/Privacy")));
+const Terms = React.lazy(() => loadPage(() => import("./pages/Terms")));
+const Help = React.lazy(() => loadPage(() => import("./pages/Help")));
 
 const queryClient = new QueryClient();
 

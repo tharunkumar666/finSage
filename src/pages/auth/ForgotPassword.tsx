@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { resetUrl } from '@/lib/authMessages';
 import Brand from '@/components/Brand';
 import '@/styles/landing.css';
 import '@/styles/pages.css';
@@ -38,7 +39,7 @@ const ForgotPassword = () => {
     setLoading(true);
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/auth/reset-password`,
+      redirectTo: resetUrl(window.location.origin),
     });
 
     if (error) {
