@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { digestQueryTiming, usableDigest } from '../src/lib/marketDigest.ts';
-import { FALLBACK_PREFIX, keepPreviousDigest } from '../supabase/functions/_shared/digest.ts';
+import { FALLBACK_PREFIX, keepPreviousDigest, pickHeadlines } from '../supabase/functions/_shared/digest.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const minute = 60_000;
@@ -27,6 +27,15 @@ test('a failed AI call keeps a real recent summary but never an old or fallback 
   assert.equal(keepPreviousDigest({ summary: `${FALLBACK_PREFIX} Recent`, generated_at: at }, now), false);
   assert.equal(keepPreviousDigest({ summary: 'Markets rose', generated_at: '2026-12-20T00:00:00Z' }, now), false);
   assert.equal(keepPreviousDigest(null, now), false);
+});
+
+test('five headlines are chosen once for everyone, one per company and publisher', () => {
+  const item = (id: number, symbol: string | null, publisher: string | null) => ({ id: String(id), source: 'google_news', symbol, publisher, title: 't', article_url: 'u', published_at: null });
+  const list = [item(1, 'A', 'P1'), item(2, 'A', 'P2'), item(3, null, 'P1'), item(4, null, 'P3'), item(5, null, null), item(6, null, null), item(7, 'B', 'P4'), item(8, 'C', 'P5')];
+  assert.deepEqual(pickHeadlines(list).map(({ id }) => id), ['1', '4', '5', '6', '7']);
+  const panel = read('src/components/dashboard/MarketNewsPanel.tsx');
+  assert.doesNotMatch(panel, /from\('market_news'\)/, 'a visit must not download the whole news list again');
+  assert.match(read('supabase/functions/market-news-ingest/index.ts'), /onConflict: 'article_url', ignoreDuplicates: true/);
 });
 
 test('schedule, page text and function all say 15 minutes, with no longer hold on the summary', () => {

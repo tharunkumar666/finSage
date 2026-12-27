@@ -14,7 +14,26 @@ const requestSchema = z.union([
   z.object({ symbol: z.string().trim().min(1).max(20).regex(/^[A-Za-z0-9.&:-]+$/) }).strict(),
 ]);
 
-async function search(query: string) {
+type Client = Awaited<ReturnType<typeof authenticateRequest>>['supabaseClient'];
+
+/** Funds come from our own copy of AMFI's list. The full file is downloaded only if that copy is empty or unreadable. */
+async function findFunds(client: Client, query: string): Promise<{ code: string; name: string }[]> {
+  const { data, error } = await client.rpc('search_mutual_funds', { p_query: query });
+  if (!error && data?.length) return data;
+  if (!error) {
+    const { data: any, error: emptyError } = await client.from('mutual_funds').select('code').limit(1);
+    if (!emptyError && any?.length) return [];
+  }
+  return searchFunds((await loadFunds()).values(), query);
+}
+
+async function findFund(client: Client, code: string) {
+  const { data } = await client.from('mutual_funds').select('name, nav, nav_date').eq('code', code).maybeSingle();
+  if (data) return { name: data.name as string, nav: Number(data.nav), date: data.nav_date as string };
+  return (await loadFunds()).get(code);
+}
+
+async function search(client: Client, query: string) {
   const url = new URL('https://query1.finance.yahoo.com/v1/finance/search');
   url.search = new URLSearchParams({ q: query, quotesCount: '12', newsCount: '0', region: 'IN', lang: 'en-IN' }).toString();
   const [stocks, funds] = await Promise.allSettled([
@@ -22,7 +41,7 @@ async function search(query: string) {
       if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
       return pickInstruments((await response.json()).quotes ?? []);
     }),
-    loadFunds().then((all) => searchFunds(all.values(), query).map((fund) => (
+    findFunds(client, query).then((funds) => funds.map((fund) => (
       { symbol: `MF:${fund.code}`, name: fund.name, exchange: 'India', type: 'Mutual fund' as const }))),
   ]);
   if (stocks.status === 'rejected') console.error('Stock search failed:', stocks.reason);
@@ -34,9 +53,9 @@ async function search(query: string) {
   ];
 }
 
-async function quote(symbol: string) {
+async function quote(client: Client, symbol: string) {
   if (symbol.startsWith('MF:')) {
-    const fund = (await loadFunds()).get(symbol.slice(3));
+    const fund = await findFund(client, symbol.slice(3));
     if (!fund) throw { status: 404, message: 'That fund has no current price at AMFI.' };
     return { symbol, name: fund.name, currentPrice: fund.nav, priceChangePercent: null, asOf: fund.date };
   }
@@ -69,7 +88,7 @@ serve(async (req) => {
     }
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return errorResponse(400, 'Type at least two letters of the name.', corsHeaders);
-    const body = 'query' in parsed.data ? { results: await search(parsed.data.query) } : await quote(parsed.data.symbol);
+    const body = 'query' in parsed.data ? { results: await search(supabaseClient, parsed.data.query) } : await quote(supabaseClient, parsed.data.symbol);
     return new Response(JSON.stringify(body), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Error in instrument-search:', error);

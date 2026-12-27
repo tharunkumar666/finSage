@@ -3,7 +3,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { errorResponse } from '../_shared/errors.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
 import { completeGeminiFirst } from '../_shared/llm.ts';
-import { FALLBACK_PREFIX, keepPreviousDigest } from '../_shared/digest.ts';
+import { FALLBACK_PREFIX, keepPreviousDigest, pickHeadlines } from '../_shared/digest.ts';
 import { parseRss, type FeedItem } from '../_shared/rss.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
@@ -110,7 +110,8 @@ serve(async (req) => {
     for (let index = 0; index < uniqueItems.length; index += 100) {
       const { error: upsertError } = await supabase
         .from('market_news')
-        .upsert(uniqueItems.slice(index, index + 100), { onConflict: 'article_url' });
+        // Most headlines are already saved from the last run, so only new ones are written.
+        .upsert(uniqueItems.slice(index, index + 100), { onConflict: 'article_url', ignoreDuplicates: true });
       if (upsertError) {
         console.error('Market news upsert failed:', upsertError.message);
         return error(500, 'Unable to save market news');
@@ -122,6 +123,19 @@ serve(async (req) => {
       .delete()
       .lt('fetched_at', new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString());
     if (cleanupError) console.error('Old market news cleanup failed:', cleanupError.message);
+
+    const { data: newest, error: newestError } = await supabase
+      .from('market_news')
+      .select('id, source, symbol, title, publisher, article_url, published_at')
+      .order('published_at', { ascending: false, nullsFirst: false })
+      .limit(60);
+    if (newestError) console.error('Headlines could not be read:', newestError.message);
+    const chosen = newest?.length ? pickHeadlines(newest) : null;
+    if (chosen) {
+      // Saved before the summary, so new headlines show even when the AI is unavailable.
+      const { error: headlineError } = await supabase.from('market_news_digest').update({ headlines: chosen }).eq('id', 1);
+      if (headlineError) console.error('Headlines could not be saved:', headlineError.message);
+    }
 
     // An equal share per region, so the busiest news market cannot crowd out the rest.
     const headlines = worldFeeds.flatMap(({ region }, index) => {
@@ -156,7 +170,7 @@ serve(async (req) => {
 
     const { error: digestError } = await supabase
       .from('market_news_digest')
-      .upsert({ id: 1, summary: digest, generated_at: new Date().toISOString() });
+      .upsert({ id: 1, summary: digest, generated_at: new Date().toISOString(), ...(chosen && { headlines: chosen }) });
     if (digestError) {
       console.error('Market news digest upsert failed:', digestError.message);
       return error(500, 'Unable to save market news digest');

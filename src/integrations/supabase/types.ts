@@ -397,16 +397,19 @@ export type Database = {
       market_news_digest: {
         Row: {
           generated_at: string
+          headlines: Json
           id: number
           summary: string
         }
         Insert: {
           generated_at?: string
+          headlines?: Json
           id?: number
           summary: string
         }
         Update: {
           generated_at?: string
+          headlines?: Json
           id?: number
           summary?: string
         }

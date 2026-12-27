@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
+import { loadFunds } from '../_shared/amfi.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
 
 type StockRow = {
@@ -98,6 +99,17 @@ serve(async (req) => {
   const supabaseUrl = Deno.env.get('SUPABASE_URL');
   if (!serviceRoleKey || !supabaseUrl) return response(500, { error: 'Sync service is not configured' });
 
+  const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
+  // Mutual funds, for search. A failure keeps the last list and never holds up the stock lists.
+  let funds = 0;
+  try {
+    const { data, error } = await supabase.rpc('save_mutual_funds', { p_funds: [...(await loadFunds()).values()] });
+    if (error) throw new Error(error.message);
+    funds = data;
+  } catch (caught) {
+    console.error('Fund list was not updated:', caught);
+  }
+
   const sources = await Promise.allSettled([fetchNse(), fetchBse()]);
   const stocks = sources.flatMap((result) => result.status === 'fulfilled' ? result.value : []);
   const sourceFailures = sources.flatMap((result, index) => result.status === 'rejected' ? [index === 0 ? 'NSE' : 'BSE'] : []);
@@ -106,7 +118,6 @@ serve(async (req) => {
     return response(502, { error: 'Exchange stock listing sources were unavailable', failedSources: sourceFailures });
   }
 
-  const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
   const grouped = new Map<'NSE' | 'BSE', StockRow[]>();
   for (const stock of stocks) grouped.set(stock.exchange, [...(grouped.get(stock.exchange) ?? []), stock]);
   const counts: Record<string, number> = {};
@@ -136,6 +147,6 @@ serve(async (req) => {
     if (runError) console.error(`${exchange} sync audit write failed`, runError.message);
     counts[exchange] = rows.length;
   }
-  return response(200, { counts, failedSources: sourceFailures, syncedAt: new Date().toISOString() });
+  return response(200, { counts, funds, failedSources: sourceFailures, syncedAt: new Date().toISOString() });
 });
 

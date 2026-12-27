@@ -9,6 +9,8 @@ import AIResponseContent from '@/components/AIResponseContent';
 import { describeSymbol } from '@/lib/symbols';
 import { DIGEST_KEEP_MS as digestCacheLifetime, digestQueryTiming, usableDigest, type MarketDigest } from '@/lib/marketDigest';
 
+interface Headline { id: string; source: string; symbol: string | null; title: string; publisher: string | null; article_url: string }
+
 const digestCacheKey = 'finsage:market-digest:v1';
 
 // The model often opens with "Here is a concise summary of…:", which only repeats the heading above it.
@@ -30,22 +32,11 @@ const MarketNewsPanel = () => {
   const cachedDigest = useMemo(readCachedDigest, []);
   const newsQuery = useQuery({
     queryKey: ['market-news'],
+    // The news job picks the same five for everyone, so a visit downloads only what it shows.
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from('market_news')
-        .select('id, source, symbol, title, publisher, article_url, published_at')
-        .order('published_at', { ascending: false, nullsFirst: false })
-        .limit(60);
+      const { data, error } = await supabase.from('market_news_digest').select('headlines').eq('id', 1).maybeSingle();
       if (error) throw error;
-      // Newest first, one per company and publisher, so a single busy market does not fill the list.
-      const seen = new Set<string>();
-      const varied = data.filter((item) => {
-        const keys = [item.symbol, item.publisher].filter((key): key is string => Boolean(key));
-        if (keys.some((key) => seen.has(key))) return false;
-        keys.forEach((key) => seen.add(key));
-        return true;
-      });
-      return varied.slice(0, 5);
+      return (data?.headlines ?? []) as unknown as Headline[];
     },
     staleTime: 4 * 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
