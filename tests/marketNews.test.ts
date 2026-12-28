@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { digestQueryTiming, usableDigest } from '../src/lib/marketDigest.ts';
-import { FALLBACK_PREFIX, keepPreviousDigest, pickHeadlines } from '../supabase/functions/_shared/digest.ts';
+import { FALLBACK_PREFIX, headlineFingerprint, keepPreviousDigest, pickHeadlines } from '../supabase/functions/_shared/digest.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const minute = 60_000;
@@ -73,4 +73,13 @@ test('no public page still says the news covers only India and the US, or refres
   for (const file of ['Index.tsx', 'Features.tsx', 'Help.tsx', 'Contact.tsx']) {
     assert.match(readFileSync(new URL(file, pages), 'utf8'), /every 15 minutes/, file);
   }
+});
+
+test('the same headlines in another order or spacing do not count as new', async () => {
+  const a = await headlineFingerprint('India:\n- Sensex rises (ET)\n- Rupee steady (Mint)\nUS:\n- Fed holds');
+  const b = await headlineFingerprint('US:\n-  Fed holds\nIndia:\n- Rupee steady (Mint)\n- Sensex rises (ET)\n');
+  const c = await headlineFingerprint('India:\n- Sensex falls (ET)\n- Rupee steady (Mint)\nUS:\n- Fed holds');
+  assert.equal(a, b);
+  assert.notEqual(a, c);
+  assert.match(a, /^[0-9a-f]{64}$/);
 });

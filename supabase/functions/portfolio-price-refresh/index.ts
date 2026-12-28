@@ -70,7 +70,11 @@ serve(async (req) => {
     await Promise.all(Array.from({ length: CONCURRENCY }, worker));
 
     if (skipped.length) console.error('Symbols left at their last price:', skipped.join(', '));
-    return response(200, { symbols: symbols.size, updated: updated.length, skipped });
+
+    // Each person's total for the day, for a performance chart. A failure here never undoes the prices above.
+    const { data: snapshots, error: snapshotError } = await supabase.rpc('save_portfolio_snapshots');
+    if (snapshotError) console.error('Daily values could not be saved:', snapshotError.message);
+    return response(200, { symbols: symbols.size, updated: updated.length, skipped, snapshots: snapshotError ? null : snapshots });
   } catch (caught) {
     console.error('Price refresh failed:', caught);
     return response(500, { error: 'Price refresh failed' });

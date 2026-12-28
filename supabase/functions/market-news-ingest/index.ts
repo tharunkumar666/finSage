@@ -3,7 +3,7 @@ import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { errorResponse } from '../_shared/errors.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
 import { completeGeminiFirst } from '../_shared/llm.ts';
-import { FALLBACK_PREFIX, keepPreviousDigest, pickHeadlines } from '../_shared/digest.ts';
+import { FALLBACK_PREFIX, headlineFingerprint, keepPreviousDigest, pickHeadlines } from '../_shared/digest.ts';
 import { parseRss, type FeedItem } from '../_shared/rss.ts';
 import { z } from 'https://deno.land/x/zod@v3.22.4/mod.ts';
 
@@ -144,8 +144,21 @@ serve(async (req) => {
       return [`${region}:`, ...feed.value.slice(0, HEADLINES_PER_REGION).map((item) =>
         `- ${item.title}${item.publisher ? ` (${item.publisher})` : ''}`)];
     }).join('\n') || uniqueItems.slice(0, 30).map((item) => `- ${item.title}`).join('\n');
-    // Rewritten on every run: runs are already limited to one per 15 minutes above.
+    // The AI is asked again only when the headlines behind the summary have changed. When they haven't, the stored
+    // summary is still current, so only its time moves on. The fingerprint is saved only after a real AI summary,
+    // so a failed or fallback run tries again next time.
+    const fingerprint = await headlineFingerprint(headlines);
+    const { data: stored } = await supabase.from('market_news_digest').select('summary, source_hash').eq('id', 1).maybeSingle();
+    if (stored?.source_hash === fingerprint && stored.summary && !stored.summary.startsWith(FALLBACK_PREFIX)) {
+      const { error: touchError } = await supabase.from('market_news_digest')
+        .update({ generated_at: new Date().toISOString() }).eq('id', 1);
+      if (touchError) console.error('Summary time could not be updated:', touchError.message);
+      console.log('Headlines unchanged; summary kept without an AI call.');
+      return new Response(JSON.stringify({ ingested: uniqueItems.length, failedFeeds, digest: 'unchanged' }), { headers: { 'Content-Type': 'application/json' } });
+    }
+
     let digest: string;
+    let digestHash: string | null = fingerprint;
     try {
       digest = await completeGeminiFirst([
         {
@@ -160,6 +173,7 @@ serve(async (req) => {
       if (keepPreviousDigest(previous)) {
         return new Response(JSON.stringify({ ingested: uniqueItems.length, failedFeeds, digest: 'previous summary kept' }), { headers: { 'Content-Type': 'application/json' } });
       }
+      digestHash = null;
       digest = [
         `${FALLBACK_PREFIX} Recent market headlines:`,
         ...uniqueItems.slice(0, 5).map((item) =>
@@ -170,7 +184,7 @@ serve(async (req) => {
 
     const { error: digestError } = await supabase
       .from('market_news_digest')
-      .upsert({ id: 1, summary: digest, generated_at: new Date().toISOString(), ...(chosen && { headlines: chosen }) });
+      .upsert({ id: 1, summary: digest, generated_at: new Date().toISOString(), source_hash: digestHash, ...(chosen && { headlines: chosen }) });
     if (digestError) {
       console.error('Market news digest upsert failed:', digestError.message);
       return error(500, 'Unable to save market news digest');

@@ -22,3 +22,26 @@ export function pickInstruments(quotes: YahooQuote[], limit = 7): Instrument[] {
     .sort((a, b) => indian(a) - indian(b))
     .slice(0, limit);
 }
+
+export interface ListedStock { quote_symbol: string; company_name: string; exchange: string }
+
+/** Indian listings are matched without their .NS/.BO ending; foreign symbols as they are, so US "TCS" stays apart from Tata's. */
+const key = (symbol: string) => /\.(NS|BO)$/.test(symbol) ? `IN:${symbol.slice(0, -3)}` : symbol;
+
+/**
+ * Indian shares from our own copy of the NSE and BSE lists come first (at most four, so ETFs and foreign
+ * shares from Yahoo still have room). Yahoo results add what our list doesn't hold; the same company is
+ * shown once whichever exchange suffix it carries. Either source alone is enough to answer.
+ */
+export function mergeInstruments(listed: ListedStock[], yahoo: Instrument[], limit = 7): Instrument[] {
+  const local: Instrument[] = listed.slice(0, 4).map((stock) => ({
+    symbol: stock.quote_symbol, name: stock.company_name.slice(0, 100), exchange: stock.exchange, type: 'Stock',
+  }));
+  const seen = new Set(local.map((item) => key(item.symbol)));
+  const extra = yahoo.filter((item) => {
+    if (seen.has(key(item.symbol))) return false;
+    seen.add(key(item.symbol));
+    return true;
+  });
+  return [...local, ...extra].slice(0, limit);
+}

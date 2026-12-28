@@ -4,7 +4,7 @@ import test from 'node:test';
 import { describeSymbol, holdingLabel, manualSymbol, symbolLine } from '../src/lib/symbols.ts';
 import { indiaStockLinks } from '../src/lib/indiaStockLinks.ts';
 import { parseNavFile, searchFunds } from '../supabase/functions/_shared/amfi.ts';
-import { pickInstruments } from '../supabase/functions/_shared/instruments.ts';
+import { mergeInstruments, pickInstruments } from '../supabase/functions/_shared/instruments.ts';
 
 const nav = `Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
 
@@ -73,4 +73,23 @@ test('the database accepts every per-user rate limit the functions ask for', () 
   for (const endpoint of endpoints) for (const period of ['per_minute', 'daily']) {
     assert.ok(latest.includes(`'${endpoint}_${period}'`), `${endpoint}_${period} is not allowed by the database`);
   }
+});
+
+test('Indian shares from our own list come first, and the same company is not shown twice', () => {
+  const listed = [
+    { quote_symbol: 'TCS.NS', company_name: 'Tata Consultancy Services Limited', exchange: 'NSE' },
+  ];
+  const yahoo = [
+    { symbol: 'TCS.BO', name: 'TCS (BSE)', exchange: 'BSE', type: 'Stock' as const },
+    { symbol: 'TCS.NS', name: 'TCS', exchange: 'NSE', type: 'Stock' as const },
+    { symbol: 'TCS', name: 'The Container Store', exchange: 'NYSE', type: 'Stock' as const },
+    { symbol: 'NIFTYBEES.NS', name: 'Nippon India ETF Nifty BeES', exchange: 'NSE', type: 'ETF' as const },
+  ];
+  const merged = mergeInstruments(listed, yahoo);
+  assert.deepEqual(merged.map((item) => item.symbol), ['TCS.NS', 'TCS', 'NIFTYBEES.NS']);
+  assert.equal(merged[0].name, 'Tata Consultancy Services Limited');
+  assert.deepEqual(mergeInstruments(listed, []).map((item) => item.symbol), ['TCS.NS'], 'answers when Yahoo is down');
+  const many = Array.from({ length: 6 }, (_, i) => ({ quote_symbol: `HDFC${i}.NS`, company_name: `HDFC ${i}`, exchange: 'NSE' }));
+  const etf = { symbol: 'HDFCNIFTY.NS', name: 'HDFC Nifty 50 ETF', exchange: 'NSE', type: 'ETF' as const };
+  assert.ok(mergeInstruments(many, [etf]).some((item) => item.type === 'ETF'), 'ETFs keep room');
 });

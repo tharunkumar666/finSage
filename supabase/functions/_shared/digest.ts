@@ -25,3 +25,13 @@ export function pickHeadlines(newestFirst: Headline[], count = 5): Headline[] {
     return true;
   }).slice(0, count);
 }
+
+/**
+ * A fingerprint of the headlines the summary is written from. Order and spacing don't count, so the same
+ * headlines reshuffled by a feed don't cost another AI call. Works in Deno and Node (Web Crypto).
+ */
+export async function headlineFingerprint(headlines: string): Promise<string> {
+  const lines = headlines.split('\n').map((line) => line.trim().replace(/\s+/g, ' ').toLowerCase()).filter(Boolean).sort((a, b) => a.localeCompare(b));
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(lines.join('\n')));
+  return [...new Uint8Array(bytes)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}

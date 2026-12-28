@@ -4,7 +4,7 @@ import { loadFunds, searchFunds } from '../_shared/amfi.ts';
 import { authenticateRequest } from '../_shared/auth.ts';
 import { getCorsHeaders } from '../_shared/cors.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
-import { pickInstruments } from '../_shared/instruments.ts';
+import { mergeInstruments, pickInstruments, type ListedStock } from '../_shared/instruments.ts';
 import { createRupeeRates, fetchChartMeta } from '../_shared/quotes.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 
@@ -36,7 +36,11 @@ async function findFund(client: Client, code: string) {
 async function search(client: Client, query: string) {
   const url = new URL('https://query1.finance.yahoo.com/v1/finance/search');
   url.search = new URLSearchParams({ q: query, quotesCount: '12', newsCount: '0', region: 'IN', lang: 'en-IN' }).toString();
-  const [stocks, funds] = await Promise.allSettled([
+  const [listed, stocks, funds] = await Promise.allSettled([
+    client.rpc('search_listed_stocks', { p_query: query }).then(({ data, error }) => {
+      if (error) throw new Error(error.message);
+      return (data ?? []) as ListedStock[];
+    }),
     fetch(url, { signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Mozilla/5.0' } }).then(async (response) => {
       if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
       return pickInstruments((await response.json()).quotes ?? []);
@@ -44,11 +48,12 @@ async function search(client: Client, query: string) {
     findFunds(client, query).then((funds) => funds.map((fund) => (
       { symbol: `MF:${fund.code}`, name: fund.name, exchange: 'India', type: 'Mutual fund' as const }))),
   ]);
+  if (listed.status === 'rejected') console.error('Listed stock search failed:', listed.reason);
   if (stocks.status === 'rejected') console.error('Stock search failed:', stocks.reason);
   if (funds.status === 'rejected') console.error('Fund search failed:', funds.reason);
-  if (stocks.status === 'rejected' && funds.status === 'rejected') throw { status: 502, message: 'Search is unavailable. Try again shortly.' };
+  if (listed.status === 'rejected' && stocks.status === 'rejected' && funds.status === 'rejected') throw { status: 502, message: 'Search is unavailable. Try again shortly.' };
   return [
-    ...(stocks.status === 'fulfilled' ? stocks.value : []),
+    ...mergeInstruments(listed.status === 'fulfilled' ? listed.value : [], stocks.status === 'fulfilled' ? stocks.value : []),
     ...(funds.status === 'fulfilled' ? funds.value : []),
   ];
 }
