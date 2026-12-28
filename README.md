@@ -9,7 +9,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ## Features
 
 - **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a market briefing covering India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa, refreshed every 15 minutes.
-- **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull.
+- **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull. A chart shows what your holdings were worth each day against what you put in.
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Market view and stock insights:** end-of-day figures from NSE India: main indices, sectors, India VIX, and for each NSE stock you hold its past year's range, average prices, comparison with the Nifty 50, shares traded, dividends, splits and bonuses. Both stay hidden until the job has collected figures.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
@@ -79,7 +79,7 @@ Reminders run inside the database. Every other scheduled call is signed with a s
 | `contact-message` | Anyone, limited | Saves a Contact form message, then emails it to the owner through Resend |
 | `market-news-ingest` | Cron, every 15 min | Stores world headlines and refreshes the region-by-region market summary. Asks the AI again only when the headlines behind the summary have changed |
 | `stock-universe-sync` | Cron, every 12 h | Refreshes the mutual fund and NSE/BSE share lists that search reads, so search still answers when Yahoo is down |
-| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees, then saves each person's total for the day in `portfolio_daily_snapshots` (for a future performance chart) |
+| `portfolio-price-refresh` | Cron, 12:00 and 00:00 IST | Updates `current_price` on every saved stock, ETF and mutual fund, in rupees, then saves each person's total for the day in `portfolio_daily_snapshots`, which draws the "Value over time" chart on the Investments page |
 | `nse-refresh` | Cron, every minute 19:30 to 23:29 IST on weekdays | Sends NSE at most one request per run and saves the results. Has its own pacing and on/off switch: see [docs/nse-data.md](docs/nse-data.md) |
 
 User functions check the user's session, validate input and apply per-user rate limits. Cron functions accept only requests signed with `NEWS_INGEST_SECRET`. The rate limits fail closed, and the database accepts only the limit names listed in its migrations. `portfolio-price-refresh` has no limit because it is signed and safe to repeat. A symbol that can't be priced keeps its last price; it is never set to zero.
