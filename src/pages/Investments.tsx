@@ -8,6 +8,7 @@ import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
 import InvestmentOverview, { PortfolioAnalysis } from '@/components/investments/InvestmentOverview';
 import InvestmentHoldings from '@/components/investments/InvestmentHoldings';
+import ValueHistory from '@/components/investments/ValueHistory';
 import AddInvestmentDialog from '@/components/investments/AddInvestmentDialog';
 import EditInvestmentDialog from '@/components/investments/EditInvestmentDialog';
 import InvestmentRecommendations from '@/components/investments/InvestmentRecommendations';
@@ -116,7 +117,10 @@ const Investments = () => {
               </div>
             </div>
           ) : !loadFailed && userInvestments.length > 0 && (
-            <InvestmentOverview investments={userInvestments} />
+            <>
+              <InvestmentOverview investments={userInvestments} />
+              <ValueHistory investments={userInvestments} />
+            </>
           )}
 
           <Tabs defaultValue="holdings" className="space-y-6">

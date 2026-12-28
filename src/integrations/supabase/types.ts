@@ -475,6 +475,33 @@ export type Database = {
         }
         Relationships: []
       }
+      portfolio_daily_snapshots: {
+        Row: {
+          holdings: number
+          invested_inr: number
+          saved_at: string
+          snapshot_date: string
+          user_id: string
+          value_inr: number
+        }
+        Insert: {
+          holdings: number
+          invested_inr: number
+          saved_at?: string
+          snapshot_date: string
+          user_id: string
+          value_inr: number
+        }
+        Update: {
+          holdings?: number
+          invested_inr?: number
+          saved_at?: string
+          snapshot_date?: string
+          user_id?: string
+          value_inr?: number
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

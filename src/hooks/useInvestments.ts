@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchInvestments, createInvestment, updateInvestment, deleteInvestment } from '@/services/investments';
+import { fetchInvestments, fetchDailyValues, createInvestment, updateInvestment, deleteInvestment } from '@/services/investments';
 import { useAuth } from '@/contexts/AuthContext';
 import { msUntilNextPriceRefresh } from '@/lib/priceSchedule';
 import type { CreateInvestmentDTO, UpdateInvestmentDTO } from '@/types';
@@ -42,5 +42,17 @@ export function useDeleteInvestment() {
   return useMutation({
     mutationFn: (id: string) => deleteInvestment(id),
     onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['investments', user?.id] }); },
+  });
+}
+
+/** Saved daily totals for the value chart. A new row lands once a day, at midnight IST. */
+export function useDailyValues(enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['daily-values', user?.id],
+    queryFn: fetchDailyValues,
+    staleTime: 30 * 60 * 1000,
+    enabled: Boolean(user) && enabled,
+    refetchInterval: () => msUntilNextPriceRefresh(),
   });
 }
