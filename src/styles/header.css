@@ -1,0 +1,110 @@
+/* The header: three pieces of clear glass. Apart at the top of a page, docked together once it scrolls. Behaviour lives in useHeaderPieces.ts. */
+.hd { position: sticky; top: 0; z-index: 50; height: 64px; pointer-events: none; }
+.hd__row { position: relative; display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 8px; height: 64px; max-width: 1440px; margin: auto; padding: 4px 16px 0; }
+@media (min-width: 640px) { .hd__row { padding-inline: 24px; } }
+@media (min-width: 1024px) { .hd__row { padding-inline: 64px; } }
+
+.hd__piece { --color-rim: var(--color-rule); position: relative; display: flex; align-items: center; height: 52px; padding: 4px; color: var(--color-ink); pointer-events: auto; transition: transform var(--dur-long) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.hd__piece > :not(.hd__glass) { position: relative; }
+.hd__piece--brand { justify-self: start; }
+.hd__piece--pages { grid-column: 2; }
+.hd__piece--account { grid-column: 3; justify-self: end; gap: 2px; }
+
+/* The page keeps 96px clear above whatever is focused. Undone here, or tabbing into the header would scroll the page to the top. */
+.hd a, .hd button { scroll-margin-top: calc(-1 * var(--space-3xl)); }
+
+/* Glass sits behind the controls, never around them, so menus and focus rings are unaffected. Two tints cross-fade over a dark section. */
+.hd__glass { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: 14px; -webkit-backdrop-filter: blur(12px) saturate(1.8); backdrop-filter: blur(12px) saturate(1.8); box-shadow: 0 0 0 1px color-mix(in oklab, var(--plastic-shade) 17%, transparent), 0 12px 26px -16px color-mix(in oklab, var(--plastic-shade) 60%, transparent); }
+.hd__glass i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(color-mix(in oklab, var(--glint) 55%, transparent), transparent 42%), color-mix(in oklab, var(--color-paper-2) 42%, transparent); box-shadow: inset 0 1px 0 var(--glint), inset 0 0 0 1px color-mix(in oklab, var(--glint) 50%, transparent), inset 0 -10px 14px -12px color-mix(in oklab, var(--plastic-shade) 42%, transparent); transition: opacity var(--dur-short) var(--ease-out); }
+.hd__glass i.dark, .dark .hd__glass i { background: linear-gradient(color-mix(in oklab, var(--glint) 26%, transparent), transparent 42%), color-mix(in oklab, var(--color-surface) 54%, transparent); }
+.hd__glass i.dark { opacity: 0; }
+.hd[data-ink] .hd__glass i.dark { opacity: 1; }
+.hd[data-ink] .hd__glass i:not(.dark) { opacity: 0; }
+
+/* Between separate pieces, passing text softens instead of colliding with them. */
+.hd__veil { position: absolute; inset: 0 0 -12px; opacity: 0; transition: opacity var(--dur-short) var(--ease-out); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); -webkit-mask-image: linear-gradient(black 55%, transparent); mask-image: linear-gradient(black 55%, transparent); }
+.hd[data-off]:not([data-join]) .hd__veil { opacity: 1; }
+
+/* Docked: the name folds away and the pieces meet on squared inner corners, each keeping its own glass. */
+.hd[data-join] .hd__piece--brand { transform: translateX(var(--dl)); pointer-events: none; }
+.hd[data-join] .hd__piece--pages { transform: translateX(var(--dc)); }
+.hd[data-join] .hd__piece--account { transform: translateX(var(--dr)); }
+.hd[data-join] .hd__piece--brand > .hd__glass { right: var(--fold); border-radius: 14px 4px 4px 14px; }
+.hd[data-join] .hd__piece--pages > .hd__glass { border-radius: 4px; }
+.hd[data-join] .hd__piece--account > .hd__glass { border-radius: 4px 14px 14px 4px; }
+.hd__word { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-long) var(--ease-out); }
+.hd[data-join] .hd__word { opacity: 0; transform: translateX(-14px); }
+.hd[data-still] * { transition: none !important; }
+
+.hd__brand { display: inline-flex; align-items: center; gap: var(--space-sm); height: 44px; padding: 0 12px 0 2px; }
+.hd__brand:focus-visible { outline: none; }
+.hd__mark { position: relative; display: block; border-radius: var(--radius-input); pointer-events: auto; }
+.hd__mark::after { content: ""; position: absolute; inset: -2px; }
+.hd__brand:focus-visible .hd__mark { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hd__mark circle { transition: transform var(--dur-short) var(--ease-out); }
+@media (hover: hover) { .hd__brand:hover circle { transform: translateY(-6px); } }
+
+/* Pages. Investments, goals and debt keep their tray tints and share walls, like the money map. */
+.hd__nav { isolation: isolate; }
+.hd__bins { position: relative; display: flex; gap: 2px; }
+.hd__bins--links { z-index: 1; }
+.hd__bin { --t: var(--color-signal-soft); position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-xs); height: 44px; min-width: 44px; padding: 0 var(--space-sm); border-radius: 10px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; color: inherit; }
+.hd__bin--investments { --t: var(--p-investments); border-radius: 10px 4px 4px 10px; }
+.hd__bin--goals { --t: var(--p-goals); border-radius: 4px; }
+.hd__bin--debt { --t: var(--p-debt); border-radius: 4px 10px 10px 4px; }
+.hd__bins li:has(.hd__bin--investments) { margin-left: 4px; }
+.hd__bins li:has(.hd__bin--debt) { margin-right: 4px; }
+.hd__bin::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: color-mix(in oklab, var(--color-ink) 10%, transparent); opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.hd__bin--part::before { background: linear-gradient(color-mix(in oklab, var(--t) 45%, transparent), var(--t)); opacity: 0.5; }
+.hd__bin svg { flex-shrink: 0; transition: transform var(--dur-short) var(--ease-out); }
+.hd__bin[data-state="open"]::before { opacity: 1; }
+@media (hover: hover) { .hd__bin:hover::before { opacity: 0.82; } .hd__bin:hover svg { transform: translateY(-2px); } }
+.hd__bin:active { transform: translateY(1px); }
+.hd__bin:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hd__bin[aria-current]:not(.hd__bin--part) { color: var(--color-on-soft); }
+
+/* The same row again with every compartment full, seen through one window that travels to the current page. */
+.hd__bins--fill { position: absolute; inset: 0; z-index: 0; pointer-events: none; clip-path: inset(0 100% 0 0); }
+.hd__bins--fill .hd__bin { color: transparent; }
+.hd__bins--fill svg { opacity: 0; }
+.hd__bins--fill .hd__bin::before { opacity: 1; background: linear-gradient(color-mix(in oklab, var(--glint) 55%, transparent), transparent 38%), var(--t); box-shadow: inset 0 1px 0 var(--glint), inset 0 -14px 16px -14px color-mix(in oklab, var(--t) 45%, var(--plastic-shade)), inset 0 0 0 1px color-mix(in oklab, var(--t) 78%, var(--plastic-shade)); }
+.hd__bins--fill .hd__bin::after { content: ""; position: absolute; inset: auto var(--space-sm) 5px; height: 2.5px; border-radius: 2px; background: var(--color-ink); }
+.hd__bins--fill .hd__bin:not(.hd__bin--part)::after { background: var(--color-on-soft); }
+
+/* Account */
+.hd__piece--account button:not(.dose-btn--primary), .hd__signin { color: var(--color-ink); }
+.hd__signin { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: var(--text-sm); font-weight: 500; white-space: nowrap; }
+@media (hover: hover) { .hd__signin:hover, .hd__piece--account > button:hover { background: color-mix(in oklab, var(--color-ink) 10%, transparent); } }
+.hd__signin:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.hd__me[aria-current] .hd__avatar { box-shadow: 0 0 0 2px var(--color-ink); }
+/* Clear plastic while the page shows its own main button, green once that has scrolled away. */
+.hd__start { margin: -1px 2px 1px 4px; }
+.hd__start::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--color-signal); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--glint) 45%, transparent), 0 0 0 1px var(--color-signal-deep), 0 3px 0 var(--color-signal-deep); opacity: 0; transition: opacity var(--dur-short) var(--ease-out); }
+.hd__start span { position: relative; transition: color var(--dur-short) var(--ease-out); }
+.hd[data-start] .hd__start::before { opacity: 1; }
+.hd[data-start] .hd__start span { color: var(--color-signal-ink); }
+
+@media (max-width: 1023.98px) { .hd[data-signed-in] .hd__bin { padding: 0 var(--space-xs); } }
+@media (min-width: 768px) and (max-width: 1023.98px) { .hd[data-signed-in] .hd__word { display: none; } .hd[data-signed-in] .hd__brand { padding: 0 2px; } }
+@media (max-width: 639.98px) { .hd:not([data-signed-in]) .hd__word { display: none; } .hd:not([data-signed-in]) .hd__brand { padding: 0 2px; } }
+@media (max-width: 400px) { .hd__signin { padding: 0 8px; } .hd__start { padding-inline: var(--space-sm); } }
+
+@keyframes hd-land { from { opacity: 0; transform: translateY(-14px); } }
+.hd[data-land] .hd__piece { animation: hd-land var(--dur-long) var(--ease-out) backwards; }
+.hd[data-land] .hd__piece--pages { animation-delay: 70ms; }
+.hd[data-land] .hd__piece--account { animation-delay: 140ms; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .hd__glass i, .hd__glass i.dark, .dark .hd__glass i { background: var(--color-surface); }
+  .hd__veil { display: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .hd__glass { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .hd__glass i, .hd__glass i.dark, .dark .hd__glass i { background: var(--color-surface); }
+  .hd__veil { display: none; }
+}
+@media (forced-colors: active) {
+  .hd__glass { border: 1px solid CanvasText; }
+  .hd [aria-current] { outline: 2px solid Highlight; }
+}
+@media print { .hd { display: none; } }

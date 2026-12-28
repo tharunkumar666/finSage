@@ -1,16 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, Check, CircleDollarSign, Plus, ShieldCheck, Wallet } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BarChart3, CreditCard, Plus, ShieldCheck, Target } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { AIDisclosure } from '@/components/ui/ai-disclosure';
+import MoneyMap from '@/components/landing/MoneyMap';
 import '@/styles/landing.css';
+
+// Decoration only: if its file cannot load, the page carries on without it.
+const MarketGlobe = lazy(() => import('@/components/landing/MarketGlobe').catch(() => ({ default: () => null })));
 
 const planRows = [
   { icon: BarChart3, title: 'Know what you own', description: 'Keep your holdings together and understand how your portfolio is changing.', href: '/investments', part: 'investments' },
-  { icon: CircleDollarSign, title: 'Give your goals a route', description: 'Set a target, track your progress, and adjust the path as life changes.', href: '/goals', part: 'goals' },
-  { icon: ArrowDownRight, title: 'Choose how to pay down debt', description: 'Compare snowball and avalanche methods to see which approach fits you.', href: '/debt', part: 'debt' },
+  { icon: Target, title: 'Give your goals a route', description: 'Set a target, track your progress, and adjust the path as life changes.', href: '/goals', part: 'goals' },
+  { icon: CreditCard, title: 'Choose how to pay down debt', description: 'Compare snowball and avalanche methods to see which approach fits you.', href: '/debt', part: 'debt' },
 ];
 
 const steps = [
@@ -38,6 +42,8 @@ const Index = () => {
   const primaryHref = user ? '/dashboard' : '/auth/register';
   const [step, setStep] = useState(1);
   const [rich] = useState(canAffordRichHero);
+  const [globeNear, setGlobeNear] = useState(false);
+  const globeRef = useRef<HTMLDivElement>(null);
   const stepRefs = useRef<(HTMLLIElement | null)[]>([]);
 
   useEffect(() => {
@@ -53,6 +59,19 @@ const Index = () => {
     return () => observer.disconnect();
   }, []);
 
+  // The globe is fetched and turned only when it is on screen, so nobody misses it and nobody pays for it early.
+  useEffect(() => {
+    const element = globeRef.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setGlobeNear(true);
+      observer.disconnect();
+    }, { threshold: 0.25 });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="lp min-h-dvh">
       <Header />
@@ -64,22 +83,20 @@ const Index = () => {
           <div className="lp-container lp-hero__grid">
             <div className="lp-settle">
               <h1 id="hero-heading">See the whole picture.</h1>
-              <p className="lp-hero__lead">Investments, goals, and debt belong in the same conversation.</p>
+              <p className="lp-hero__lead">Track your investments, savings goals and loans in one free place.</p>
               <div className="lp-hero__actions">
-                <Link to={primaryHref} className="lp-btn lp-btn--signal">
+                <Link to={primaryHref} className="lp-btn lp-btn--signal" data-main-action="">
                   {user ? 'Go to your overview' : 'Start your money map'}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link to="/features" className="lp-btn">Explore the workspace</Link>
+                <Link to="/features" className="lp-btn">See all the tools</Link>
               </div>
               <p className="lp-hero__note">
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
                 Your information stays yours. Market context is educational, not advice.
               </p>
             </div>
-            <div className="lp-settle lp-settle--late">
-              <MoneyMap tilted={rich} />
-            </div>
+            <MoneyMap tilted={rich} interactive />
           </div>
         </section>
 
@@ -147,6 +164,11 @@ const Index = () => {
               </p>
             </div>
             <div>
+              {rich && (
+                <div ref={globeRef} className="lp-globe">
+                  {globeNear && <Suspense fallback={null}><MarketGlobe /></Suspense>}
+                </div>
+              )}
               <div className="lp-markets">
                 <article className="lp-market">
                   <small>India</small>
@@ -216,41 +238,5 @@ const Index = () => {
     </div>
   );
 };
-
-// The signature: three plastic compartments (investments, goals, debt) joined by dashed lines to one pharmacy label naming the next step.
-// tilted turns the tray three-quarter on the paper (first screen, capable devices only); every other use stays flat.
-function MoneyMap({ step, tilted = false }: { step?: number; tilted?: boolean }) {
-  return (
-    <figure className="lp-map" data-step={step} data-tilted={tilted ? 'true' : undefined}>
-      <div className="lp-label dose-label">
-        <div className="lp-label__head">
-          <span><strong>Your money map</strong>Three parts of one plan</span>
-          <span>Workspace preview</span>
-        </div>
-        <div className="lp-label__next">
-          <small>One next step</small>
-          <p>Grounded in your bigger picture.</p>
-        </div>
-        <div className="lp-label__stub dose-label__stub">
-          <em><Check className="h-4 w-4" aria-hidden="true" /> Your plan, your pace</em>
-        </div>
-      </div>
-      <svg className="lp-map__lines" viewBox="0 0 600 64" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M300 0 C300 34 100 30 100 64" />
-        <path d="M300 0 V64" />
-        <path d="M300 0 C300 34 500 30 500 64" />
-      </svg>
-      <ul className="lp-map__tray">
-        <li className="lp-cell dose-plastic dose-plastic--investments"><Wallet className="h-5 w-5" aria-hidden="true" /><span><strong>Investments</strong><span>What you own</span></span></li>
-        <li className="lp-cell dose-plastic dose-plastic--goals"><CircleDollarSign className="h-5 w-5" aria-hidden="true" /><span><strong>Goals</strong><span>Where you’re headed</span></span></li>
-        <li className="lp-cell dose-plastic dose-plastic--debt"><ArrowDownRight className="h-5 w-5" aria-hidden="true" /><span><strong>Debt</strong><span>What you’re paying down</span></span></li>
-      </ul>
-      <figcaption className="lp-map__caption">
-        <span>Built for real-life decisions</span>
-        <span>India + world market context</span>
-      </figcaption>
-    </figure>
-  );
-}
 
 export default Index;

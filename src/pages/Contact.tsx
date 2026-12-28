@@ -32,13 +32,21 @@ const Contact = () => {
   const [website, setWebsite] = useState('');
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
+  const [problems, setProblems] = useState<Record<string, string>>({});
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (status === 'sending') return;
-    if (!formData.category) {
-      setError('Choose what your message is about.');
-      document.getElementById('category')?.focus();
+    const found: Record<string, string> = {};
+    if (!formData.name.trim()) found.name = 'Enter your name.';
+    if (!/^\S+@\S+\.\S+$/.test(formData.email.trim())) found.email = 'Enter your email, such as name@example.com.';
+    if (!formData.category) found.category = 'Choose what your message is about.';
+    if (!formData.subject.trim()) found.subject = 'Enter a subject.';
+    if (!formData.message.trim()) found.message = 'Write your message.';
+    setProblems(found);
+    const [first] = Object.keys(found);
+    if (first) {
+      document.getElementById(first)?.focus();
       return;
     }
     setError('');
@@ -52,6 +60,8 @@ const Contact = () => {
       setError(caught instanceof Error ? caught.message : 'Your message could not be sent. Try again.');
     }
   };
+
+  const clear = (id: string) => setProblems(({ [id]: _cleared, ...rest }) => rest);
 
   return (
     <div className="pg min-h-dvh">
@@ -80,7 +90,7 @@ const Contact = () => {
               <Info className="h-4 w-4" aria-hidden="true" />
               We use your name and email only to reply. Do not send passwords or account numbers.
             </p>
-            <form onSubmit={handleSubmit} className="pg-form pg-form--loose mt-6">
+            <form onSubmit={handleSubmit} noValidate className="pg-form pg-form--loose mt-6">
               <div className="pg-form-grid">
                 <div className="pg-field">
                   <Label htmlFor="name">Full name</Label>
@@ -89,9 +99,12 @@ const Contact = () => {
                     maxLength={100}
                     autoComplete="name"
                     value={formData.name}
-                    onChange={(e) => setFormData({...formData, name: e.target.value})}
+                    aria-invalid={Boolean(problems.name)}
+                    aria-describedby="name-error"
+                    onChange={(e) => { clear('name'); setFormData({...formData, name: e.target.value}); }}
                     required
                   />
+                  <FieldError id="name-error">{problems.name}</FieldError>
                 </div>
                 <div className="pg-field">
                   <Label htmlFor="email">Email</Label>
@@ -100,16 +113,19 @@ const Contact = () => {
                     type="email"
                     autoComplete="email"
                     value={formData.email}
-                    onChange={(e) => setFormData({...formData, email: e.target.value})}
+                    aria-invalid={Boolean(problems.email)}
+                    aria-describedby="email-error"
+                    onChange={(e) => { clear('email'); setFormData({...formData, email: e.target.value}); }}
                     required
                   />
+                  <FieldError id="email-error">{problems.email}</FieldError>
                 </div>
               </div>
 
               <div className="pg-field">
                 <Label htmlFor="category">Category</Label>
-                <Select value={formData.category} onValueChange={(value) => setFormData({...formData, category: value})}>
-                  <SelectTrigger id="category">
+                <Select value={formData.category} onValueChange={(value) => { clear('category'); setFormData({...formData, category: value}); }}>
+                  <SelectTrigger id="category" aria-invalid={Boolean(problems.category)} aria-describedby="category-error">
                     <SelectValue placeholder="Select a category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -120,6 +136,7 @@ const Contact = () => {
                     <SelectItem value="partnership">Partnership</SelectItem>
                   </SelectContent>
                 </Select>
+                <FieldError id="category-error">{problems.category}</FieldError>
               </div>
 
               <div className="pg-field">
@@ -128,9 +145,12 @@ const Contact = () => {
                   id="subject"
                   maxLength={150}
                   value={formData.subject}
-                  onChange={(e) => setFormData({...formData, subject: e.target.value})}
+                  aria-invalid={Boolean(problems.subject)}
+                  aria-describedby="subject-error"
+                  onChange={(e) => { clear('subject'); setFormData({...formData, subject: e.target.value}); }}
                   required
                 />
+                <FieldError id="subject-error">{problems.subject}</FieldError>
               </div>
 
               <div className="pg-field">
@@ -140,10 +160,13 @@ const Contact = () => {
                   maxLength={5000}
                   rows={6}
                   value={formData.message}
-                  onChange={(e) => setFormData({...formData, message: e.target.value})}
+                  aria-invalid={Boolean(problems.message)}
+                  aria-describedby="message-error"
+                  onChange={(e) => { clear('message'); setFormData({...formData, message: e.target.value}); }}
                   placeholder="Tell us how we can help…"
                   required
                 />
+                <FieldError id="message-error">{problems.message}</FieldError>
               </div>
 
               {/* Hidden from people; bots that fill it in are ignored. */}

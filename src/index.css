@@ -94,21 +94,21 @@
   .dark {
     --background: 155.2 29.7% 3.2%;
     --foreground: 144 20.8% 92.9%;
-    --card: 155.5 21% 7%;
+    --card: 155.4 17.8% 9.2%;
     --card-foreground: 144 20.8% 92.9%;
-    --popover: 155.5 21% 7%;
+    --popover: 155.4 17.8% 9.2%;
     --popover-foreground: 144 20.8% 92.9%;
     --primary: 150.2 37.3% 52.7%;
     --primary-foreground: 159.1 65.1% 4.5%;
     --secondary: 152.6 26.7% 5.7%;
     --secondary-foreground: 144 20.8% 92.9%;
-    --muted: 152.8 24.3% 8.5%;
+    --muted: 152.2 16.4% 14.9%;
     --muted-foreground: 147.1 7.8% 63.3%;
-    --accent: 151.1 9.1% 12.7%;
+    --accent: 151.2 9.5% 14.9%;
     --accent-foreground: 144 20.8% 92.9%;
     --destructive: 0.5 84.9% 71.6%;
     --destructive-foreground: 155.2 29.7% 3.2%;
-    --border: 130 9.6% 18.2%;
+    --border: 129.9 8.8% 20.2%;
     --input: 147.4 6.3% 42.2%;
     --ring: 150.5 45.2% 56.3%;
 
@@ -123,10 +123,10 @@
     --loss-soft: 18.8 46% 14%;
     --error: 0.5 84.9% 71.6%;
     --error-soft: 1.2 37.6% 14.9%;
-    --investments: 188.7 42.5% 23.8%;
-    --goals: 49.8 33.3% 23.2%;
-    --debt: 225 21.6% 31.1%;
-    --tray: 149.1 31.9% 20.6%;
+    --investments: 192.6 67.5% 22.4%;
+    --goals: 39.1 59.5% 23.2%;
+    --debt: 236.5 25.6% 33.9%;
+    --tray: 150.5 40.5% 20.5%;
 
     --success: 179.6 44.7% 61.5%;
     --success-foreground: 155.2 29.7% 3.2%;
@@ -154,7 +154,6 @@
     @apply border-border;
   }
 
-  html,
   body {
     overflow-x: clip;
   }
@@ -209,7 +208,7 @@
     --t: var(--p-tray);
     position: relative; border-radius: var(--radius-card);
     background: linear-gradient(color-mix(in oklab, var(--glint) 32%, transparent), transparent 18%), color-mix(in oklab, var(--t) 62%, var(--color-paper));
-    box-shadow: inset 0 1.5px 0 var(--glint), inset 0 -24px 36px -28px color-mix(in oklab, var(--t) 45%, var(--color-ink));
+    box-shadow: inset 0 1.5px 0 var(--glint), inset 0 -24px 36px -28px color-mix(in oklab, var(--t) 45%, var(--plastic-shade));
   }
   .dose-plastic--investments { --t: var(--p-investments); }
   .dose-plastic--goals { --t: var(--p-goals); }
@@ -238,14 +237,32 @@
 }
 
 @layer utilities {
-  /* The signed-out bar under 360px: the theme toggle moves into the menu so Sign in and Get started both stay in view. */
-  @media (max-width: 359.98px) { .fs-hide-narrow { display: none; } }
-  @media (min-width: 360px) { .fs-only-narrow { display: none; } }
-
   .text-balance {
     text-wrap: balance;
   }
 }
+
+/* A track fills and a bar grows once when it arrives. The end state is the element's own, so nothing depends on the animation. */
+@keyframes dose-fill { from { transform: scaleX(0); } }
+@keyframes dose-stamp { from { opacity: 0; transform: rotate(-9deg) scale(1.5); } }
+@media (prefers-reduced-motion: no-preference) {
+  .dose-fill { transform-origin: left; animation: dose-fill 700ms var(--ease-out) var(--delay, 0ms) backwards; }
+  .dose-stamp--land { animation: dose-stamp var(--dur-long) var(--ease-out) backwards; }
+}
+
+/* What was just added to a goal lifts off its bar, once. Without motion the new figures say it. */
+.dose-added { position: absolute; left: 0; top: -1.25rem; font: 500 var(--text-sm)/1 var(--font-figure); color: var(--color-ink); pointer-events: none; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) { .dose-added { animation: dose-added 1100ms var(--ease-out); } }
+@keyframes dose-added { from { opacity: 0; transform: translateY(18px); } 25%, 65% { opacity: 1; } to { opacity: 0; transform: translateY(-4px); } }
+
+/* Pointing at one row of a list steps the others back. Tokens only, so it holds in both modes. */
+@media (hover: hover) {
+  .dose-focus-list > li { transition: opacity var(--dur-short) var(--ease-out); }
+  .dose-focus-list:hover > li:not(:hover) { opacity: 0.6; }
+}
+
+/* Changing the theme: the new one opens from the switch (ThemeToggle draws the circle). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
 
 @keyframes dose-spin { to { transform: rotate(1turn); } }
 @keyframes dose-appear { to { opacity: 1; } }

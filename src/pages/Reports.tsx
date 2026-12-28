@@ -82,14 +82,15 @@ const Reports = () => {
   const portfolio = useMemo(() => buildPortfolioReport(investmentsQuery.data ?? []), [investmentsQuery.data]);
   const debt = useMemo(() => buildDebtReport(debtsQuery.data ?? []), [debtsQuery.data]);
 
-  // Allocation swatches: one ink ramp, darkest for the largest holding. Neutral on purpose:
-  // compartment tints name parts of the plan, and signal green is never a chart series.
+  // Allocation swatches: five steps of the investments shade, strongest for the largest holding, then one neutral for the rest.
   const swatches = [
-    'bg-foreground',
-    'bg-[color-mix(in_oklab,var(--color-ink)_72%,var(--color-paper))]',
-    'bg-[color-mix(in_oklab,var(--color-ink)_52%,var(--color-paper))]',
-    'bg-[color-mix(in_oklab,var(--color-ink)_34%,var(--color-paper))]',
-    'bg-muted ring-1 ring-inset ring-[var(--color-field-edge)]',
+    'bg-[color-mix(in_oklab,var(--d-investments)_78%,var(--color-ink))]',
+    'bg-data-investments',
+    'bg-[color-mix(in_oklab,var(--d-investments)_72%,var(--color-surface))]',
+    'bg-[color-mix(in_oklab,var(--d-investments)_48%,var(--color-surface))]',
+    'bg-[color-mix(in_oklab,var(--d-investments)_28%,var(--color-surface))]',
+    // Solid warm grey, not an outline: an outline reads as a box at the bar's rounded end.
+    'bg-[color-mix(in_oklab,var(--color-ink)_16%,var(--color-surface))]',
   ];
   const swatch = (index: number) => swatches[Math.min(index, swatches.length - 1)];
 
@@ -138,10 +139,10 @@ const Reports = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
@@ -165,7 +166,7 @@ const Reports = () => {
         <div
           role="group"
           aria-label="Report type"
-          className="mt-10 grid grid-cols-3 gap-1 sm:flex rounded-card border border-border bg-secondary p-1 print:hidden"
+          className="mt-8 grid grid-cols-3 gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1 sm:inline-flex print:hidden"
         >
           {reportTypes.map((report) => {
             const isActive = selectedReport === report.key;
@@ -214,8 +215,8 @@ const Reports = () => {
                   <h3 id="holding-returns-title" className="font-display text-lg tracking-[-0.02em] text-foreground">Return by holding</h3>
                   <p className="mt-1 text-sm text-muted-foreground">Gain or loss since you bought each holding, not yet sold</p>
                   <div className="relative mt-4 overflow-x-auto">
-                    <table className="w-full min-w-[32rem] border-collapse text-sm">
-                      <thead>
+                    <table className="w-full border-collapse text-sm">
+                      <thead className="max-sm:sr-only">
                         <tr className="border-b border-border text-left text-muted-foreground">
                           <th scope="col" className={`${th} pr-3`}>Holding</th>
                           <th scope="col" className={`${th} px-3 text-right`}>Invested</th>
@@ -225,8 +226,8 @@ const Reports = () => {
                       </thead>
                       <tbody>
                         {portfolio.holdings.map((holding) => (
-                          <tr key={holding.id} className="border-b border-border">
-                            <th scope="row" className={`${cell} pr-3 text-left font-medium text-foreground`}>
+                          <tr key={holding.id} className="border-b border-border max-sm:grid max-sm:grid-cols-[minmax(0,1fr)_auto] max-sm:gap-x-3 max-sm:py-3 print:table-row">
+                            <th scope="row" className={`${cell} pr-3 text-left font-medium text-foreground max-sm:py-0 max-sm:pr-0`}>
                               {holding.name}
                               {holding.symbol !== holding.name && (
                                 <span className="ml-2 font-figure text-xs font-normal text-muted-foreground">{symbolLine(holding.symbol)}</span>
@@ -238,9 +239,9 @@ const Reports = () => {
                                 <span className="ml-2 text-xs font-normal text-muted-foreground">Weakest</span>
                               )}
                             </th>
-                            <td className={`${cell} px-3 text-right font-figure text-foreground`}>{inr(holding.invested)}</td>
-                            <td className={`${cell} px-3 text-right font-figure text-foreground`}>{inr(holding.value)}</td>
-                            <td className={`${cell} pl-3 text-right`}>
+                            <td className={`${cell} px-3 text-right font-figure text-foreground max-sm:col-span-2 max-sm:row-start-2 max-sm:px-0 max-sm:pb-0 max-sm:pt-1 max-sm:text-left max-sm:text-muted-foreground`}>{inr(holding.invested)}<span className="sm:hidden print:hidden"> put in, now {inr(holding.value)}</span></td>
+                            <td className={`${cell} px-3 text-right font-figure text-foreground max-sm:hidden print:table-cell`}>{inr(holding.value)}</td>
+                            <td className={`${cell} pl-3 text-right max-sm:col-start-2 max-sm:row-start-1 max-sm:p-0`}>
                               {holding.returnPct === null ? <span className="text-muted-foreground">No cost entered</span> : <Return value={holding.returnPct} />}
                             </td>
                           </tr>
@@ -268,9 +269,10 @@ const Reports = () => {
                     <p className="mt-1 text-sm text-muted-foreground">Each holding’s share of your current portfolio value</p>
                   </div>
 
-                  <div className="flex h-7 gap-0.5 overflow-hidden rounded-control" aria-hidden="true">
+                  {/* Each piece is rounded itself (ends fully, joins slightly), so the outline on the pale tail follows the curve instead of being cut by a clipping box. */}
+                  <div className="flex h-7 gap-0.5" aria-hidden="true">
                     {portfolio.holdings.map((holding, index) => (
-                      <span key={holding.id} className={`basis-0 ${swatch(index)}`} style={{ flexGrow: Math.max(holding.share, 0.5) }} />
+                      <span key={holding.id} className={`min-w-1.5 basis-0 rounded-[3px] first:rounded-l-control last:rounded-r-control ${swatch(index)}`} style={{ flexGrow: Math.max(holding.share, 0.5) }} />
                     ))}
                   </div>
 

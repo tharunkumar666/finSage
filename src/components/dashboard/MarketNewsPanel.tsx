@@ -111,17 +111,16 @@ const MarketNewsPanel = () => {
   const hasError = newsQuery.isError || (digestQuery.isError && !digest?.summary);
 
   return (
-    <section aria-labelledby="market-briefing-heading" className="h-fit min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
+    <div className="min-w-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="market-briefing-heading" className="font-display text-xl text-foreground">Market briefing</h2>
-          <p className="mt-1 text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 15 minutes</p>
+          <p className="text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 15 minutes</p>
         </div>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="-mr-2 -mt-1.5 shrink-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed"
+          className="-mr-2 -mt-3 shrink-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed"
           onClick={() => void refresh()}
           disabled={isRefreshing}
           aria-label="Refresh market news and summary"
@@ -130,7 +129,7 @@ const MarketNewsPanel = () => {
         </Button>
       </div>
 
-      <div className="mt-5 grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
+      <div className="mt-3 grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
       <section aria-label="AI market summary">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <h3 className="text-base text-foreground">Market summary</h3>
@@ -207,7 +206,7 @@ const MarketNewsPanel = () => {
         )}
       </div>
       </div>
-    </section>
+    </div>
   );
 };
 

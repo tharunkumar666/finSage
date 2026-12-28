@@ -1,5 +1,6 @@
-import IndiaStockLinks, { IndiaStockMenuItems } from './IndiaStockLinks';
-import { useEffect, useState } from 'react';
+import { IndiaStockMenuItems } from './IndiaStockLinks';
+import { useEffect, useMemo, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { BarChart3, Trash2, Edit2, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,7 @@ import { DeltaPill } from '@/components/ui/delta-pill';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { inr } from '@/components/investments/figures';
 import StockInsightsDialog from '@/components/investments/StockInsightsDialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { nseKey, useNseSnapshots } from '@/hooks/useNseSnapshots';
 import { symbolLine } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
@@ -21,10 +23,26 @@ interface InvestmentHoldingsProps {
 }
 
 const headClass = 'px-3 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap';
-const cellClass = 'px-3 py-3.5 align-top';
+const cellClass = 'px-3 py-3 align-middle';
+
+const orders = {
+  value: { label: 'Largest value', compare: (a: InvestmentWithMetrics, b: InvestmentWithMetrics) => b.totalValue - a.totalValue },
+  gain: { label: 'Best return', compare: (a: InvestmentWithMetrics, b: InvestmentWithMetrics) => b.gainLossPercent - a.gainLossPercent },
+  loss: { label: 'Weakest return', compare: (a: InvestmentWithMetrics, b: InvestmentWithMetrics) => a.gainLossPercent - b.gainLossPercent },
+  name: { label: 'Name', compare: (a: InvestmentWithMetrics, b: InvestmentWithMetrics) => a.name.localeCompare(b.name) },
+};
+type Order = keyof typeof orders;
 
 const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
+  const [order, setOrder] = useState<Order>('value');
+  const rows = useMemo(() => [...investments].sort(orders[order].compare), [investments, order]);
+  const totalValue = investments.reduce((sum, investment) => sum + investment.totalValue, 0);
+  // Opened from a dashboard row: bring that holding into view and mark it.
+  const show = (useLocation().state as { show?: string } | null)?.show;
+  useEffect(() => {
+    if (show && !isLoading) document.getElementById(`holding-${show}`)?.scrollIntoView({ block: 'center' });
+  }, [show, isLoading]);
   const { market, stocks } = useNseSnapshots();
   const [insightsFor, setInsightsFor] = useState<InvestmentWithMetrics | null>(null);
   const [insightsOpen, setInsightsOpen] = useState(false);
@@ -43,9 +61,14 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
 
   return (
     <section aria-labelledby="holdings-title" className="rounded-card border border-border bg-card px-3 py-5 sm:px-6">
-      <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <h2 id="holdings-title" className="text-xl text-foreground">Your investments</h2>
-        <p className="text-sm text-muted-foreground">Manage your current investment portfolio</p>
+        {investments.length > 1 && (
+          <Select value={order} onValueChange={(next) => setOrder(next as Order)}>
+            <SelectTrigger aria-label="Sort holdings by" className="w-40"><SelectValue /></SelectTrigger>
+            <SelectContent>{Object.entries(orders).map(([key, { label }]) => <SelectItem key={key} value={key}>{label}</SelectItem>)}</SelectContent>
+          </Select>
+        )}
       </div>
 
       {isLoading ? (
@@ -65,12 +88,12 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
           ))}
         </div>
       ) : investments.length === 0 ? (
-        <motion.div {...arrive} className="rounded-card bg-secondary px-6 py-10 text-center">
+        <motion.div {...arrive} className="dose-plastic dose-plastic--investments px-6 py-10 text-center">
           <h3 className="mx-auto text-lg text-foreground">No investments yet</h3>
-          <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
+          <p className="mx-auto mt-2 max-w-md text-sm text-foreground/80">
             Add your first holding to see its value and gain or loss here.
           </p>
-          <Button type="button" variant="secondary" className="mt-5" onClick={onAdd}>Add investment</Button>
+          <Button type="button" className="mt-5" onClick={onAdd}>Add investment</Button>
         </motion.div>
       ) : (
         <motion.div {...arrive} className="overflow-x-auto">
@@ -87,30 +110,28 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
               </tr>
             </thead>
             <tbody>
-              {investments.map((investment) => (
-                <tr key={investment.id} className="border-b border-border transition-colors duration-micro hover:bg-accent/60">
+              {rows.map((investment) => (
+                <motion.tr key={investment.id} id={`holding-${investment.id}`} layout={reduceMotion ? false : 'position'} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className={`${show === investment.id ? 'bg-secondary ' : ''}border-b border-border transition-colors duration-micro hover:bg-accent/60`}>
                   <th scope="row" className={`${cellClass} pl-0 text-left font-normal sm:pl-3`}>
                     <span className="block font-medium text-foreground">{investment.name}</span>
-                    <span className="mt-0.5 block font-figure text-sm text-muted-foreground">{symbolLine(investment.symbol)}</span>
-                    <IndiaStockLinks symbol={investment.symbol} className="-ml-1 mt-1 hidden lg:flex" />
-                    <span className="mt-1 block font-figure text-sm text-muted-foreground lg:hidden">
-                      {investment.shares} at {inr(investment.current_price)}
+                    <span className="mt-0.5 hidden font-figure text-sm text-muted-foreground lg:block">{symbolLine(investment.symbol)}</span>
+                    <span className="mt-0.5 block font-figure text-sm text-muted-foreground lg:hidden">
+                      {investment.shares} {investment.shares === 1 ? 'unit' : 'units'}
                     </span>
                   </th>
                   <td className={`${cellClass} hidden text-right font-figure text-foreground lg:table-cell`}>{investment.shares}</td>
                   <td className={`${cellClass} hidden text-right font-figure text-foreground lg:table-cell`}>{inr(investment.current_price)}</td>
                   <td className={`${cellClass} text-right`}>
-                    <span className="block font-figure text-base text-foreground">{inr(investment.totalValue)}</span>
-                    <DeltaPill
-                      value={investment.gainLoss}
-                      percent={investment.gainLossPercent}
-                      className="mt-1.5 whitespace-normal text-right lg:hidden"
-                    />
+                    <span className="block whitespace-nowrap font-figure text-base text-foreground">{inr(investment.totalValue)}</span>
+                    <span className="mt-1.5 ml-auto hidden h-1.5 w-28 overflow-hidden rounded-pill bg-muted lg:block" role="img" aria-label={`${(totalValue > 0 ? (investment.totalValue / totalValue) * 100 : 0).toFixed(0)}% of your portfolio`}>
+                      <span className="dose-fill block h-full origin-left rounded-pill bg-data-investments" style={{ transform: `scaleX(${totalValue > 0 ? investment.totalValue / totalValue : 0})` }} />
+                    </span>
+                    <DeltaPill value={investment.gainLossPercent} format="percent" fractionDigits={1} className="mt-1 lg:hidden" />
                   </td>
                   <td className={`${cellClass} hidden text-right lg:table-cell`}>
                     <DeltaPill value={investment.gainLoss} percent={investment.gainLossPercent} />
                   </td>
-                  <td className="py-2 pl-1 pr-0 align-top text-right sm:pr-1">
+                  <td className="py-2 pl-1 pr-0 align-middle text-right sm:pr-1">
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="ghost" size="icon" aria-label={`Options for ${investment.name}`}>
@@ -139,7 +160,7 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </td>
-                </tr>
+                </motion.tr>
               ))}
             </tbody>
           </table>

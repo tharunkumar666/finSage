@@ -7,7 +7,7 @@
   --text-section: clamp(2rem, 2.5vw + 1rem, 3.25rem); --text-title: clamp(1.125rem, 0.4vw + 1rem, 1.375rem); --text-lead: clamp(1.125rem, 0.35vw + 1rem, 1.3rem);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms; --dur-hold: 900ms;
-  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
+  --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 72px; --section-gap: 88px; --section-gap-l: 112px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
   /* Paper and ink: warm morning paper, green-black ink. */
@@ -27,6 +27,10 @@
 
   /* Compartment tints: identity of investments, goals and debt. Never a state. */
   --p-investments: oklch(87% 0.048 210); --p-goals: oklch(91.5% 0.064 98); --p-debt: oklch(84% 0.045 270); --p-tray: oklch(86.5% 0.075 160);
+  /* The same three identities, strong enough to draw data with: bars, chart fills, heading chips. At least 3:1 on a card. Never a state. */
+  --d-investments: oklch(52% 0.09 225); --d-goals: oklch(60% 0.115 78); --d-debt: oklch(50% 0.12 285);
+  /* The deeper foot of a plastic tray. */
+  --plastic-shade: var(--color-ink);
 
   /* The ink band: one green-black band a page may carry a statement on. */
   --color-field: oklch(21% 0.025 170); --color-field-2: oklch(25% 0.025 170); --color-field-ink: oklch(96% 0.01 160); --color-field-muted: oklch(80% 0.02 160);
@@ -57,18 +61,20 @@
 /* Night: opt-in through the theme toggle (ThemeContext puts .dark on <html>), never from the OS setting. */
 .dark {
   color-scheme: dark;
-  --color-paper: oklch(14% 0.01 170); --color-paper-2: oklch(17.5% 0.014 165); --color-paper-3: oklch(21% 0.018 165);
-  --color-surface: oklch(19% 0.013 168); --color-hover: oklch(25% 0.01 165);
+  --color-paper: oklch(14% 0.01 170); --color-paper-2: oklch(17.5% 0.014 165); --color-paper-3: oklch(28% 0.02 165);
+  --color-surface: oklch(21.5% 0.014 168); --color-hover: oklch(27.5% 0.012 165);
   --color-ink: oklch(95% 0.01 160); --color-ink-2: oklch(85% 0.014 160); --color-muted: oklch(72% 0.02 162);
-  --color-rule: oklch(31% 0.018 150); --color-rim-deep: oklch(26% 0.016 150); --color-field-edge: oklch(54% 0.02 162);
+  --color-rule: oklch(33% 0.018 150); --color-rim-deep: oklch(28% 0.016 150); --color-field-edge: oklch(54% 0.02 162);
   --color-signal: oklch(70% 0.11 160); --color-signal-deep: oklch(62% 0.1 162); --color-signal-soft: oklch(80% 0.07 160); --color-signal-ink: oklch(17% 0.025 170);
   --color-on-soft: oklch(17% 0.025 170); --color-focus: oklch(74% 0.12 160);
   --color-gain: oklch(78% 0.085 195); --color-gain-soft: oklch(26% 0.035 195);
   --color-loss: oklch(77% 0.12 50); --color-loss-soft: oklch(26% 0.04 45);
   --color-error: oklch(72% 0.15 22); --color-error-soft: oklch(25% 0.045 22);
-  --p-investments: oklch(40% 0.05 210); --p-goals: oklch(40% 0.05 98); --p-debt: oklch(40% 0.045 270); --p-tray: oklch(36% 0.05 160);
+  --p-investments: oklch(40% 0.065 220); --p-goals: oklch(41% 0.07 80); --p-debt: oklch(40% 0.07 280); --p-tray: oklch(37% 0.06 160);
+  --d-investments: oklch(74% 0.09 220); --d-goals: oklch(80% 0.115 88); --d-debt: oklch(74% 0.1 288);
+  --plastic-shade: oklch(9% 0.01 170);
   --color-field: oklch(20% 0.016 168); --color-field-2: oklch(24% 0.018 168); --color-field-ink: oklch(95% 0.01 160); --color-field-muted: oklch(78% 0.02 160);
   --color-field-rule: oklch(33% 0.018 160); --color-field-accent: oklch(80% 0.09 160);
-  --light: oklch(22% 0.012 84); --glint: oklch(55% 0.015 160);
+  --light: oklch(22% 0.012 84); --glint: oklch(46% 0.015 160);
   --shadow-lift: inset 0 0 0 1px oklch(34% 0.02 150); --shadow-menu: inset 0 0 0 1px oklch(34% 0.02 150);
 }

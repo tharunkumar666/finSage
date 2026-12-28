@@ -1,98 +1,75 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
-import type { TooltipProps } from 'recharts';
+import { TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { DeltaPill } from '@/components/ui/delta-pill';
+import PartIcon from '@/components/dashboard/PartIcon';
+import { buildPortfolioReport } from '@/lib/reportStats';
 import { holdingLabel } from '@/lib/symbols';
 import type { Investment } from '@/types';
 
-interface PortfolioChartProps {
-  investments: Investment[];
-}
-
-const formatCurrency = new Intl.NumberFormat('en-IN', {
-  style: 'currency',
-  currency: 'INR',
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
+const SHOWN = 5;
+const rupees = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
 const formatUpdated = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+const textLink =
+  'inline-flex min-h-11 min-w-11 items-center rounded-control text-sm font-medium text-foreground underline decoration-border decoration-1 underline-offset-4 transition-[text-decoration-color,transform] duration-micro hover:decoration-signal hover:decoration-2 active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
-const formatAxisValue = (value: number) =>
-  `₹${new Intl.NumberFormat('en-IN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)}`;
-
-// Bars are neutral ink-green (the quiet text token): one series, so no hue is needed, and the signal stays reserved.
-const barFill = 'var(--color-muted)';
-const valueTick = { fontSize: 14, fill: 'var(--color-muted)', fontFamily: 'var(--font-figure)' };
-
-const CustomTooltip = ({ active, payload }: TooltipProps<number, string>) => {
-  if (!active || !payload?.length) return null;
-  const holding = payload[0].payload as { name: string; value: number };
-  return (
-    <div className="rounded-control border border-border bg-popover px-3 py-2">
-      <p className="text-sm font-medium text-foreground">{holding.name}</p>
-      <p className="mt-0.5 font-figure text-sm font-medium text-foreground">{formatCurrency.format(holding.value)}</p>
-    </div>
-  );
-};
-
-const PortfolioChart = ({ investments }: PortfolioChartProps) => {
+/** The largest holdings by name, each with its share of the whole. A row opens that holding on Investments. */
+const PortfolioChart = ({ investments }: { investments: Investment[] }) => {
   if (investments.length === 0) {
     return (
       <section aria-labelledby="holdings-heading" className="dose-plastic dose-plastic--investments grid content-start justify-items-start gap-2 p-4 sm:p-6">
         <h2 id="holdings-heading" className="font-display text-xl text-foreground">Holdings by value</h2>
         <h3 className="mt-3 font-display text-lg text-foreground">No investments yet</h3>
         <p className="max-w-prose text-sm text-foreground">Start building your portfolio by adding your first investment.</p>
-        <Button asChild className="mt-2">
+        <Button asChild variant="secondary" className="mt-2">
           <Link to="/investments" state={{ add: true }}>Add investment</Link>
         </Button>
       </section>
     );
   }
 
-  const chartData = investments
-    .map((investment) => ({
-      name: holdingLabel(investment),
-      value: Number(investment.shares) * Number(investment.current_price),
-    }))
-    .sort((left, right) => right.value - left.value)
-    .slice(0, 8);
-  const portfolioValue = investments.reduce((sum, investment) => sum + Number(investment.shares) * Number(investment.current_price), 0);
-  const lastUpdated = investments.map((investment) => investment.updated_at).filter((stamp): stamp is string => Boolean(stamp)).sort().at(-1);
+  const { holdings, returnPct, lastUpdated } = buildPortfolioReport(investments);
+  const top = holdings.slice(0, SHOWN);
+  const largest = top[0].value || 1;
 
   return (
     <section aria-labelledby="holdings-heading" className="rounded-card border border-border bg-card p-4 sm:p-6">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <div>
-          <h2 id="holdings-heading" className="font-display text-xl text-foreground">Holdings by value</h2>
-          <p className="mt-1 text-sm text-muted-foreground">{chartData.length === 1 ? 'Current portfolio holding' : `Top ${chartData.length} holdings`}
-            {lastUpdated && <> · prices as of {formatUpdated.format(new Date(lastUpdated))}</>}
-          </p>
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <PartIcon part="investments" icon={TrendingUp} />
+          <div className="min-w-0">
+            <h2 id="holdings-heading" className="font-display text-xl text-foreground">Holdings by value</h2>
+            {lastUpdated && <p className="text-sm text-muted-foreground">Prices as of {formatUpdated.format(new Date(lastUpdated))}</p>}
+          </div>
         </div>
-        <p className="shrink-0 font-figure text-lg font-medium text-foreground">{formatCurrency.format(portfolioValue)}</p>
+        {returnPct !== null && <DeltaPill value={returnPct} format="percent" fractionDigits={1} className="mt-1 shrink-0" />}
       </div>
-      {/* Names stay off the axis: hover, tap or the arrow keys show a bar's name and value.
-          The highlight is CSS because recharts' activeBar remounts the bar mid-tap, which cancels the tap on phones. */}
-      <div className="mt-5 h-60 [&_.recharts-bar-rectangle:hover_path]:fill-foreground [&_svg:focus-visible]:rounded-control [&_svg:focus-visible]:outline [&_svg:focus-visible]:outline-2 [&_svg:focus-visible]:outline-ring [&_svg]:outline-none">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            accessibilityLayer
-            aria-label="Holdings by value. Use the arrow keys to read each bar."
-            data={chartData}
-            margin={{ top: 12, right: 4, left: 0, bottom: 12 }}
-          >
-            <CartesianGrid vertical={false} stroke="var(--color-rule)" />
-            <XAxis dataKey="name" tick={false} tickLine={false} height={1} stroke="var(--color-muted)" />
-            <YAxis width={64} interval={0} tick={valueTick} tickFormatter={formatAxisValue} axisLine={false} tickLine={false} />
-            <Tooltip content={<CustomTooltip />} cursor={false} isAnimationActive={false} />
-            <Bar dataKey="value" fill={barFill} radius={[4, 4, 0, 0]} maxBarSize={56} isAnimationActive={false} />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-      <ul className="sr-only" aria-label="Holdings chart values">
-        {chartData.map((holding) => <li key={holding.name}>{holding.name}: {formatCurrency.format(holding.value)}</li>)}
+
+      <ul className="dose-focus-list mt-4">
+        {top.map((holding, index) => (
+          <li key={holding.id}>
+            <Link
+              to="/investments"
+              state={{ show: holding.id }}
+              className="block min-h-11 rounded-control py-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              <span className="flex items-baseline justify-between gap-3">
+                <span className="min-w-0 truncate text-sm font-medium text-foreground">{holdingLabel(holding)}</span>
+                <span className="shrink-0 whitespace-nowrap font-figure text-sm text-foreground">
+                  {rupees(holding.value)} <span className="inline-block min-w-[3.25rem] text-right text-muted-foreground">{holding.share.toFixed(0)}%</span>
+                </span>
+              </span>
+              <span className="mt-1.5 block h-2.5 overflow-hidden rounded-pill bg-muted" aria-hidden="true">
+                <span className="dose-fill block h-full origin-left rounded-pill bg-data-investments" style={{ transform: `scaleX(${holding.value / largest})`, '--delay': `${index * 60}ms` } as CSSProperties} />
+              </span>
+            </Link>
+          </li>
+        ))}
       </ul>
-      {investments.length > chartData.length && <p className="mt-3 text-sm text-muted-foreground">Showing the 8 largest holdings by current value.</p>}
+      <Link to="/investments" className={textLink}>
+        {holdings.length > SHOWN ? `See ${holdings.length - SHOWN} more` : 'See all details'}
+      </Link>
     </section>
   );
 };

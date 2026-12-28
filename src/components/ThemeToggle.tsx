@@ -1,7 +1,11 @@
+import type { MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Moon, Sun } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { useTheme } from '@/contexts/ThemeContext';
+
+type ViewTransitionDocument = Document & { startViewTransition?: (update: () => void) => { ready: Promise<void> } };
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const;
 
@@ -11,11 +15,30 @@ const ThemeToggle = ({ className = '' }: { className?: string }) => {
   const reduceMotion = useReducedMotion();
   const turn = reduceMotion ? 0 : 90;
 
+  // The new theme opens in a circle from the switch. Idea from Magic UI's theme toggler. Otherwise it changes at once.
+  const change = (event: MouseEvent<HTMLButtonElement>) => {
+    const page = document as ViewTransitionDocument;
+    if (reduceMotion || !page.startViewTransition) {
+      toggleTheme();
+      return;
+    }
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = ((box.left + box.width / 2) / window.innerWidth) * 100;
+    const y = ((box.top + box.height / 2) / window.innerHeight) * 100;
+    page.startViewTransition(() => flushSync(toggleTheme)).ready
+      .then(() => document.documentElement.animate(
+        { clipPath: [`circle(0% at ${x}% ${y}%)`, `circle(150% at ${x}% ${y}%)`] },
+        { duration: 520, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', pseudoElement: '::view-transition-new(root)' },
+      ))
+      // The browser skips the effect if the tab is hidden or the switch is pressed again; the theme has still changed.
+      .catch(() => {});
+  };
+
   return (
     <Button
       variant="ghost"
       size="icon"
-      onClick={toggleTheme}
+      onClick={change}
       className={`grid place-items-center p-0 text-muted-foreground hover:text-foreground ${className}`}
       aria-label={`Switch to ${theme === 'light' ? 'night' : 'light'} mode`}
     >

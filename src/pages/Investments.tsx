@@ -85,19 +85,20 @@ const Investments = () => {
   const triggerClass = 'min-w-0 whitespace-normal px-2 text-center leading-tight sm:whitespace-nowrap sm:px-4';
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
       <PageTransition>
-        <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-16">
+        <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
           <div className="mb-6 flex flex-col items-start gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h1 className="text-3xl text-foreground sm:text-4xl">Investment portfolio</h1>
-              <p className="mt-2 text-base text-muted-foreground">Manage and track your investments</p>
             </div>
-            <Button className="w-full sm:w-auto" onClick={() => setIsAddDialogOpen(true)}>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add investment
-            </Button>
+            {(isLoading || userInvestments.length > 0) && (
+              <Button className="w-full sm:w-auto" onClick={() => setIsAddDialogOpen(true)}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                Add investment
+              </Button>
+            )}
           </div>
 
           <AddInvestmentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} onSuccess={() => {}} />
@@ -114,16 +115,15 @@ const Investments = () => {
                 <Skeleton className="h-7 w-48 rounded-pill" />
               </div>
             </div>
-          ) : !loadFailed && (
+          ) : !loadFailed && userInvestments.length > 0 && (
             <InvestmentOverview investments={userInvestments} />
           )}
 
           <Tabs defaultValue="holdings" className="space-y-6">
-            <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-grid sm:w-auto sm:grid-cols-4">
+            <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">
               <TabsTrigger value="holdings" className={triggerClass}>My holdings</TabsTrigger>
-              <TabsTrigger value="recommendations" className={triggerClass}>AI portfolio review</TabsTrigger>
-              <TabsTrigger value="portfolio" className={triggerClass}>Portfolio analysis</TabsTrigger>
-              <TabsTrigger value="transactions" className={triggerClass}>Recent transactions</TabsTrigger>
+              <TabsTrigger value="recommendations" className={triggerClass}><span className="sm:hidden">AI review</span><span className="hidden sm:inline">AI portfolio review</span></TabsTrigger>
+              <TabsTrigger value="portfolio" className={triggerClass}><span className="sm:hidden">Analysis</span><span className="hidden sm:inline">Portfolio analysis</span></TabsTrigger>
             </TabsList>
 
             <TabsContent value="holdings" className="space-y-6">
@@ -138,17 +138,6 @@ const Investments = () => {
 
             <TabsContent value="portfolio" className="space-y-6">
               {loadFailed ? errorPanel : isLoading ? tabSkeleton : <PortfolioAnalysis investments={userInvestments} />}
-            </TabsContent>
-
-            <TabsContent value="transactions">
-              <section aria-labelledby="transactions-title">
-                <h2 id="transactions-title" className="text-xl text-foreground">Recent transactions</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Your latest investment activity</p>
-                <div className="mt-4 rounded-card border border-border bg-secondary px-6 py-10 text-center">
-                  <p className="font-medium text-foreground">Transaction history coming soon</p>
-                  <p className="mt-1 text-sm text-muted-foreground">We’re working on tracking your buy/sell activity automatically.</p>
-                </div>
-              </section>
             </TabsContent>
           </Tabs>
         </main>

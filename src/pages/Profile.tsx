@@ -176,11 +176,11 @@ const Profile = () => {
   const fadeTransition = { duration: reduceMotion ? 0.15 : 0.22, ease: [0.16, 1, 0.3, 1] as const };
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
       <PageTransition>
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
         <div className="mx-auto max-w-5xl">
           <header className="mb-6 border-b border-border pb-6 sm:mb-8">
             <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">

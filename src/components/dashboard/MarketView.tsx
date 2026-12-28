@@ -1,19 +1,18 @@
 import { DeltaPill } from '@/components/ui/delta-pill';
-import { dayLabel, useNseSnapshots } from '@/hooks/useNseSnapshots';
+import { dayLabel, type MarketSnapshot } from '@/hooks/useNseSnapshots';
 
 const number = (value: number, digits = 2) => value.toLocaleString('en-IN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
 /** Hidden until the first figures arrive. After that the last saved day stays, with its date, whenever NSE is unavailable. */
-const MarketView = () => {
-  const { market } = useNseSnapshots();
-  if (!market) return null;
+const MarketView = ({ market }: { market: MarketSnapshot }) => {
   const { indices, stocks, vix, sectors, pe } = market;
-  const widest = Math.max(...(sectors ?? []).map((sector) => Math.abs(sector.change)), 0.01);
+  // Best to worst, drawn either side of zero so a fall never looks like a rise.
+  const ranked = [...(sectors ?? [])].sort((a, b) => b.change - a.change);
+  const widest = Math.max(...ranked.map((sector) => Math.abs(sector.change)), 0.01);
 
   return (
-    <section aria-labelledby="market-view-heading" className="min-w-0 rounded-card border border-border bg-card p-4 sm:p-6">
-      <h2 id="market-view-heading" className="font-display text-xl text-foreground">Market view</h2>
-      <p className="mt-1 text-sm text-muted-foreground">At the close on {dayLabel(market.date)}. Source: NSE India.</p>
+    <div className="min-w-0">
+      <p className="text-sm text-muted-foreground">At the close on {dayLabel(market.date)}. Source: NSE India.</p>
 
       <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-3">
         {indices.map((index) => (
@@ -52,15 +51,15 @@ const MarketView = () => {
           )}
         </dl>
 
-        {sectors && sectors.length > 0 && (
+        {ranked.length > 0 && (
           <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
             <h3 className="text-base text-foreground">Sectors that day</h3>
             <ul className="mt-3 space-y-2">
-              {sectors.map((sector) => (
+              {ranked.map((sector) => (
                 <li key={sector.name} className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-3 text-sm">
                   <span className="text-muted-foreground">{sector.name}</span>
-                  <span className="h-2 overflow-hidden rounded-pill bg-muted" aria-hidden="true">
-                    <span className={`block h-full rounded-pill ${sector.change < 0 ? 'bg-loss' : 'bg-gain'}`} style={{ width: `${(Math.abs(sector.change) / widest) * 100}%` }} />
+                  <span className="relative h-2.5 before:absolute before:-inset-y-0.5 before:left-1/2 before:w-px before:bg-[var(--color-field-edge)]" aria-hidden="true">
+                    <span className={`dose-fill absolute inset-y-0 ${sector.change < 0 ? 'right-1/2 !origin-right rounded-l-pill bg-loss' : 'left-1/2 rounded-r-pill bg-gain'}`} style={{ width: `${(Math.abs(sector.change) / widest) * 50}%` }} />
                   </span>
                   <DeltaPill value={sector.change} format="percent" className="justify-self-end" />
                 </li>
@@ -70,7 +69,7 @@ const MarketView = () => {
         )}
       </div>
       <p className="mt-5 text-sm text-muted-foreground">For learning only, not financial advice.</p>
-    </section>
+    </div>
   );
 };
 

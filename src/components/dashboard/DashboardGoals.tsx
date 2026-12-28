@@ -1,4 +1,7 @@
+import type { CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
+import { Target } from 'lucide-react';
+import PartIcon from '@/components/dashboard/PartIcon';
 import { Button } from '@/components/ui/button';
 import type { FinancialGoal } from '@/types';
 
@@ -19,7 +22,7 @@ const DashboardGoals = ({ goals }: DashboardGoalsProps) => {
         <h2 id="goals-heading" className="font-display text-xl text-foreground">Financial goals</h2>
         <h3 className="mt-3 font-display text-lg text-foreground">No goals set yet</h3>
         <p className="max-w-prose text-sm text-foreground">Define your financial goals and track your progress.</p>
-        <Button asChild className="mt-2">
+        <Button asChild variant="secondary" className="mt-2">
           <Link to="/goals">Set a goal</Link>
         </Button>
       </section>
@@ -29,17 +32,17 @@ const DashboardGoals = ({ goals }: DashboardGoalsProps) => {
   return (
     <section aria-labelledby="goals-heading" className="rounded-card border border-border bg-card p-4 sm:p-6">
       <div className="flex items-start justify-between gap-4">
-        <div>
+        <div className="flex items-center gap-3">
+          <PartIcon part="goals" icon={Target} />
           <h2 id="goals-heading" className="font-display text-xl text-foreground">Financial goals</h2>
-          <p className="mt-1 text-sm text-muted-foreground">Track your progress</p>
         </div>
-        <Link to="/goals" className={`-mt-2.5 ${textLink}`}>
+        <Link to="/goals" className={textLink}>
           Manage
         </Link>
       </div>
 
       <ul className="mt-4 divide-y divide-border">
-        {goals.slice(0, 4).map((goal) => {
+        {goals.slice(0, 4).map((goal, index) => {
           const current = goal.current_amount || 0;
           const progress = goal.target_amount > 0 ? (current / goal.target_amount) * 100 : 0;
           const shown = Math.min(progress, 100);
@@ -59,11 +62,11 @@ const DashboardGoals = ({ goals }: DashboardGoalsProps) => {
                 aria-valuemax={100}
                 aria-valuenow={Math.round(shown)}
                 aria-valuetext={`${progress.toFixed(0)}%`}
-                className="mt-2 h-2 w-full overflow-hidden rounded-pill bg-muted"
+                className="mt-2 h-2.5 w-full overflow-hidden rounded-pill bg-muted"
               >
                 <div
-                  className="h-full w-full origin-left rounded-pill bg-foreground motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose"
-                  style={{ transform: `scaleX(${shown / 100})` }}
+                  className="dose-fill h-full w-full origin-left rounded-pill bg-data-goals motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose"
+                  style={{ transform: `scaleX(${shown / 100})`, '--delay': `${index * 60}ms` } as CSSProperties}
                 />
               </div>
               <div className="mt-2 flex justify-between gap-3 font-figure text-sm text-muted-foreground">

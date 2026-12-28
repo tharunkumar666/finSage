@@ -33,6 +33,7 @@ Every screen reads this file. Screens share one theme, one type system and one s
 | Compartment: investments | `--p-investments` 87% 0.048 210 / 40% 0.05 210 | `bg-compartment-investments` | `--investments` |
 | Compartment: goals | `--p-goals` 91.5% 0.064 98 / 40% 0.05 98 | `bg-compartment-goals` | `--goals` |
 | Compartment: debt | `--p-debt` 84% 0.045 270 / 40% 0.045 270 | `bg-compartment-debt` | `--debt` |
+| Data: investments, goals, debt | `--d-investments` 52% 0.09 225, `--d-goals` 60% 0.115 78, `--d-debt` 50% 0.12 285; lighter at night | `bg-data-investments`, `bg-data-goals`, `bg-data-debt` | |
 | Ink band (one statement band a page) | `--color-field`, `-field-ink`, `-field-muted`, `-field-rule`, `-field-accent` | `bg-[var(--color-field)]` | |
 
 Measured contrast (WCAG, light / night): ink on paper 16.4 / 17.2; muted on paper 5.8 / 8.1; signal-ink on signal 5.4 / 7.5; gain on its tint 6.1 / 7.9; loss on its tint 5.2 / 7.3; error on its tint 6.3 / 6.1; field edge on surface 4.5 / 3.7; focus on paper 6.2 / 9.1.
@@ -46,7 +47,7 @@ Radii: `rounded-control` 10px (buttons, inputs, menu items), `rounded-card` 14px
 - **Signal green does three jobs only:** the primary action (one per screen region), the current nav item, the focus ring. Never a link colour, an icon tint, a badge, a chart series by default, a gain, or decoration.
 - **Gain / loss** are for figures that moved. Always with ▲/▼, a sign and words for screen readers: use `<DeltaPill />`. Never colour alone; never green-signal for a gain.
 - **Error** is for invalid input, failed requests and destructive actions. Always with an icon and the word "Error:": use `<FieldError />`. Loss is not error and error is not loss.
-- **Compartment tints** say which part of the plan a thing belongs to (identity). Never a state, never a warning.
+- **Compartment tints** say which part of the plan a thing belongs to (identity). Never a state, never a warning. Each has one stronger **data shade** (`bg-data-*`, at least 3:1 on a card) for that part’s bars and chart fills. Allocation uses five steps of the investments shade, then one neutral.
 - Links are ink, underlined; the underline turns green on hover.
 
 ## Type
@@ -110,7 +111,7 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 
 ### Material classes (in `src/index.css`)
 
-`dose-plastic` (+ `--investments`, `--goals`, `--debt`) for a tinted tray or chip, `dose-label` and `dose-label__stub` for a pharmacy label (mono, tear-off stub), `dose-stamp` for a confirmation stamp (the green double ring, rotated 2deg) naming the time, e.g. "Plan saved at 14:32". Use the stamp only after a real save resolved. Inside the app keep them flat: a `dose-label` takes `shadow-none border` there (its lifted shadow is for the landing), and never put a `dose-plastic` inside a card.
+`dose-plastic` (+ `--investments`, `--goals`, `--debt`) for a tinted tray or chip, `dose-label` and `dose-label__stub` for a pharmacy label (mono, tear-off stub), `dose-stamp` for a confirmation stamp (the green double ring, rotated 2deg) naming the time, e.g. "Plan saved at 14:32". Use the stamp only after a real save resolved. Inside the app keep them flat: a `dose-label` takes `shadow-none border` there (its lifted shadow is for the landing), and never put a `dose-plastic` inside a card, except the 40px `PartIcon` chip beside a card’s heading. A page may lead with one tray, such as the dashboard’s next step.
 
 ## Shared app components
 
@@ -118,21 +119,23 @@ Input, Select trigger and Textarea: 44px (textarea 96px min), 16px text on mobil
 - `GoalQuestionCard` (`src/components/goals`): one question at a time on a flat card, answers as secondary buttons, "Not now" and "Don’t ask again" below a rule. Focus moves to the next question after an answer. A button that changes a goal says what it changes.
 - Form dialogs: `<DialogContent sections>` with `DialogBody` and `DialogFooter`. Only the body scrolls, so the main button is always visible. Every button pair goes through `DialogFooter` or `AlertDialogFooter`: Cancel (secondary) first, the main action last. On phones they share the row; dialogs keep a 16px margin.
 - Button placement: a page header holds one main action, full width on phones and natural width from `sm`. Saves in forms sit on the right from `sm`. Row actions (edit, remove) live in one options menu, never as loose icons.
-- `MarketView` (`src/components/dashboard`): end-of-day market figures above the market briefing. Shows nothing until figures exist, and always names the day and the source. Sector bars repeat what the `DeltaPill` says, so they are hidden from screen readers.
+- `MarketsCard` (`src/components/dashboard`): one card below the person’s own money, with the last close (`MarketView`) and the briefing (`MarketNewsPanel`) as tabs. The last close appears only once figures exist, and always names the day and the source. Sector bars run left or right of zero and repeat what the `DeltaPill` says, so they are hidden from screen readers.
+- `NextStepCard` (`src/components/dashboard`): at most one prompt, chosen by `src/lib/nextStep.ts` from the person’s own figures: a payment due within five days, then the open goal question, then the debt with the highest rate. Absent when there is nothing to say.
+- `AmountField` (`src/components/ui`): a number to type or slide. The page always holds the last usable value, so results never go blank while someone types.
 - `StockInsightsDialog` (`src/components/investments`): opened from the holding’s options menu, only for NSE stocks. One fact per ruled row; a row without data is left out, never shown as zero. When figures are missing or cannot be trusted, one plain sentence says why.
 - `ConfirmRemoveDialog` (`src/components`): asks before an investment, debt or goal is removed. Names the item, offers "Keep it", and stays open if removing fails.
 - History entries: a plain title, then a bulleted list of that day's changes. Never show internal action names or raw data.
 
 ## Shell (do not rebuild in screens)
 
-- `Header`: sticky top bar. Signed in: Dashboard | Investments, Goals, Debt payoff | Calculators, Reports, History from `lg` up, a menu button below `lg`, theme toggle, profile menu (Profile, Settings, History, Sign out). Signed out: Features, About, Contact, and **both** Sign in and Get started at every width down to 320px. Skip link to `#main-content`: every page's `<main>` keeps `id="main-content"`.
-- `BottomNav` (signed in, below `md`): Home, Invest, Goals, Calc, Profile; each tab at least 56px tall and 44px wide; the current tab is marked by the signal. Page wrappers keep `pb-20 md:pb-0` so content clears it.
-- `Footer`: colophon; links are 44px targets on touch and 32px rows for a mouse.
+- `Header` (`src/styles/header.css`, `useHeaderPieces.ts`): three pieces of clear glass, 64px tall in all, lined up with the page column. **Brand**; **pages** (signed in: Dashboard, the three plan parts in their own tints with shared walls, Calculators, Reports; from 768 to 1279px the last two sit behind More; signed out: Features, About, Contact); **account** (alerts, theme, avatar menu with Profile, Settings, History and Sign out; or Sign in and Get started). From `md` the pieces dock together past 96px of scroll and part again below 40px. The fill slides to the current page over 420ms, and an ink line marks it, so the tint still only says which part. Over an `.lp-band` the glass turns dark. Get started turns green once the page’s own `data-main-action` has scrolled away. All header text is ink, never muted, because the glass is clear. Skip link to `#main-content`: every page’s `<main>` keeps `id="main-content"`.
+- `BottomNav` (signed in, below `md`): Home, Invest, Goals, Debt, More (Calculators, Reports, History, Profile, Settings and the theme in a sheet); each tab at least 56px tall and 44px wide; the current tab is marked by the signal. It adds its own height to the end of every page, so pages need no bottom padding for it.
+- `Footer`: colophon; links are 36px rows on touch and 28px for a mouse, so it stays short. There is no search: every page is one step away in the menu.
 - `PageTransition`: arrival only, opacity plus a 6px rise over 220ms, a plain fade under reduced motion.
 
 ## Flat app rule
 
-Everything behind sign-in is flat: **no** fibre grain (`feTurbulence`), **no** `backdrop-filter`, **no** blurred glows or pooled light, **no** 3D tilt or perspective, no gradients beyond the plastic glint on buttons and trays. Elevation is a hairline or a surface step. Grain, window light and the tilted compartments live only on the landing's first screen, and only on devices that pass the reduced-data check (`prefers-reduced-motion`, `prefers-reduced-data`, Save-Data and `navigator.deviceMemory <= 4` all get the flat, still version).
+Everything behind sign-in is flat: **no** fibre grain (`feTurbulence`), **no** `backdrop-filter` except the header’s three pieces, **no** blurred glows or pooled light, **no** 3D tilt or perspective, no gradients beyond the plastic glint on buttons and trays. Elevation is a hairline or a surface step. Grain, window light and the tilted compartments live only on the landing's first screen, and only on devices that pass the reduced-data check (`prefers-reduced-motion`, `prefers-reduced-data`, Save-Data and `navigator.deviceMemory <= 4` all get the flat, still version).
 
 ## Targets (Fitts)
 
@@ -145,6 +148,18 @@ Every interactive control is at least 44 × 44 CSS px: buttons, links in nav and
 - Press: plastic sinks 3px; other controls 1px. Focus rings appear instantly, never animate.
 - Every animation has a `prefers-reduced-motion` path (`motion-safe:`, `useReducedMotion()`); content is visible without it. No loops other than the spinner; no parallax, bounce or pulsing dots.
 - Allowed where the screen already has the behaviour: skeleton cross-fading to content, `scaleX` progress bars, one 120ms shake on a failed submit (never under reduced motion), the label stamp landing on a real save.
+
+### Moments (the only motion beyond the rules above)
+
+- **Money map** (`src/components/landing/MoneyMap.tsx`, home page): assembles once, shows each part once, then rests. Choosing a part changes the label. In the pinned run it goes from separate parts to one joined plan.
+- **Globe** (`src/components/landing/MarketGlobe.tsx`, home page, capable devices only): its own file, fetched when on screen. Fills its column and keeps turning, once in 48 seconds, with a pause button; drag to spin it. Nothing is drawn while it is off screen. The one 3D object and the one loop.
+- **Theme change** (`ThemeToggle`): the new theme opens in a circle from the switch, 520ms.
+- **Figures** (`AnimatedFigure`): net position counts up once per visit, over 700ms, then only from the old value to a new one. A figure that answers something the person just changed (calculators, the debt plan) moves in 300ms or less. All end on the exact formatted value.
+- **Bars** (`dose-fill` in `src/index.css`): tracks fill once on arrival, 700ms. Chart lines may move to new values in 300ms or less.
+- **Reordering**: holdings and debts slide to their new places over 300ms.
+- **Goal reached**: the amount added lifts off the bar, the row comes into view, and the `dose-stamp` lands in place of the Add box. After that it is simply there.
+
+Behind sign-in nothing loops or tilts, and only the header is glass. The globe’s pause symbol is the one other place for glass: a clear circle that shows only while it is pointed at, focused or just pressed. All of it is still under reduced motion.
 
 ## Every data region has four states
 
