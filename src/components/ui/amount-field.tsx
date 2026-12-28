@@ -3,6 +3,7 @@ import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { cleanNumberText, settleNumber } from '@/lib/numberText';
 
 interface AmountFieldProps {
   id: string;
@@ -23,9 +24,14 @@ interface AmountFieldProps {
   help?: string;
 }
 
-/** A number to type or slide. `value` is always usable: while the box holds something that is not, the last good value stays. */
+/**
+ * A number to type or slide. `value` is always usable: while the box holds something that is not, the last good value stays.
+ * Only digits (and a decimal point where the step has fractions) can be typed. Leaving the box settles it: empty goes
+ * back to the last good value, and a number out of range moves to the nearest end, so no error is left behind.
+ */
 export function AmountField({ id, label, value, onChange, from, to, step, min = from, max, problem, say, help }: AmountFieldProps) {
   const [text, setText] = useState(String(value));
+  const whole = Number.isInteger(step);
   const typed = Number(text);
   const usable = text.trim() !== '' && Number.isFinite(typed) && typed >= min && typed <= max;
 
@@ -40,17 +46,25 @@ export function AmountField({ id, label, value, onChange, from, to, step, min = 
         <Label htmlFor={id} className="leading-snug text-foreground">{label}</Label>
         <Input
           id={id}
-          type="number"
-          inputMode="decimal"
+          type="text"
+          inputMode={whole ? 'numeric' : 'decimal'}
+          autoComplete="off"
           className="w-32 shrink-0 text-right font-figure"
           value={text}
           aria-invalid={!usable}
           aria-describedby={!usable || help ? `${id}-message` : undefined}
           onChange={(event) => {
-            setText(event.target.value);
-            const next = Number(event.target.value);
-            if (event.target.value.trim() !== '' && Number.isFinite(next) && next >= min && next <= max) onChange(next);
+            const cleaned = cleanNumberText(event.target.value, !whole);
+            setText(cleaned);
+            const next = Number(cleaned);
+            if (cleaned !== '' && Number.isFinite(next) && next >= min && next <= max) onChange(next);
           }}
+          onBlur={() => {
+            const settled = settleNumber(text, value, min, max, whole);
+            setText(String(settled));
+            if (settled !== value) onChange(settled);
+          }}
+          onKeyDown={(event) => { if (event.key === 'Enter') event.currentTarget.blur(); }}
         />
       </div>
       <Slider
