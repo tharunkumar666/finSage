@@ -1,0 +1,52 @@
+[
+  {
+    "name": "one buy",
+    "trades": [["buy", "2026-01-10", 10, 100, 0]],
+    "units": 10, "cost": 1000, "realised": 0
+  },
+  {
+    "name": "charges on a buy add to the cost",
+    "trades": [["buy", "2026-01-10", 10, 100, 20]],
+    "units": 10, "cost": 1020, "realised": 0
+  },
+  {
+    "name": "partial sell takes the oldest lot first",
+    "trades": [["buy", "2026-01-10", 10, 100, 0], ["buy", "2026-03-10", 10, 200, 0], ["sell", "2026-04-10", 15, 300, 0]],
+    "units": 5, "cost": 1000, "realised": 2500
+  },
+  {
+    "name": "charges on a sell come off the money received",
+    "trades": [["buy", "2026-01-10", 10, 100, 0], ["sell", "2026-02-10", 4, 150, 10]],
+    "units": 6, "cost": 600, "realised": 190
+  },
+  {
+    "name": "same-day buy counts before the sell",
+    "trades": [["sell", "2026-05-01", 5, 120, 0], ["buy", "2026-05-01", 5, 100, 0]],
+    "units": 0, "cost": 0, "realised": 100
+  },
+  {
+    "name": "a sell dated before its buy is too big",
+    "trades": [["buy", "2026-05-02", 5, 100, 0], ["sell", "2026-05-01", 5, 120, 0]],
+    "error": "oversell"
+  },
+  {
+    "name": "backdated sell between two buys",
+    "trades": [["buy", "2026-01-01", 10, 100, 0], ["buy", "2026-06-01", 10, 50, 0], ["sell", "2026-03-01", 10, 80, 0]],
+    "units": 10, "cost": 500, "realised": -200
+  },
+  {
+    "name": "selling everything leaves nothing held",
+    "trades": [["buy", "2026-01-01", 3, 100, 0], ["buy", "2026-02-01", 2, 110, 0], ["sell", "2026-03-01", 5, 120, 0]],
+    "units": 0, "cost": 0, "realised": 80
+  },
+  {
+    "name": "fractional fund units",
+    "trades": [["buy", "2026-01-01", 12.345, 40.5, 0], ["sell", "2026-02-01", 2.345, 42, 0]],
+    "units": 10, "cost": 405, "realised": 3.5175
+  },
+  {
+    "name": "selling more than held",
+    "trades": [["buy", "2026-01-01", 3, 100, 0], ["sell", "2026-02-01", 4, 120, 0]],
+    "error": "oversell"
+  }
+]

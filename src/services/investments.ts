@@ -1,11 +1,14 @@
 import { supabase } from '@/integrations/supabase/client';
 import type { Investment, CreateInvestmentDTO, UpdateInvestmentDTO } from '@/types';
 import type { DailyValue } from '@/lib/valueHistory';
+import type { Trade } from '@/lib/ledger';
 
+/** Holdings with units still held. Fully sold ones are kept for their records; see fetchSoldInvestments. */
 export async function fetchInvestments(): Promise<Investment[]> {
   const { data, error } = await supabase
     .from('investments')
     .select('*')
+    .gt('shares', 0)
     .order('created_at', { ascending: false });
 
   if (error) throw new Error(error.message);
@@ -55,4 +58,69 @@ export async function fetchDailyValues(): Promise<DailyValue[]> {
 
   if (error) throw new Error(error.message);
   return (data ?? []).map((row) => ({ date: row.snapshot_date, value: Number(row.value_inr), invested: Number(row.invested_inr) }));
+}
+
+/** Holdings that were sold in full. */
+export async function fetchSoldInvestments(): Promise<Investment[]> {
+  const { data, error } = await supabase
+    .from('investments')
+    .select('*')
+    .eq('shares', 0)
+    .order('updated_at', { ascending: false });
+
+  if (error) throw new Error(error.message);
+  return data as Investment[];
+}
+
+const tradeColumns = 'id, investment_id, side, trade_date, units, price, charges, note, created_at';
+const toTrade = (row: Record<string, unknown>): Trade => ({
+  id: String(row.id),
+  investment_id: String(row.investment_id),
+  side: row.side === 'sell' ? 'sell' : 'buy',
+  trade_date: String(row.trade_date),
+  units: Number(row.units),
+  price: Number(row.price),
+  charges: Number(row.charges ?? 0),
+  note: (row.note as string | null) ?? null,
+  created_at: String(row.created_at),
+});
+
+/** Every buy and sell the person has written down, oldest first. */
+export async function fetchTrades(): Promise<Trade[]> {
+  const { data, error } = await supabase
+    .from('investment_trades')
+    .select(tradeColumns)
+    .order('trade_date', { ascending: true })
+    .order('created_at', { ascending: true })
+    .limit(5000);
+
+  if (error) throw new Error(error.message);
+  return (data ?? []).map(toTrade);
+}
+
+export interface TradeInput {
+  investment_id: string;
+  side: Trade['side'];
+  trade_date: string;
+  units: number;
+  price: number;
+  charges: number;
+  note: string | null;
+}
+
+export async function addTrade(input: TradeInput): Promise<Trade> {
+  const { data, error } = await supabase.from('investment_trades').insert(input).select(tradeColumns).single();
+  if (error) throw new Error(error.message);
+  return toTrade(data);
+}
+
+export async function updateTrade(id: string, input: Omit<TradeInput, 'investment_id'>): Promise<Trade> {
+  const { data, error } = await supabase.from('investment_trades').update(input).eq('id', id).select(tradeColumns).single();
+  if (error) throw new Error(error.message);
+  return toTrade(data);
+}
+
+export async function deleteTrade(id: string): Promise<void> {
+  const { error } = await supabase.from('investment_trades').delete().eq('id', id);
+  if (error) throw new Error(error.message);
 }

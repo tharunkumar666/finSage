@@ -5,10 +5,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DeltaPill } from '@/components/ui/delta-pill';
 import { inr } from '@/components/investments/figures';
-import { useDailyValues } from '@/hooks/useInvestments';
+import { useDailyValues, useTrades } from '@/hooks/useInvestments';
+import { enteredDay, replayTrades } from '@/lib/ledger';
 import {
-  SETTLED_DAYS, availableRanges, buildValuePoints, gainChange, indiaToday, pointsInRange, shortDate, spanDays,
-  type ValuePoint, type ValueRange,
+  SETTLED_DAYS, availableRanges, buildValuePoints, gainChange, indiaToday, pointsInRange, shortDate, spanDays, withRealised,
+  type RealisedEntry, type ValuePoint, type ValueRange,
 } from '@/lib/valueHistory';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -27,13 +28,27 @@ const RANGE_LABEL: Record<ValueRange, string> = { '1M': 'Last month', '3M': 'Las
 const ValueHistory = ({ investments }: ValueHistoryProps) => {
   const reduceMotion = useReducedMotion();
   const { data: saved, isLoading, isError } = useDailyValues(investments.length > 0);
+  const { data: trades } = useTrades(investments.length > 0);
   const [range, setRange] = useState<ValueRange>('All');
 
   const points = useMemo(() => {
     const value = investments.reduce((sum, inv) => sum + inv.totalValue, 0);
     const invested = investments.reduce((sum, inv) => sum + (inv.totalValue - inv.gainLoss), 0);
-    return buildValuePoints(saved ?? [], { date: indiaToday(), value, invested });
-  }, [saved, investments]);
+    // Each sale's profit, dated by when it was written down, so selling is not drawn as a loss.
+    const entries: RealisedEntry[] = [];
+    const byHolding = new Map<string, NonNullable<typeof trades>>();
+    for (const trade of trades ?? []) byHolding.set(trade.investment_id, [...(byHolding.get(trade.investment_id) ?? []), trade]);
+    for (const list of byHolding.values()) {
+      try {
+        const { sales } = replayTrades(list);
+        for (const sale of sales) {
+          const trade = list.find((t) => t.id === sale.tradeId);
+          if (trade) entries.push({ day: enteredDay(trade), profit: sale.profit });
+        }
+      } catch { /* left out if its trades do not add up */ }
+    }
+    return withRealised(buildValuePoints(saved ?? [], { date: indiaToday(), value, invested }), entries);
+  }, [saved, investments, trades]);
 
   const ranges = availableRanges(points);
   const activeRange = ranges.includes(range) ? range : 'All';

@@ -2,17 +2,18 @@ import { IndiaStockMenuItems } from './IndiaStockLinks';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { BarChart3, Trash2, Edit2, MoreVertical } from 'lucide-react';
+import { BarChart3, Trash2, Edit2, MoreVertical, Plus, Minus, ListOrdered } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DeltaPill } from '@/components/ui/delta-pill';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { inr } from '@/components/investments/figures';
 import StockInsightsDialog from '@/components/investments/StockInsightsDialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { nseKey, useNseSnapshots } from '@/hooks/useNseSnapshots';
 import { symbolLine } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
+import type { TradeSide } from '@/lib/ledger';
 
 interface InvestmentHoldingsProps {
   investments: InvestmentWithMetrics[];
@@ -20,6 +21,8 @@ interface InvestmentHoldingsProps {
   onEdit: (investment: InvestmentWithMetrics) => void;
   onDelete: (id: string) => void;
   onAdd: () => void;
+  onTrade: (investment: InvestmentWithMetrics, side: TradeSide) => void;
+  onShowTrades: (investment: InvestmentWithMetrics) => void;
 }
 
 const headClass = 'px-3 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap';
@@ -33,7 +36,7 @@ const orders = {
 };
 type Order = keyof typeof orders;
 
-const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }: InvestmentHoldingsProps) => {
+const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd, onTrade, onShowTrades }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
   const [order, setOrder] = useState<Order>('value');
   const rows = useMemo(() => [...investments].sort(orders[order].compare), [investments, order]);
@@ -139,6 +142,19 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd }:
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => onTrade(investment, 'buy')} className="min-h-11">
+                          <Plus className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          Buy more
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onTrade(investment, 'sell')} className="min-h-11">
+                          <Minus className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          Sell
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => onShowTrades(investment)} className="min-h-11">
+                          <ListOrdered className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                          Trades
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
                         {hasInsights(investment.symbol) && (
                           <DropdownMenuItem onClick={() => { setInsightsFor(investment); setInsightsOpen(true); }} className="min-h-11">
                             <BarChart3 className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />

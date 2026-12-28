@@ -1,5 +1,9 @@
+import { useMemo } from 'react';
 import { DeltaPill } from '@/components/ui/delta-pill';
-import { inr } from '@/components/investments/figures';
+import { inr, signedPercent } from '@/components/investments/figures';
+import { useTrades } from '@/hooks/useInvestments';
+import { replayTrades, returnsFor } from '@/lib/ledger';
+import { indiaToday } from '@/lib/valueHistory';
 import { holdingLabel } from '@/lib/symbols';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -37,11 +41,36 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
   const totalGainLoss = investments.reduce((sum, inv) => sum + inv.gainLoss, 0);
   const todayChangePercent = totalValue > 0 ? (totalGainLoss / (totalValue - totalGainLoss)) * 100 : 0;
 
+  // Sales and returns come from every trade, sold holdings included.
+  const { data: trades } = useTrades();
+  const fromTrades = useMemo(() => {
+    if (!trades || trades.length === 0) return null;
+    const byHolding = new Map<string, typeof trades>();
+    for (const trade of trades) byHolding.set(trade.investment_id, [...(byHolding.get(trade.investment_id) ?? []), trade]);
+    let realised = 0;
+    let sold = false;
+    for (const list of byHolding.values()) {
+      try {
+        const replay = replayTrades(list);
+        realised += replay.realisedProfit;
+        sold ||= replay.sales.length > 0;
+      } catch { /* a holding whose trades do not add up is left out */ }
+    }
+    return { realised, sold, returns: returnsFor(trades, totalValue, indiaToday()) };
+  }, [trades, totalValue]);
+  const returnStat = fromTrades?.returns.yearly != null
+    ? { label: 'Yearly return', value: <span className="font-figure text-xl text-foreground">{signedPercent(fromTrades.returns.yearly * 100)}</span> }
+    : fromTrades?.returns.overall != null
+      ? { label: 'Return so far', value: <span className="font-figure text-xl text-foreground">{signedPercent(fromTrades.returns.overall * 100)}</span> }
+      : null;
+
   const stats = [
     { label: 'Total gain/loss', value: <DeltaPill value={totalGainLoss} /> },
     { label: 'Return %', value: <DeltaPill value={todayChangePercent} format="percent" /> },
     { label: 'Holdings', value: <span className="font-figure text-xl text-foreground">{investments.length}</span> },
     { label: 'Portfolio value', value: <span className="font-figure text-xl text-foreground">{inr(totalValue)}</span> },
+    ...(fromTrades ? [{ label: 'Profit from sales', value: fromTrades.sold ? <DeltaPill value={fromTrades.realised} /> : <span className="text-sm text-muted-foreground">No sales yet</span> }] : []),
+    ...(returnStat ? [returnStat] : []),
   ];
 
   return (
@@ -82,7 +111,7 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
 
       <section aria-labelledby="performance-title">
         <h2 id="performance-title" className="text-xl text-foreground">Performance summary</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Based on your actual holdings</p>
+        <p className="mt-1 text-sm text-muted-foreground">Based on your actual holdings and trades</p>
         <dl className="mt-4 grid grid-cols-2 border-t border-border">
           {stats.map((stat, index) => (
             <div
@@ -94,6 +123,9 @@ export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
             </div>
           ))}
         </dl>
+        {returnStat?.label === 'Return so far' && (
+          <p className="mt-3 text-sm text-muted-foreground">Everything gained, held and sold, against everything put in. A yearly return shows once your first trade is a year old.</p>
+        )}
       </section>
     </div>
   );
