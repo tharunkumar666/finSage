@@ -93,6 +93,11 @@ export default {
 					soft: 'hsl(var(--error-soft))'
 				},
 				// Compartment tints: identity of a part of the plan, never a state.
+				data: {
+					investments: 'var(--d-investments)',
+					goals: 'var(--d-goals)',
+					debt: 'var(--d-debt)'
+				},
 				compartment: {
 					investments: 'hsl(var(--investments))',
 					goals: 'hsl(var(--goals))',

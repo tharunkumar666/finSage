@@ -9,8 +9,9 @@ import PageTransition from '@/components/PageTransition';
 import PortfolioChart from '@/components/dashboard/PortfolioChart';
 import DashboardMetrics from '@/components/dashboard/DashboardMetrics';
 import DashboardGoals from '@/components/dashboard/DashboardGoals';
-import MarketView from '@/components/dashboard/MarketView';
-import MarketNewsPanel from '@/components/dashboard/MarketNewsPanel';
+import MarketsCard from '@/components/dashboard/MarketsCard';
+import NextStepCard from '@/components/dashboard/NextStepCard';
+import FirstMoney from '@/components/dashboard/FirstMoney';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { usePreferences } from '@/hooks/usePreferences';
@@ -29,6 +30,7 @@ const Dashboard = () => {
   const investments = data?.investments ?? [];
   const debts = data?.debts ?? [];
   const goals = data?.goals ?? [];
+  const hasMoney = investments.length + debts.length + goals.length > 0;
   const userName = user?.user_metadata?.name || user?.email?.split('@')[0] || 'Investor';
 
   const retry = async () => {
@@ -41,7 +43,7 @@ const Dashboard = () => {
   };
 
   return (
-    <div className="relative min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="relative min-h-dvh bg-background">
       <Header />
       <AnimatePresence mode="popLayout" initial={false}>
         {isLoading ? (
@@ -76,24 +78,28 @@ const Dashboard = () => {
           </PageTransition>
         ) : (
           <PageTransition key="content">
-            <main id="main-content" role="main" className={`${container} py-6 sm:py-8`}>
+            <main id="main-content" role="main" className={`${container} py-8 sm:py-10`}>
               <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                <h1 className="font-display text-2xl text-foreground sm:text-3xl">Your money picture</h1>
+                <h1 className="text-3xl text-foreground sm:text-4xl">Your money picture</h1>
                 <p className="text-sm text-muted-foreground">Welcome back, {userName}</p>
               </div>
 
+              {hasMoney ? <>
               <DashboardMetrics investments={investments} debts={debts} showInvestments={showInvestments} showDebt={showDebt} />
+              <NextStepCard goals={goals} debts={showDebt ? debts : []} />
+              </> : <FirstMoney />}
 
               <section
                 aria-label="Portfolio, goals, and market briefing"
-                className="mt-8 grid gap-6 lg:gap-8"
+                className="mt-6 grid gap-6 lg:gap-8"
               >
+                {hasMoney && <>
                 <div className={`grid gap-6 lg:gap-8 ${showInvestments ? 'lg:grid-cols-[repeat(2,minmax(0,1fr))]' : ''}`}>
                   {showInvestments && <PortfolioChart investments={investments} />}
                   <DashboardGoals goals={goals} />
                 </div>
-                {showNews && <MarketView />}
-                {showNews && <MarketNewsPanel />}
+                </>}
+                {showNews && <MarketsCard />}
               </section>
             </main>
             <Footer />

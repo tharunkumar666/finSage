@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { AlertCircle, Plus, Edit2, MoreVertical, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -64,6 +64,8 @@ const Goals = () => {
   const [removing, setRemoving] = useState<Goal | null>(null);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+  const [justReached, setJustReached] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ id: string; amount: number; at: number } | null>(null);
   const [newGoalErrors, setNewGoalErrors] = useState<{ name?: string; target?: string }>({});
   const reduceMotion = useReducedMotion();
   const addFormShake = useAnimationControls();
@@ -108,9 +110,12 @@ const Goals = () => {
     const goal = goals.find((item) => item.id === id);
     if (!goal) return;
     const next = { ...goal, ...updates };
+    const isReached = (item: Goal) => item.target > 0 && item.current >= item.target;
+    // The stamp shows once the saved goal comes back; this only lets it land instead of simply being there.
+    if (isReached(next) && !isReached(goal)) setJustReached(id);
     updateGoalMutation.mutate(
       { id, name: next.name, target_amount: next.target, current_amount: next.current, target_date: next.deadline || undefined, category: next.category },
-      { onError: saveFailed },
+      { onSuccess: () => { if (next.current > goal.current) setAdded({ id, amount: next.current - goal.current, at: Date.now() }); }, onError: saveFailed },
     );
   };
 
@@ -122,6 +127,12 @@ const Goals = () => {
     });
   };
 
+  // The question card above changes as a goal is reached, so its row is brought back into view for the stamp.
+  const reachedShows = goals.some((goal) => goal.id === justReached && goal.target > 0 && goal.current >= goal.target);
+  useEffect(() => {
+    if (reachedShows) document.getElementById(`goal-${justReached}`)?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+  }, [reachedShows, justReached, reduceMotion]);
+
   const totalGoalsAmount = goals.reduce((sum, goal) => sum + goal.target, 0);
   const totalSavedAmount = goals.reduce((sum, goal) => sum + goal.current, 0);
   const overallProgress = totalGoalsAmount > 0 ? (totalSavedAmount / totalGoalsAmount) * 100 : 0;
@@ -131,7 +142,7 @@ const Goals = () => {
     : { initial: { opacity: 0, y: 6 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0 }, transition: { duration: 0.22, ease } };
 
   return (
-    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background">
       <Header />
 
       <PageTransition>
@@ -139,23 +150,22 @@ const Goals = () => {
         <div className="mb-8 flex flex-col gap-5 border-b border-border pb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="text-3xl text-foreground sm:text-4xl">Financial goals</h1>
-            <p className="mt-3 text-base text-muted-foreground">Track and achieve your financial milestones</p>
           </div>
 
           <Dialog open={isDialogOpen} onOpenChange={(open) => { setIsDialogOpen(open); if (!open) setNewGoalErrors({}); }}>
-            <DialogTrigger asChild>
+            {(isLoading || goals.length > 0) && <DialogTrigger asChild>
               <Button type="button" className="w-full sm:w-auto">
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add goal
               </Button>
-            </DialogTrigger>
+            </DialogTrigger>}
             <DialogContent sections>
               <DialogHeader>
                 <DialogTitle>Add a goal</DialogTitle>
                 <DialogDescription>Set a new financial goal to work towards</DialogDescription>
               </DialogHeader>
               <motion.form animate={addFormShake} onSubmit={submitNewGoal} className="flex min-h-0 flex-col">
-                <DialogBody className="space-y-2">
+                <DialogBody className="space-y-3">
                 <div className="space-y-2">
                   <Label htmlFor="goalName">Goal name</Label>
                   <Input
@@ -289,7 +299,7 @@ const Goals = () => {
                 <ul className="mt-3 divide-y divide-border border-y border-border">
                   <AnimatePresence initial={false}>
                     {goals.map((goal) => (
-                      <motion.li key={goal.id} {...arrive} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center md:gap-6">
+                      <motion.li key={goal.id} id={`goal-${goal.id}`} {...arrive} className="grid grid-cols-[minmax(0,1fr)_auto] gap-4 py-5 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1.4fr)_minmax(0,1fr)_auto] md:items-center md:gap-6">
                         <div className="min-w-0">
                           <h3 className="truncate text-lg text-foreground">{goal.name}</h3>
                           <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
@@ -316,7 +326,8 @@ const Goals = () => {
                           </DropdownMenuContent>
                         </DropdownMenu>
 
-                        <div className="col-span-2 min-w-0 md:col-span-1">
+                        <div className="relative col-span-2 min-w-0 md:col-span-1">
+                          {added?.id === goal.id && <span key={added.at} className="dose-added" aria-hidden="true">+{formatRupees(added.amount)}</span>}
                           <div className="flex items-baseline justify-between gap-3 font-figure text-sm">
                             <span className="min-w-0 truncate"><span className="font-medium text-foreground">{formatRupees(goal.current)}</span> <span className="text-muted-foreground">of {formatRupees(goal.target)}</span></span>
                             <span className="font-medium text-foreground">{goal.progress}%</span>
@@ -324,7 +335,13 @@ const Goals = () => {
                           <Track value={goal.progress} label={`${goal.name} progress`} className="mt-2 h-2" />
                         </div>
 
-                        <div className="col-span-2 flex gap-2 md:col-span-1">
+                        <div className="col-span-2 min-w-0 md:col-span-1">
+                          <div role="status">
+                          {goal.target > 0 && goal.current >= goal.target && (
+                            <p className={cn('dose-stamp my-1 ml-1', justReached === goal.id && 'dose-stamp--land')}>Goal reached</p>
+                          )}
+                          </div>
+                          {goal.current < goal.target && <div className="flex gap-2">
                           <Input
                             type="number"
                             inputMode="numeric"
@@ -355,6 +372,7 @@ const Goals = () => {
                           >
                             Add
                           </Button>
+                          </div>}
                         </div>
 
                       </motion.li>
@@ -489,7 +507,7 @@ function Track({ value, label, className = '' }: { value: number; label: string;
       className={cn('relative w-full overflow-hidden rounded-pill bg-muted', className)}
     >
       <div
-        className="h-full w-full origin-left rounded-pill bg-foreground transition-transform duration-long ease-dose motion-reduce:transition-none"
+        className="dose-fill h-full w-full origin-left rounded-pill bg-data-goals transition-transform duration-long ease-dose motion-reduce:transition-none"
         style={{ transform: `scaleX(${clamped / 100})` }}
       />
     </div>

@@ -237,7 +237,7 @@ const RiskQuiz = () => {
 
   if (saveFailed) {
     return (
-      <div className="min-h-screen bg-background pb-20 md:pb-0">
+      <div className="min-h-screen bg-background">
         <Header />
         <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
           <section aria-labelledby="risk-unsaved-title" className="mx-auto max-w-xl">
@@ -259,7 +259,7 @@ const RiskQuiz = () => {
 
   if (isCompleted) {
     return (
-      <div className="min-h-screen bg-background pb-20 md:pb-0">
+      <div className="min-h-screen bg-background">
         <Header />
 
         <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">
@@ -292,7 +292,7 @@ const RiskQuiz = () => {
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               {hasInvestments ? (
                 <Button onClick={handleContinue} size="lg">
-                  Improve investment
+                  Explore research topics
                   <ArrowRight aria-hidden="true" />
                 </Button>
               ) : (
@@ -322,7 +322,7 @@ const RiskQuiz = () => {
   const pickedScore = isProcessing ? answers[currentQuestion] : undefined;
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
       <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-10 sm:px-6 sm:py-14 lg:px-16">

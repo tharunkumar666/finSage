@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ArrowRight, BarChart3, Calculator, CircleDollarSign, Compass, LineChart, Newspaper, ShieldCheck, Target } from 'lucide-react';
+import { ArrowRight, BarChart3, Calculator, Compass, CreditCard, LineChart, Newspaper, ShieldCheck, Target } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
@@ -10,7 +10,7 @@ import '@/styles/pages.css';
 const features: { icon: typeof BarChart3; title: string; description: string; href: string; part?: 'investments' | 'goals' | 'debt' }[] = [
   { icon: BarChart3, title: 'Track investments', description: 'Record holdings and review their value in one place.', href: '/investments', part: 'investments' },
   { icon: Target, title: 'Plan goals', description: 'Set a target, add contributions, and follow your progress.', href: '/goals', part: 'goals' },
-  { icon: CircleDollarSign, title: 'Plan debt repayment', description: 'Compare snowball and avalanche payoff approaches.', href: '/debt', part: 'debt' },
+  { icon: CreditCard, title: 'Plan debt repayment', description: 'Compare snowball and avalanche payoff approaches.', href: '/debt', part: 'debt' },
   { icon: Calculator, title: 'Run the numbers', description: 'Explore savings, investment, and repayment scenarios with calculators.', href: '/calculators' },
   { icon: Compass, title: 'Explore your risk profile', description: 'Use a short questionnaire to reflect on how you view investment risk.', href: '/quiz' },
   { icon: LineChart, title: 'See the market at the close', description: 'Check the main Indian indices and sectors, and how your NSE stocks compare with their past year. End-of-day figures from NSE India.', href: '/dashboard' },

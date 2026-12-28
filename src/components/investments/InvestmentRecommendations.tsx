@@ -3,7 +3,6 @@ import { usePreferences } from '@/hooks/usePreferences';
 import { supabase } from '@/integrations/supabase/client';
 import { useEffect, useRef, useState } from 'react';
 import { AlertCircle, BookOpenCheck, RefreshCw, Sparkles } from 'lucide-react';
-import { useToast } from '@/hooks/use-toast';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Button } from '@/components/ui/button';
@@ -49,7 +48,6 @@ function readCachedAdvice(key: string): StoredAdvice | null {
 }
 
 const InvestmentRecommendations = ({ investments }: InvestmentRecommendationsProps) => {
-  const { toast } = useToast();
   const { user } = useAuth();
   const { shareRiskProfile } = usePreferences();
   // Sent only when allowed in Settings, and only the person's own result.
@@ -134,7 +132,6 @@ const InvestmentRecommendations = ({ investments }: InvestmentRecommendationsPro
       console.error('Error fetching recommendations:', error);
       const message = error instanceof Error ? error.message : 'Please try again later.';
       setErrorMessage(message);
-      toast({ title: 'AI notes unavailable', description: message, variant: 'destructive' });
     } finally {
       requestInFlight.current = false;
       setIsLoading(false);
@@ -162,7 +159,7 @@ const InvestmentRecommendations = ({ investments }: InvestmentRecommendationsPro
             </Button>
           </div>
         )}
-        {!recommendations && !isLoading && (
+        {!recommendations && !isLoading && !errorMessage && (
           <div className="dose-plastic dose-plastic--investments rounded-card px-6 py-10 text-center">
             <h3 className="mx-auto text-lg text-foreground">No learning notes yet</h3>
             <p className="mx-auto mb-5 mt-2 max-w-md text-sm text-muted-foreground">Generate an educational summary. It may be incomplete or inaccurate and is not investment advice.</p>

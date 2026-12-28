@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react';
 import { DeltaPill } from '@/components/ui/delta-pill';
+import { AnimatedFigure } from '@/components/ui/animated-figure';
+import { useAuth } from '@/contexts/AuthContext';
+import { buildDebtReport } from '@/lib/reportStats';
 import type { Investment, Debt } from '@/types';
 
 interface DashboardMetricsProps {
@@ -11,21 +14,23 @@ interface DashboardMetricsProps {
 }
 
 // Signed rupee figure with a true minus sign, so a negative never reads as a hyphen.
-const formatRupees = (value: number) => `${value < 0 ? '−' : ''}₹${Math.abs(value).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const formatRupees = (value: number) => `${value < 0 ? '−' : ''}₹${Math.abs(value).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
 
 const DashboardMetrics = ({ investments, debts, showInvestments = true, showDebt = true }: DashboardMetricsProps) => {
+  const { user } = useAuth();
   const totalInvestmentValue = investments.reduce((sum, investment) => sum + investment.shares * investment.current_price, 0);
   const totalPurchaseValue = investments.reduce((sum, investment) => sum + investment.shares * (investment.purchase_price ?? investment.current_price), 0);
   const overallGainLoss = totalPurchaseValue > 0 ? ((totalInvestmentValue - totalPurchaseValue) / totalPurchaseValue) * 100 : 0;
   const totalDebt = debts.reduce((sum, debt) => sum + debt.balance, 0);
-  const averageDebtRate = debts.length > 0 ? debts.reduce((sum, debt) => sum + debt.interest_rate, 0) / debts.length : 0;
+  // The same balance-weighted rate as Reports.
+  const averageDebtRate = buildDebtReport(debts).averageRate;
   const netPosition = totalInvestmentValue - totalDebt;
 
   // Net position leads: it is the one figure the overview is read for. The two that make it up sit beside it.
-  const allMetrics: { title: string; value: string; detail: ReactNode; shown?: boolean }[] = [
+  const allMetrics: { title: string; value: ReactNode; detail: ReactNode; shown?: boolean }[] = [
     {
       title: 'Net position',
-      value: formatRupees(netPosition),
+      value: <AnimatedFigure value={netPosition} format={formatRupees} remember={`net-position:${user?.id}`} />,
       detail: 'Investments minus recorded debt',
     },
     {
@@ -53,19 +58,19 @@ const DashboardMetrics = ({ investments, debts, showInvestments = true, showDebt
   const metrics = allMetrics.filter((metric) => metric.shown !== false);
 
   const cellClass = [
-    'col-span-2 py-5 sm:col-span-1 sm:pr-6',
-    'border-t border-border py-5 pr-4 sm:border-l sm:border-t-0 sm:px-6',
-    'border-l border-t border-border py-5 pl-4 sm:border-t-0 sm:px-6',
+    'col-span-2 py-5 lg:col-span-1 lg:pr-6',
+    'border-t border-border py-5 pr-4 lg:border-l lg:border-t-0 lg:px-6',
+    'border-l border-t border-border py-5 pl-4 lg:border-t-0 lg:px-6',
   ];
 
   return (
     <section aria-label="Key financial figures">
-      <dl className={`grid grid-cols-2 border-y border-border ${metrics.length === 3 ? 'sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]' : metrics.length === 2 ? 'sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : 'sm:grid-cols-1'}`}>
+      <dl className={`grid grid-cols-2 border-y border-border ${metrics.length === 3 ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]' : metrics.length === 2 ? 'lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]' : 'lg:grid-cols-1'}`}>
         {metrics.map(({ title, value, detail }, index) => (
-          <div key={title} className={`min-w-0 ${cellClass[index]} ${metrics.length === 2 && index === 1 ? 'max-sm:col-span-2' : ''}`}>
+          <div key={title} className={`min-w-0 ${cellClass[index]} ${metrics.length === 2 && index === 1 ? 'max-lg:col-span-2' : ''}`}>
             <dt className="text-sm text-muted-foreground">{title}</dt>
             <dd
-              className={`mt-1.5 break-words font-figure font-medium leading-tight text-foreground ${
+              className={`mt-1.5 whitespace-nowrap font-figure font-medium leading-tight text-foreground ${
                 index === 0 ? 'text-3xl sm:text-4xl' : 'text-xl sm:text-2xl'
               }`}
             >

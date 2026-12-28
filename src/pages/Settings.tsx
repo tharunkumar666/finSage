@@ -346,11 +346,11 @@ const Settings = () => {
   const triggerClass = 'min-h-11 flex-auto justify-center gap-2.5 rounded-control px-1.5 sm:flex-none sm:justify-start sm:px-3 max-sm:[&_svg]:hidden text-sm font-medium text-muted-foreground shadow-none hover:bg-accent hover:text-foreground data-[state=active]:bg-signal-soft data-[state=active]:text-signal-on-soft data-[state=active]:shadow-none data-[state=active]:hover:bg-signal-soft motion-reduce:transition-none';
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
       <PageTransition>
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
         <div className="mx-auto max-w-5xl">
           <header className="mb-6 border-b border-border pb-6 sm:mb-8">
             <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
@@ -562,13 +562,13 @@ const Settings = () => {
               <TabsContent value="preferences" className="mt-0 space-y-6">
                 {/* Theme saves the moment it changes (ThemeContext), so this region has no save button. */}
                 <SettingsRegion>
-                  <SettingsGroup id="theme-settings" title="Theme settings" description="Light is the default. Night is opt-in and applies straight away.">
+                  <SettingsGroup id="theme-settings" title="Theme settings" description="Changes straight away and is remembered.">
                     <div className="py-4">
                       <div role="group" aria-labelledby="theme-settings-title" className="inline-flex w-full gap-1 rounded-[calc(var(--radius-input)+4px)] bg-muted p-1 sm:w-auto">
                         {([
-                          { value: 'light', label: 'Light', note: 'Default', Icon: Sun },
-                          { value: 'dark', label: 'Night', note: 'Opt-in', Icon: Moon },
-                        ] as const).map(({ value, label, note, Icon }) => {
+                          { value: 'light', label: 'Light', Icon: Sun },
+                          { value: 'dark', label: 'Night', Icon: Moon },
+                        ] as const).map(({ value, label, Icon }) => {
                           const selected = theme === value;
                           return (
                             <button
@@ -583,7 +583,6 @@ const Settings = () => {
                             >
                               <Icon className="h-4 w-4" aria-hidden="true" />
                               {label}
-                              <span className={cn('hidden text-xs sm:inline', selected ? 'text-signal-on-soft' : 'text-muted-foreground')}>{note}</span>
                               {selected && <Check className="h-4 w-4" aria-hidden="true" />}
                             </button>
                           );

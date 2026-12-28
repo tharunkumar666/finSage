@@ -302,10 +302,10 @@ const ProfileCompletion = () => {
   const StepIcon = currentStep === 1 ? User : currentStep === 2 ? Users : CreditCard;
 
   return (
-    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background">
       <Header />
 
-      <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-10 lg:px-16">
+      <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
         <div className="mx-auto max-w-3xl">
           <header className="mb-6 sm:mb-8">
             <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
@@ -336,7 +336,7 @@ const ProfileCompletion = () => {
               />
             </div>
 
-            <ol className="mt-3 grid grid-cols-3 gap-1 sm:gap-2">
+            <ol className="mt-3 flex justify-between gap-1 sm:grid sm:grid-cols-3 sm:gap-2">
               {steps.map(({ step, label, done }) => {
                 const isCurrent = currentStep === step;
                 return (
@@ -364,7 +364,7 @@ const ProfileCompletion = () => {
                         {done && !isCurrent ? <Check className="h-3.5 w-3.5" /> : step}
                       </span>
                       <span className="min-w-0">
-                        <span className={cn('block truncate', isCurrent && 'font-medium')}>{label}</span>
+                        <span className={cn('block truncate', isCurrent ? 'font-medium' : 'max-sm:sr-only')}>{label}</span>
                         <span className="block text-xs text-muted-foreground">{done ? 'Done' : 'To do'}</span>
                       </span>
                     </button>

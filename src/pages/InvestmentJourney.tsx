@@ -351,7 +351,7 @@ const InvestmentJourney = () => {
   const barClass = 'h-full w-full origin-left rounded-pill motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose';
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
       <main id="main-content" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-16">

@@ -24,14 +24,14 @@ export default function IndiaStockLinks({ symbol, isin, className = '' }: { symb
   );
 }
 
-/** The same links as menu items, for the holding menu below `lg`, where the row has no room for them. */
+/** The same links as menu items, for a holding's options menu, so the row itself stays about the money. */
 export function IndiaStockMenuItems({ symbol }: { symbol: string }) {
   const links = indiaStockLinks(symbol);
   if (!links) return null;
   return (
     <>
       {[['Moneycontrol', links.moneycontrol], ['Sensibull options', links.sensibull]].map(([label, href]) => href && (
-        <DropdownMenuItem key={label} asChild className="min-h-11 lg:hidden">
+        <DropdownMenuItem key={label} asChild className="min-h-11">
           <a href={href} target="_blank" rel="noopener noreferrer">
             <ArrowUpRight className="mr-2 h-4 w-4 text-muted-foreground" aria-hidden="true" />
             {label}<span className="sr-only"> (opens in a new tab)</span>

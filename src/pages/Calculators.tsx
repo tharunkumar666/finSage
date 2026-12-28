@@ -1,216 +1,62 @@
-import { useState } from 'react';
-import { motion, useAnimationControls, useReducedMotion } from 'framer-motion';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useReducedMotion } from 'framer-motion';
 import { AlertCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { revealResult } from '@/lib/revealResult';
-import { FieldError } from '@/components/ui/field-error';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Area, CartesianGrid, ComposedChart, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AmountField } from '@/components/ui/amount-field';
+import { AnimatedFigure } from '@/components/ui/animated-figure';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
-import { calculatePayoffPlan, type PayoffPoint } from '@/lib/payoffPlan';
+import { projectGrowth } from '@/lib/growth';
+import { calculatePayoffPlan } from '@/lib/payoffPlan';
 
-interface SIPData {
-  monthlyAmount: number;
-  rate: number;
-  years: number;
-}
+type Calculator = 'sip' | 'stepup' | 'debt';
 
-interface StepUpSIPData {
-  initialAmount: number;
-  stepUpRate: number;
-  rate: number;
-  years: number;
-}
+const calculatorTabs = [
+  { id: 'sip', label: 'SIP' },
+  { id: 'stepup', label: 'Step-up SIP' },
+  { id: 'debt', label: 'Debt payoff' },
+] as const;
 
-interface DebtData {
-  principal: number;
-  rate: number;
-  monthlyPayment: number;
-}
+const copy: Record<Calculator, { title: string; about: string; chart: string }> = {
+  sip: { title: 'SIP calculator', about: 'What a fixed amount every month could grow to', chart: 'How it grows' },
+  stepup: { title: 'Step-up SIP calculator', about: 'What happens when you raise the amount every year', chart: 'How it grows' },
+  debt: { title: 'Debt payoff calculator', about: 'How long one debt takes to clear', chart: 'How the balance falls' },
+};
 
-interface SIPResult {
-  futureValue: number;
-  totalInvested: number;
-  returns: number;
-}
+const formatRupees = (value: number) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+const compactRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`;
+const formatDuration = (months: number) => `${Math.floor(Math.round(months) / 12)}y ${Math.round(months) % 12}m`;
+const years = (value: number) => `${value} ${value === 1 ? 'year' : 'years'}`;
+const percent = (value: number) => `${value}%`;
 
-interface StepUpSIPResult {
-  futureValue: number;
-  totalInvested: number;
-  returns: number;
-}
-
-interface DebtResult {
-  years: number;
-  months: number;
-  totalMonths: number;
-  totalPayment: number;
-  totalInterest: number;
-  paidOff: boolean;
-  projectionLimitReached: boolean;
-  schedule: PayoffPoint[];
-}
+const tooltipStyle = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius-card)', color: 'hsl(var(--popover-foreground))', fontFamily: 'var(--font-figure)', fontVariantNumeric: 'tabular-nums' as const };
+const axisTick = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
+/** A figure that answers a slider moves quickly, so it keeps up with the hand. */
+const QUICK = 260;
 
 const Calculators = () => {
-  const [activeCalculator, setActiveCalculator] = useState<'sip' | 'stepup' | 'debt'>('sip');
-  const [sipData, setSipData] = useState<SIPData>({ monthlyAmount: 5000, rate: 12, years: 5 });
-  const [stepUpData, setStepUpData] = useState<StepUpSIPData>({ initialAmount: 5000, stepUpRate: 10, rate: 12, years: 5 });
-  const [debtData, setDebtData] = useState<DebtData>({ principal: 100000, rate: 15, monthlyPayment: 5000 });
-  const [sipResult, setSipResult] = useState<SIPResult>({ futureValue: 0, totalInvested: 0, returns: 0 });
-  const [stepUpResult, setStepUpResult] = useState<StepUpSIPResult>({ futureValue: 0, totalInvested: 0, returns: 0 });
-  const [debtResult, setDebtResult] = useState<DebtResult>({ years: 0, months: 0, totalMonths: 0, totalPayment: 0, totalInterest: 0, paidOff: false, projectionLimitReached: false, schedule: [] });
-  const [debtInputError, setDebtInputError] = useState<string | null>(null);
-  const [sipCalculated, setSipCalculated] = useState(false);
-  const [stepUpCalculated, setStepUpCalculated] = useState(false);
-  const [debtCalculated, setDebtCalculated] = useState(false);
-
-  const calculateSIP = () => {
-    const monthlyRate = sipData.rate / 12 / 100;
-    const months = sipData.years * 12;
-    const futureValue = monthlyRate === 0
-      ? sipData.monthlyAmount * months
-      : sipData.monthlyAmount * (((1 + monthlyRate) ** months - 1) / monthlyRate);
-    const totalInvested = sipData.monthlyAmount * months;
-    const returns = futureValue - totalInvested;
-
-    setSipResult({
-      futureValue: parseFloat(futureValue.toFixed(0)),
-      totalInvested: parseFloat(totalInvested.toFixed(0)),
-      returns: parseFloat(returns.toFixed(0)),
-    });
-  };
-
-  const calculateStepUpSIP = () => {
-    let futureValue = 0;
-    let totalInvested = 0;
-    let monthlyInvestment = stepUpData.initialAmount;
-    const monthlyRate = stepUpData.rate / 12 / 100;
-
-    for (let year = 1; year <= stepUpData.years; year++) {
-      for (let month = 1; month <= 12; month++) {
-        futureValue += monthlyInvestment;
-        totalInvested += monthlyInvestment;
-        futureValue *= (1 + monthlyRate);
-      }
-      monthlyInvestment *= (1 + stepUpData.stepUpRate / 100);
-    }
-
-    const returns = futureValue - totalInvested;
-
-    setStepUpResult({
-      futureValue: parseFloat(futureValue.toFixed(0)),
-      totalInvested: parseFloat(totalInvested.toFixed(0)),
-      returns: parseFloat(returns.toFixed(0)),
-    });
-  };
-
-  const updateDebtData = (updates: Partial<DebtData>) => {
-    setDebtData((current) => ({ ...current, ...updates }));
-    setDebtCalculated(false);
-    setDebtInputError(null);
-  };
-
-  const calculateDebtPayoff = () => {
-    if (debtData.principal <= 0 || debtData.monthlyPayment <= 0 || debtData.rate < 0 || debtData.rate > 100) {
-      setDebtCalculated(false);
-      setDebtInputError('Enter a positive balance and payment, with an annual rate from 0% to 100%.');
-      return;
-    }
-    setDebtInputError(null);
-    const result = calculatePayoffPlan([{
-      id: 'calculator-debt',
-      name: 'Debt payoff',
-      balance: debtData.principal,
-      interestRate: debtData.rate,
-      minimumPayment: debtData.monthlyPayment,
-    }], 0, 'avalanche');
-    setDebtResult({
-      years: Math.floor(result.totalMonths / 12),
-      months: result.totalMonths % 12,
-      totalMonths: result.totalMonths,
-      totalPayment: Math.round(result.totalPaid),
-      totalInterest: Math.round(result.totalInterest),
-      paidOff: result.paidOff,
-      projectionLimitReached: result.projectionLimitReached,
-      schedule: result.schedule,
-    });
-    setDebtCalculated(true);
-  };
-
-  const handleCalculate = () => {
-    if (activeCalculator === 'sip') {
-      calculateSIP();
-      setSipCalculated(true);
-    } else if (activeCalculator === 'stepup') {
-      calculateStepUpSIP();
-      setStepUpCalculated(true);
-    } else {
-      calculateDebtPayoff();
-    }
-  };
-
-  const resultCalculated = activeCalculator === 'sip'
-    ? sipCalculated
-    : activeCalculator === 'stepup'
-      ? stepUpCalculated
-      : debtCalculated;
-
-  const generateSIPChartData = () => {
-    const chartData = [];
-    let invested = 0;
-    let value = 0;
-    const monthlyRate = sipData.rate / 12 / 100;
-
-    for (let year = 1; year <= sipData.years; year++) {
-      for (let month = 1; month <= 12; month++) {
-        invested += sipData.monthlyAmount;
-        value += sipData.monthlyAmount;
-        value *= (1 + monthlyRate);
-      }
-      chartData.push({
-        year: year,
-        invested: parseFloat(invested.toFixed(0)),
-        value: parseFloat(value.toFixed(0)),
-      });
-    }
-    return chartData;
-  };
-
-  const formatRupees = (value: number) => `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
-
+  const [active, setActive] = useState<Calculator>('sip');
+  const [sip, setSip] = useState({ monthly: 5000, rate: 12, years: 5 });
+  const [step, setStep] = useState({ monthly: 5000, stepUp: 10, rate: 12, years: 5 });
+  const [debt, setDebt] = useState({ balance: 100000, rate: 15, payment: 5000 });
   const reduceMotion = useReducedMotion();
-  const formShake = useAnimationControls();
-  /* Display-only mirror of the check in calculateDebtPayoff, used to mark the failing fields and shake once. */
-  const debtFieldInvalid = {
-    principal: debtData.principal <= 0,
-    rate: debtData.rate < 0 || debtData.rate > 100,
-    monthlyPayment: debtData.monthlyPayment <= 0,
-  };
-  const debtHasInvalid = debtFieldInvalid.principal || debtFieldInvalid.rate || debtFieldInvalid.monthlyPayment;
-  const onCalculate = () => {
-    if (activeCalculator === 'debt' && debtHasInvalid && !reduceMotion) {
-      void formShake.start({ x: [0, -6, 6, -3, 0], transition: { duration: 0.12, ease: 'linear' } });
-    }
-    handleCalculate();
-    if (activeCalculator !== 'debt' || !debtHasInvalid) revealResult('results-title');
-  };
 
-  const calculatorTabs = [
-    { id: 'sip', label: 'SIP' },
-    { id: 'stepup', label: 'Step-up SIP' },
-    { id: 'debt', label: 'Debt payoff' },
-  ] as const;
+  const growth = useMemo(() => (active === 'stepup' ? projectGrowth(step) : projectGrowth(sip)), [active, sip, step]);
+  const payoff = useMemo(() => calculatePayoffPlan([{
+    id: 'calculator-debt', name: 'Debt payoff', balance: debt.balance, interestRate: debt.rate, minimumPayment: debt.payment,
+  }], 0, 'avalanche'), [debt]);
+  const isDebt = active === 'debt';
 
-  const fieldClass = 'font-figure';
-  const chartTooltipStyle = { background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius-card)', color: 'hsl(var(--popover-foreground))', fontFamily: 'var(--font-figure)', fontVariantNumeric: 'tabular-nums' as const };
-  const axisTick = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
-  const compactRupees = (value: number) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`;
+  const headline = isDebt
+    ? payoff.paidOff ? 'Debt-free in' : 'This payment does not clear the debt'
+    : `In ${years(active === 'sip' ? sip.years : step.years)}, this could be`;
+  const total: ReactNode = isDebt
+    ? payoff.paidOff && <AnimatedFigure key="debt" value={payoff.totalMonths} format={formatDuration} duration={QUICK} still />
+    : <AnimatedFigure key={active} value={growth.futureValue} format={formatRupees} duration={QUICK} still />;
 
   return (
-    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background">
       <Header />
 
       <PageTransition>
@@ -218,7 +64,7 @@ const Calculators = () => {
         <div className="mb-8 flex flex-col gap-5 border-b border-border pb-6 md:flex-row md:items-end md:justify-between">
           <div>
             <h1 className="text-3xl text-foreground sm:text-4xl">Financial calculators</h1>
-            <p className="mt-3 text-base text-muted-foreground">Plan your investments and debt repayment strategies</p>
+            <p className="mt-3 text-base text-muted-foreground">Move a slider and watch the answer change.</p>
           </div>
 
           {/* Calculator choice: Dose segmented keys, 44px each, the current one in mint */}
@@ -227,9 +73,9 @@ const Calculators = () => {
               <button
                 key={tab.id}
                 type="button"
-                aria-pressed={activeCalculator === tab.id}
-                onClick={() => setActiveCalculator(tab.id)}
-                className={`h-11 min-w-11 whitespace-nowrap rounded-control px-3 text-sm transition-[background-color,color,transform] duration-short ease-dose active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 ${activeCalculator === tab.id ? 'bg-signal-soft font-medium text-signal-on-soft' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
+                aria-pressed={active === tab.id}
+                onClick={() => setActive(tab.id)}
+                className={`h-11 min-w-11 whitespace-nowrap rounded-control px-3 text-sm transition-[background-color,color,transform] duration-short ease-dose active:translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:px-5 ${active === tab.id ? 'bg-signal-soft font-medium text-signal-on-soft' : 'text-muted-foreground hover:bg-background hover:text-foreground'}`}
               >
                 {tab.label}
               </button>
@@ -237,261 +83,108 @@ const Calculators = () => {
           </div>
         </div>
 
-        <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-14">
-          {/* Input Section */}
-          <section aria-labelledby="calculator-title" className="rounded-card border border-border bg-card p-5 sm:p-6">
-            <h2 id="calculator-title" className="text-xl text-foreground">
-              {activeCalculator === 'sip' && 'SIP calculator'}
-              {activeCalculator === 'stepup' && 'Step-up SIP calculator'}
-              {activeCalculator === 'debt' && 'Debt payoff calculator'}
-            </h2>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {activeCalculator === 'sip' && 'Calculate returns from systematic investment plans'}
-              {activeCalculator === 'stepup' && 'Plan increasing SIP amounts over time'}
-              {activeCalculator === 'debt' && 'Calculate time to pay off your debts'}
-            </p>
-            <motion.div animate={formShake} className="mt-5 space-y-4">
-              {activeCalculator === 'sip' && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="sipAmount" className="text-foreground">Monthly investment (₹)</Label>
-                    <Input
-                      id="sipAmount"
-                      type="number"
-                      inputMode="numeric"
-                      className={fieldClass}
-                      value={sipData.monthlyAmount}
-                      onChange={(e) => { setSipData({...sipData, monthlyAmount: parseInt(e.target.value) || 0}); setSipCalculated(false); }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="sipRate" className="text-foreground">Expected annual return (%)</Label>
-                    <Input
-                      id="sipRate"
-                      type="number"
-                      inputMode="decimal"
-                      className={fieldClass}
-                      value={sipData.rate}
-                      onChange={(e) => { setSipData({...sipData, rate: parseFloat(e.target.value) || 0}); setSipCalculated(false); }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="sipYears" className="text-foreground">Investment period (years)</Label>
-                    <Input
-                      id="sipYears"
-                      type="number"
-                      inputMode="numeric"
-                      className={fieldClass}
-                      value={sipData.years}
-                      onChange={(e) => { setSipData({...sipData, years: parseInt(e.target.value) || 0}); setSipCalculated(false); }}
-                    />
-                  </div>
-                </>
-              )}
-
-              {activeCalculator === 'stepup' && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="initialAmount" className="text-foreground">Initial monthly amount (₹)</Label>
-                    <Input
-                      id="initialAmount"
-                      type="number"
-                      inputMode="numeric"
-                      className={fieldClass}
-                      value={stepUpData.initialAmount}
-                      onChange={(e) => { setStepUpData({...stepUpData, initialAmount: parseInt(e.target.value) || 0}); setStepUpCalculated(false); }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="stepUpRate" className="text-foreground">Annual step-up rate (%)</Label>
-                    <Input
-                      id="stepUpRate"
-                      type="number"
-                      inputMode="decimal"
-                      className={fieldClass}
-                      value={stepUpData.stepUpRate}
-                      onChange={(e) => { setStepUpData({...stepUpData, stepUpRate: parseFloat(e.target.value) || 0}); setStepUpCalculated(false); }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="expectedReturn" className="text-foreground">Expected annual return (%)</Label>
-                    <Input
-                      id="expectedReturn"
-                      type="number"
-                      inputMode="decimal"
-                      className={fieldClass}
-                      value={stepUpData.rate}
-                      onChange={(e) => { setStepUpData({...stepUpData, rate: parseFloat(e.target.value) || 0}); setStepUpCalculated(false); }}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="investmentYears" className="text-foreground">Investment period (years)</Label>
-                    <Input
-                      id="investmentYears"
-                      type="number"
-                      inputMode="numeric"
-                      className={fieldClass}
-                      value={stepUpData.years}
-                      onChange={(e) => { setStepUpData({...stepUpData, years: parseInt(e.target.value) || 0}); setStepUpCalculated(false); }}
-                    />
-                  </div>
-                </>
-              )}
-
-              {activeCalculator === 'debt' && (
-                <>
-                  <div className="space-y-2">
-                    <Label htmlFor="principal" className="text-foreground">Outstanding amount (₹)</Label>
-                    <Input
-                      id="principal"
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      className={fieldClass}
-                      aria-invalid={Boolean(debtInputError) && debtFieldInvalid.principal}
-                      aria-describedby="debt-input-error"
-                      value={debtData.principal}
-                      onChange={(e) => updateDebtData({ principal: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="interestRate" className="text-foreground">Interest rate (% per annum)</Label>
-                    <Input
-                      id="interestRate"
-                      type="number"
-                      inputMode="decimal"
-                      min="0"
-                      max="100"
-                      step="0.1"
-                      className={fieldClass}
-                      aria-invalid={Boolean(debtInputError) && debtFieldInvalid.rate}
-                      aria-describedby="debt-input-error"
-                      value={debtData.rate}
-                      onChange={(e) => updateDebtData({ rate: parseFloat(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="monthlyPayment" className="text-foreground">Monthly payment (₹)</Label>
-                    <Input
-                      id="monthlyPayment"
-                      type="number"
-                      inputMode="numeric"
-                      min="1"
-                      className={fieldClass}
-                      aria-invalid={Boolean(debtInputError) && debtFieldInvalid.monthlyPayment}
-                      aria-describedby="debt-input-error"
-                      value={debtData.monthlyPayment}
-                      onChange={(e) => updateDebtData({ monthlyPayment: parseInt(e.target.value) || 0 })}
-                    />
-                  </div>
-                </>
-              )}
-
-              <Button type="button" onClick={onCalculate} className="mt-2 w-full">
-                Calculate
-              </Button>
-              {activeCalculator === 'debt' && (
-                <div id="debt-input-error" className="min-h-5">
-                  {debtInputError && <FieldError role="alert">{debtInputError}</FieldError>}
-                </div>
-              )}
-            </motion.div>
-          </section>
-
-          {/* Results Section */}
-          <section aria-labelledby="results-title" className="min-w-0">
-            <h2 id="results-title" tabIndex={-1} className="scroll-mt-24 focus:outline-none text-xl text-foreground">Results</h2>
-            <p className="mt-2 text-sm text-muted-foreground">Your calculation results</p>
-            <div className="mt-6">
-              {activeCalculator === 'sip' && (sipCalculated ? (
-                <ResultFigures
-                  headline="Maturity amount"
-                  value={formatRupees(sipResult.futureValue)}
-                  stats={[
-                    { label: 'Total invested', value: formatRupees(sipResult.totalInvested) },
-                    { label: 'Total returns', value: formatRupees(sipResult.returns) },
-                  ]}
-                />
-              ) : <p className="max-w-md text-sm leading-6 text-muted-foreground">Enter your monthly amount, expected return, and time horizon, then calculate an estimate.</p>)}
-
-              {activeCalculator === 'stepup' && (stepUpCalculated ? (
-                <ResultFigures
-                  headline="Maturity amount"
-                  value={formatRupees(stepUpResult.futureValue)}
-                  stats={[
-                    { label: 'Total invested', value: formatRupees(stepUpResult.totalInvested) },
-                    { label: 'Total returns', value: formatRupees(stepUpResult.returns) },
-                  ]}
-                />
-              ) : <p className="max-w-md text-sm leading-6 text-muted-foreground">Set an initial contribution, annual increase, return estimate, and time horizon.</p>)}
-
-              {activeCalculator === 'debt' && (
-                debtCalculated ? (
-                  <div>
-                    <p className="text-sm text-muted-foreground">{debtResult.paidOff ? 'Debt-free in' : debtResult.projectionLimitReached ? 'Not paid off within the projection' : 'Payment does not reduce the balance'}</p>
-                    {debtResult.paidOff && <p className="mt-2 font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{debtResult.years}y {debtResult.months}m</p>}
-                    {!debtResult.paidOff && (
-                      <p className="mt-3 flex max-w-md items-start gap-2 rounded-control bg-secondary px-4 py-3 text-sm leading-6 text-foreground">
-                        <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                        <span>{debtResult.projectionLimitReached ? 'Amounts below are partial estimates across the projection period.' : 'Increase the monthly payment to cover interest and reduce the balance.'}</span>
-                      </p>
-                    )}
-                    <StatRow
-                      stats={[
-                        { label: debtResult.paidOff ? 'Total paid' : 'Paid so far', value: formatRupees(debtResult.totalPayment) },
-                        { label: 'Interest accrued', value: formatRupees(debtResult.totalInterest) },
-                      ]}
-                    />
-                  </div>
-                ) : <p className="max-w-md text-sm leading-6 text-muted-foreground">Enter your balance, interest rate, and monthly payment, then calculate to see your payoff estimate.</p>
-              )}
-            </div>
-          </section>
+        {/* On a phone the answer stays in view while the sliders below it move. The full results repeat it for everyone. */}
+        <div aria-hidden="true" className="sticky top-16 z-20 -mx-4 mb-5 flex items-baseline justify-between gap-3 border-b border-border bg-background px-4 py-3 sm:-mx-6 sm:px-6 lg:hidden">
+          <span className="text-sm text-muted-foreground">{headline}</span>
+          <span className="shrink-0 font-figure text-xl font-medium text-foreground">{total}</span>
         </div>
 
-        {/* Chart Section */}
-        {resultCalculated && !(activeCalculator === 'debt' && debtInputError) && (
-          <section aria-labelledby="chart-title" className="mt-12 border-t border-border pt-8">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h2 id="chart-title" className="text-xl text-foreground">
-                  {activeCalculator === 'sip' && 'SIP growth projection'}
-                  {activeCalculator === 'stepup' && 'Step-up SIP growth projection'}
-                  {activeCalculator === 'debt' && 'Debt payoff timeline'}
-                </h2>
-                <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{activeCalculator === 'debt' ? 'Monthly remaining balance and cumulative payments using your entered rate and payment.' : 'Compare contributions with projected value by year. Investment returns are estimates and are not guaranteed.'}</p>
-              </div>
-              <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-foreground" aria-hidden="true" />{activeCalculator === 'debt' ? 'Remaining balance' : 'Total value'}</span>
-                <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" aria-hidden="true" />{activeCalculator === 'debt' ? 'Total paid' : 'Invested'}</span>
-              </div>
+        <div className="grid items-start gap-8 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-14">
+          <section aria-labelledby="calculator-title" className="rounded-card border border-border bg-card p-5 sm:p-6">
+            <h2 id="calculator-title" className="text-xl text-foreground">{copy[active].title}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{copy[active].about}</p>
+            <div className="mt-5 space-y-3">
+              {active === 'sip' && (
+                <>
+                  <AmountField id="sipAmount" label="Monthly investment (₹)" value={sip.monthly} onChange={(monthly) => setSip({ ...sip, monthly })} from={500} to={50000} step={500} min={1} max={10000000} problem="Enter ₹1 to ₹1 crore." say={formatRupees} />
+                  <AmountField id="sipRate" label="Expected annual return (%)" value={sip.rate} onChange={(rate) => setSip({ ...sip, rate })} from={1} to={30} step={0.5} min={0} max={50} problem="Enter 0% to 50%." say={percent} />
+                  <AmountField id="sipYears" label="Investment period (years)" value={sip.years} onChange={(value) => setSip({ ...sip, years: Math.round(value) })} from={1} to={30} step={1} max={50} problem="Enter 1 to 50 years." say={years} />
+                </>
+              )}
+              {active === 'stepup' && (
+                <>
+                  <AmountField id="initialAmount" label="First monthly amount (₹)" value={step.monthly} onChange={(monthly) => setStep({ ...step, monthly })} from={500} to={50000} step={500} min={1} max={10000000} problem="Enter ₹1 to ₹1 crore." say={formatRupees} />
+                  <AmountField id="stepUpRate" label="Raise it each year by (%)" value={step.stepUp} onChange={(stepUp) => setStep({ ...step, stepUp })} from={0} to={25} step={1} max={100} problem="Enter 0% to 100%." say={percent} />
+                  <AmountField id="expectedReturn" label="Expected annual return (%)" value={step.rate} onChange={(rate) => setStep({ ...step, rate })} from={1} to={30} step={0.5} min={0} max={50} problem="Enter 0% to 50%." say={percent} />
+                  <AmountField id="investmentYears" label="Investment period (years)" value={step.years} onChange={(value) => setStep({ ...step, years: Math.round(value) })} from={1} to={30} step={1} max={50} problem="Enter 1 to 50 years." say={years} />
+                </>
+              )}
+              {isDebt && (
+                <>
+                  <AmountField id="principal" label="Amount you owe (₹)" value={debt.balance} onChange={(balance) => setDebt({ ...debt, balance })} from={5000} to={1000000} step={5000} min={1} max={1000000000} problem="Enter ₹1 or more." say={formatRupees} />
+                  <AmountField id="interestRate" label="Interest rate (% a year)" value={debt.rate} onChange={(rate) => setDebt({ ...debt, rate })} from={0} to={48} step={0.5} max={100} problem="Enter 0% to 100%." say={percent} />
+                  <AmountField id="monthlyPayment" label="Monthly payment (₹)" value={debt.payment} onChange={(payment) => setDebt({ ...debt, payment })} from={500} to={100000} step={500} min={1} max={1000000000} problem="Enter ₹1 or more." say={formatRupees} />
+                </>
+              )}
             </div>
-            <div className="mt-6 h-80" role="group" aria-label={`${activeCalculator === 'debt' ? 'Debt payoff' : 'Investment growth'} chart. ${activeCalculator === 'debt' ? `Projected debt balance after ${debtResult.totalMonths} months is ${formatRupees(debtResult.schedule[debtResult.schedule.length - 1]?.remainingBalance ?? 0)}.` : 'Compare amount invested with projected value by year.'}`}>
-              <ResponsiveContainer width="100%" height="100%">
-                {(activeCalculator === 'sip' || activeCalculator === 'stepup') ? (
-                  <LineChart data={generateSIPChartData()} accessibilityLayer>
-                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="year" tickFormatter={(year) => `Y${year}`} stroke="hsl(var(--border))" tick={axisTick} />
-                    <YAxis width={72} tickFormatter={compactRupees} stroke="hsl(var(--border))" tick={axisTick} />
-                    <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(year) => `Year ${year}`} contentStyle={chartTooltipStyle} />
-                    <Line type="monotone" dataKey="invested" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Invested" isAnimationActive={!reduceMotion} />
-                    <Line type="monotone" dataKey="value" stroke="hsl(var(--foreground))" strokeWidth={2} dot={false} name="Total value" isAnimationActive={!reduceMotion} />
-                  </LineChart>
-                ) : (
-                  <ComposedChart data={debtResult.schedule} accessibilityLayer>
-                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                    <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} stroke="hsl(var(--border))" tick={axisTick} />
-                    <YAxis width={72} tickFormatter={compactRupees} stroke="hsl(var(--border))" tick={axisTick} />
-                    <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={chartTooltipStyle} />
-                    <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--foreground))" fill="hsl(var(--debt))" fillOpacity={0.7} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
-                    <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
-                  </ComposedChart>
-                )}
-              </ResponsiveContainer>
-            </div>
-            {activeCalculator === 'debt' && <p className="mt-3 text-sm text-muted-foreground">Interest accrued is compounded monthly for this estimate. Actual lender schedules may differ.</p>}
           </section>
-        )}
+
+          <section aria-labelledby="results-title" className="min-w-0">
+            <h2 id="results-title" className="font-body text-sm font-normal tracking-normal text-muted-foreground">{headline}</h2>
+            {total && <p className="mt-2 whitespace-nowrap font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{total}</p>}
+            {isDebt && !payoff.paidOff && (
+              <p role="status" className="mt-3 flex max-w-md items-start gap-2 rounded-control bg-secondary px-4 py-3 text-sm leading-6 text-foreground">
+                <AlertCircle className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <span>Increase the monthly payment to cover interest and reduce the balance.</span>
+              </p>
+            )}
+
+            <dl className="mt-6 grid grid-cols-2 divide-x divide-border border-y border-border">
+              {(isDebt
+                ? [
+                  { label: payoff.paidOff ? 'Total paid' : 'Paid so far', value: Math.round(payoff.totalPaid), swatch: 'border-t-2 border-dashed border-muted-foreground' },
+                  { label: 'Interest you pay', value: Math.round(payoff.totalInterest) },
+                ]
+                : [
+                  { label: 'You put in', value: growth.totalInvested, swatch: 'h-3 rounded-sm bg-[color-mix(in_oklab,var(--d-investments)_45%,var(--color-surface))]' },
+                  { label: 'Growth', value: growth.growth, swatch: 'h-3 rounded-sm bg-data-investments' },
+                ]
+              ).map((stat, index) => (payoff.paidOff || !isDebt) && (
+                <div key={stat.label} className={`min-w-0 py-4 ${index === 0 ? 'pr-4' : 'pl-4'}`}>
+                  <dt className="flex items-center gap-2 text-sm text-muted-foreground">
+                    {stat.swatch && <span className={`w-3 shrink-0 ${stat.swatch}`} aria-hidden="true" />}
+                    {stat.label}
+                  </dt>
+                  <dd className="mt-1 whitespace-nowrap font-figure text-lg font-medium text-foreground sm:text-xl"><AnimatedFigure value={stat.value} format={formatRupees} duration={QUICK} still /></dd>
+                </div>
+              ))}
+            </dl>
+
+            {(!isDebt || payoff.paidOff) && (
+              <>
+                <h3 id="chart-title" className="mt-8 text-lg text-foreground">{copy[active].chart}</h3>
+                <div className="mt-4 h-72 sm:h-80" role="group" aria-label={isDebt
+                  ? `Debt payoff chart. The balance starts at ${formatRupees(debt.balance)} and reaches ₹0 after ${payoff.totalMonths} months.`
+                  : `Growth chart. After ${years(active === 'sip' ? sip.years : step.years)}, ${formatRupees(growth.totalInvested)} put in could be worth ${formatRupees(growth.futureValue)}.`}>
+                  <ResponsiveContainer width="100%" height="100%">
+                    {isDebt ? (
+                      <ComposedChart data={payoff.schedule} accessibilityLayer margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
+                        <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                        <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} stroke="hsl(var(--border))" tick={axisTick} tickLine={false} />
+                        <YAxis width={64} tickFormatter={compactRupees} axisLine={false} tickLine={false} tick={axisTick} />
+                        <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={tooltipStyle} />
+                        <Area type="monotone" dataKey="remainingBalance" stroke="var(--d-debt)" fill="var(--d-debt)" fillOpacity={0.28} strokeWidth={2.5} name="Still owed" isAnimationActive={!reduceMotion} animationDuration={QUICK} />
+                        <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Total paid" isAnimationActive={!reduceMotion} animationDuration={QUICK} />
+                      </ComposedChart>
+                    ) : (
+                      <ComposedChart data={growth.points} accessibilityLayer margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
+                        <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                        <XAxis dataKey="year" tickFormatter={(year) => year === 0 ? 'Now' : `${year}y`} minTickGap={16} stroke="hsl(var(--border))" tick={axisTick} tickLine={false} />
+                        <YAxis width={64} tickFormatter={compactRupees} axisLine={false} tickLine={false} tick={axisTick} />
+                        <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(year) => year === 0 ? 'Today' : `After ${years(Number(year))}`} contentStyle={tooltipStyle} />
+                        <Area type="monotone" dataKey="invested" stackId="money" stroke="none" fill="var(--d-investments)" fillOpacity={0.45} name="You put in" isAnimationActive={!reduceMotion} animationDuration={QUICK} />
+                        <Area type="monotone" dataKey="growth" stackId="money" stroke="none" fill="var(--d-investments)" fillOpacity={1} name="Growth" isAnimationActive={!reduceMotion} animationDuration={QUICK} />
+                      </ComposedChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground">{isDebt
+                  ? 'Interest accrued is compounded monthly for this estimate. Actual lender schedules may differ.'
+                  : 'Investment returns are estimates and are not guaranteed.'}</p>
+              </>
+            )}
+          </section>
+        </div>
       </main>
 
       </PageTransition>
@@ -499,29 +192,5 @@ const Calculators = () => {
     </div>
   );
 };
-
-/* Two figures side by side on a hairline: the stat row under every big result. */
-function StatRow({ stats }: { stats: { label: string; value: string }[] }) {
-  return (
-    <dl className="mt-6 grid grid-cols-2 divide-x divide-border border-y border-border">
-      {stats.map((stat, index) => (
-        <div key={stat.label} className={`min-w-0 ${index === 0 ? 'py-4 pr-4' : 'py-4 pl-4'}`}>
-          <dt className="text-sm text-muted-foreground">{stat.label}</dt>
-          <dd className="mt-1 truncate font-figure text-lg font-medium text-foreground sm:text-xl">{stat.value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function ResultFigures({ headline, value, stats }: { headline: string; value: string; stats: { label: string; value: string }[] }) {
-  return (
-    <div>
-      <h3 className="font-body text-sm font-normal tracking-normal text-muted-foreground">{headline}</h3>
-      <p className="mt-2 break-words font-figure text-4xl font-medium leading-none text-foreground sm:text-5xl">{value}</p>
-      <StatRow stats={stats} />
-    </div>
-  );
-}
 
 export default Calculators;

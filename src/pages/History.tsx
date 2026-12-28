@@ -107,10 +107,10 @@ const History = () => {
   const marker = 'relative z-10 flex h-9 w-9 shrink-0 items-center justify-center rounded-pill border border-border bg-card';
 
   return (
-    <div className="min-h-screen bg-background pb-20 md:pb-0">
+    <div className="min-h-screen bg-background">
       <Header />
 
-      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-12 lg:px-16">
+      <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
         <div className="max-w-4xl">
           <h1 className="font-display text-3xl tracking-[-0.03em] text-foreground sm:text-4xl">
             Activity history
@@ -202,6 +202,9 @@ const History = () => {
                       ? 'Try adjusting your filters to see more activities.'
                       : 'Your account activities will appear here as you use FinSage.'}
                   </p>
+                  {(searchTerm || categoryFilter !== 'all') && (
+                    <Button type="button" variant="secondary" className="mt-5" onClick={() => { setSearchTerm(''); setCategoryFilter('all'); }}>Clear filters</Button>
+                  )}
                 </motion.div>
               )}
 

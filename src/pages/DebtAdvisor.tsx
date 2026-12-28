@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion, useAnimationControls, useReducedMotion } from 'framer-motion';
 import { AlertCircle, MoreVertical, Plus, RefreshCw } from 'lucide-react';
-import { Area, AreaChart, CartesianGrid, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { FieldError } from '@/components/ui/field-error';
 import { Input } from '@/components/ui/input';
+import { AmountField } from '@/components/ui/amount-field';
+import { AnimatedFigure } from '@/components/ui/animated-figure';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -24,7 +26,7 @@ import type { Debt } from '@/types';
 type DebtDraft = { name: string; balance: string; minimumPayment: string; interestRate: string; type: string; dueDay: string };
 const emptyDraft: DebtDraft = { name: '', balance: '', minimumPayment: '', interestRate: '', type: 'credit_card', dueDay: '' };
 const formatRupees = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
-const formatDuration = (months: number) => `${Math.floor(months / 12)}y ${months % 12}m`;
+const formatDuration = (months: number) => `${Math.floor(Math.round(months) / 12)}y ${Math.round(months) % 12}m`;
 
 /* Field messages, keyed by input id. Shown in the reserved line under each field after a failed submit. */
 const fieldMessages: Record<string, string> = {
@@ -73,17 +75,28 @@ const DebtAdvisor = () => {
   const addFormShake = useAnimationControls();
   const editFormShake = useAnimationControls();
 
-  const results = useMemo(() => calculatePayoffPlan(
-    debts.map((debt) => ({
+  // The chosen plan, beside what happens when only the minimums are paid.
+  const { results, minimums, chart } = useMemo(() => {
+    const inputs = debts.map((debt) => ({
       id: debt.id,
       name: debt.name,
       balance: Number(debt.balance),
       interestRate: Number(debt.interest_rate),
       minimumPayment: Number(debt.minimum_payment ?? 0),
-    })),
-    extraPayment,
-    strategy,
-  ), [debts, extraPayment, strategy]);
+    }));
+    const results = calculatePayoffPlan(inputs, extraPayment, strategy);
+    const minimums = calculatePayoffPlan(inputs, 0, strategy);
+    // Minimums that never clear a debt would stretch the chart forever, so it stops at twice the plan's own length.
+    const months = Math.max(results.totalMonths, Math.min(minimums.totalMonths, results.totalMonths * 2));
+    const chart = Array.from({ length: Math.min(months, 600) + 1 }, (_, month) => ({
+      month,
+      plan: results.schedule[month]?.remainingBalance ?? (results.paidOff ? 0 : undefined),
+      minimums: minimums.schedule[month]?.remainingBalance ?? (minimums.paidOff ? 0 : undefined),
+    }));
+    return { results, minimums, chart };
+  }, [debts, extraPayment, strategy]);
+  const interestSaved = minimums.paidOff && results.paidOff ? Math.max(0, minimums.totalInterest - results.totalInterest) : null;
+  const monthsSaved = minimums.totalMonths - results.totalMonths;
 
   const shake = (controls: ReturnType<typeof useAnimationControls>) => {
     if (reduceMotion) return;
@@ -204,7 +217,7 @@ const DebtAdvisor = () => {
   );
 
   return (
-    <div className="min-h-dvh bg-background pb-20 md:pb-0">
+    <div className="min-h-dvh bg-background">
       <Header />
       <PageTransition>
         <main id="main-content" role="main" className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 sm:py-10 lg:px-16">
@@ -214,7 +227,7 @@ const DebtAdvisor = () => {
               <p className="mt-3 max-w-xl text-base leading-7 text-muted-foreground">Compare payoff order, understand the interest cost, and see how your balance changes month by month.</p>
               <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Estimates use the rates and minimums you enter. Your lender’s terms may differ.</p>
             </div>
-            <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={() => setIsAddDialogOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Add debt</Button>
+            {debts.length > 0 && <Button type="button" className="w-full shrink-0 sm:w-auto" onClick={() => setIsAddDialogOpen(true)}><Plus className="h-4 w-4" aria-hidden="true" />Add debt</Button>}
           </div>
 
           <AnimatePresence mode="wait" initial={false}>
@@ -238,7 +251,7 @@ const DebtAdvisor = () => {
                       <motion.section key="empty" {...arrive} aria-labelledby="empty-title" className="dose-plastic dose-plastic--debt px-6 py-10 sm:px-10 sm:py-12">
                         <h2 id="empty-title" className="text-2xl text-foreground">Start with one balance</h2>
                         <p className="mt-3 max-w-md text-base leading-7 text-foreground/80">Add your debt details to compare payoff methods and see a month-by-month estimate.</p>
-                        <Button type="button" variant="secondary" className="mt-6" onClick={() => setIsAddDialogOpen(true)}>Add debt</Button>
+                        <Button type="button" className="mt-6" onClick={() => setIsAddDialogOpen(true)}>Add debt</Button>
                       </motion.section>
                     ) : (
                       <motion.div key="plan" {...arrive} className="contents xl:block xl:space-y-10">
@@ -248,7 +261,7 @@ const DebtAdvisor = () => {
                             <div className="min-w-0">
                               {results.paidOff ? (
                                 <>
-                                  <h2 id="plan-title" className="text-2xl text-foreground sm:text-3xl">Debt-free in {formatDuration(results.totalMonths)} with {strategyName}</h2>
+                                  <h2 id="plan-title" className="text-2xl text-foreground sm:text-3xl">Debt-free in <AnimatedFigure value={results.totalMonths} format={formatDuration} duration={300} still /> with {strategyName}</h2>
                                   {firstDebt && (
                                     <p className="mt-3 max-w-2xl text-base leading-7 text-foreground/80">
                                       Next step: {extraPayment > 0 ? <>put the extra <span className="font-figure text-foreground">{formatRupees(extraPayment)}</span> toward </> : <>pay every minimum, and send anything left over to </>}<span className="font-medium text-foreground">{firstDebt.name}</span> first. <a href="#extraPayment" className="rounded-sm font-medium text-foreground underline decoration-foreground/40 underline-offset-4 transition-[text-decoration-color] duration-micro hover:decoration-signal hover:decoration-2">Try a different extra amount</a>
@@ -280,10 +293,10 @@ const DebtAdvisor = () => {
                             )}
                           </div>
 
-                          <dl className="mt-6 grid grid-cols-1 divide-y divide-border border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-                            <Summary value={formatRupees(results.totalDebt)} label="Total balance" />
-                            <Summary value={results.paidOff ? formatDuration(results.totalMonths) : 'Not declining'} label="Estimated payoff" />
-                            <Summary value={formatRupees(results.totalInterest)} label="Estimated interest" />
+                          <dl className="mt-6 grid grid-cols-2 border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-border">
+                            <Summary value={formatRupees(results.totalDebt)} label="Total balance" className="max-sm:col-span-2 max-sm:border-b max-sm:border-border" />
+                            <Summary value={results.paidOff ? <AnimatedFigure value={results.totalMonths} format={formatDuration} duration={300} still /> : 'Not declining'} label="Estimated payoff" />
+                            <Summary value={<AnimatedFigure value={results.totalInterest} format={formatRupees} duration={300} still />} label="Estimated interest" />
                           </dl>
                         </section>
 
@@ -311,7 +324,7 @@ const DebtAdvisor = () => {
                                 const savedDebt = debts.find((item) => item.id === debt.id);
                                 if (!savedDebt) return null;
                                 return (
-                                  <tr key={debt.id} className="grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 py-4 sm:table-row sm:py-0">
+                                  <motion.tr key={debt.id} layout={reduceMotion ? false : 'position'} transition={{ duration: 0.3, ease }} className="grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-start gap-x-3 gap-y-1 py-4 sm:table-row sm:py-0">
                                     <td className="font-figure text-muted-foreground sm:py-3 sm:pr-3">{index + 1}</td>
                                     <th scope="row" className="min-w-0 truncate text-left font-medium text-foreground sm:max-w-[16rem] sm:py-3 sm:pr-3">{debt.name}</th>
                                     <td className="text-right sm:hidden">
@@ -331,7 +344,7 @@ const DebtAdvisor = () => {
                                         </DropdownMenuContent>
                                       </DropdownMenu>
                                     </td>
-                                  </tr>
+                                  </motion.tr>
                                 );
                               })}
                             </tbody>
@@ -342,23 +355,27 @@ const DebtAdvisor = () => {
                           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                             <div>
                               <h2 id="chart-title" className="text-xl text-foreground">Balance over time</h2>
-                              <p className="mt-2 text-sm text-muted-foreground">{strategyName} estimate in monthly steps</p>
+                              <p className="mt-2 max-w-xl text-sm text-muted-foreground">
+                                {extraPayment === 0 ? 'Add an extra amount to see how much sooner you could finish.'
+                                  : interestSaved === null ? results.paidOff ? 'Your minimum payments alone would not clear this debt.' : 'This plan does not clear the debt yet.'
+                                  : <>Paying <span className="font-figure text-foreground">{formatRupees(extraPayment)}</span> extra saves about <span className="font-figure text-foreground"><AnimatedFigure value={interestSaved} format={formatRupees} duration={300} still /></span> in interest{monthsSaved > 0 && <> and <span className="font-figure text-foreground">{monthsSaved}</span> {monthsSaved === 1 ? 'month' : 'months'}</>}.</>}
+                              </p>
                             </div>
                             <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                              <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-foreground" aria-hidden="true" />Remaining balance</span>
-                              <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" aria-hidden="true" />Total paid</span>
+                              <span className="flex items-center gap-2"><span className="h-1 w-5 rounded-pill bg-data-debt" aria-hidden="true" />Your plan</span>
+                              <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" aria-hidden="true" />Minimums only</span>
                             </div>
                           </div>
-                          <div className="mt-6 h-64 w-full sm:h-80" role="group" aria-label={`Debt payoff projection over ${results.totalMonths} months`}>
+                          <div className="mt-6 h-64 w-full sm:h-80" role="group" aria-label={`Balance over time. Your plan ${results.paidOff ? `clears the debt in ${results.totalMonths} months` : 'does not clear the debt'}; minimum payments alone ${minimums.paidOff ? `take ${minimums.totalMonths} months` : 'do not clear it'}.`}>
                             <ResponsiveContainer width="100%" height="100%">
-                              <AreaChart data={results.schedule} accessibilityLayer margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
+                              <ComposedChart data={chart} accessibilityLayer margin={{ top: 8, right: 8, bottom: 4, left: 0 }}>
                                 <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
                                 <XAxis dataKey="month" tickFormatter={(month) => month === 0 ? 'Now' : month % 12 === 0 ? `${month / 12}y` : ''} interval={0} stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                                 <YAxis width={68} tickFormatter={(value) => `₹${Number(value).toLocaleString('en-IN', { notation: 'compact' })}`} stroke="hsl(var(--border))" tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }} />
                                 <Tooltip formatter={(value: number) => formatRupees(value)} labelFormatter={(month) => month === 0 ? 'Today' : `Month ${month}`} contentStyle={{ background: 'hsl(var(--popover))', border: '1px solid hsl(var(--border))', borderRadius: 'var(--radius-card)', color: 'hsl(var(--popover-foreground))', fontFamily: 'var(--font-figure)', fontVariantNumeric: 'tabular-nums' }} />
-                                <Area type="monotone" dataKey="remainingBalance" stroke="hsl(var(--foreground))" fill="hsl(var(--debt))" fillOpacity={0.7} strokeWidth={2} name="Remaining balance" isAnimationActive={!reduceMotion} />
-                                <Line type="monotone" dataKey="totalPaid" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Total paid" isAnimationActive={!reduceMotion} />
-                              </AreaChart>
+                                <Area type="monotone" dataKey="plan" stroke="var(--d-debt)" fill="var(--d-debt)" fillOpacity={0.28} strokeWidth={2.5} name="Your plan" isAnimationActive={!reduceMotion} animationDuration={300} />
+                                <Line type="monotone" dataKey="minimums" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" dot={false} name="Minimums only" isAnimationActive={!reduceMotion} animationDuration={300} />
+                              </ComposedChart>
                             </ResponsiveContainer>
                           </div>
                           <p className="mt-3 text-sm leading-6 text-muted-foreground">Estimates compound interest monthly and assume each minimum payment remains unchanged. This is a planning tool, not lender advice.</p>
@@ -376,10 +393,8 @@ const DebtAdvisor = () => {
                       <button type="button" aria-pressed={strategy === 'snowball'} aria-describedby="strategy-help" onClick={() => setStrategy('snowball')} className={`${segKey} ${strategy === 'snowball' ? segOn : segOff}`}>Snowball</button>
                     </div>
                     <p id="strategy-help" className="mt-2 min-h-10 text-sm leading-5 text-muted-foreground">{strategy === 'avalanche' ? 'Highest interest first. Usually lowers total interest.' : 'Smallest balance first. Clears accounts sooner.'}</p>
-                    <div className="mt-4 space-y-2">
-                      <Label htmlFor="extraPayment">Extra amount each month (₹)</Label>
-                      <Input id="extraPayment" type="number" inputMode="decimal" min="0" step="100" className={`scroll-mt-24 ${fieldClass}`} aria-describedby="extraPayment-help" value={extraPayment} onChange={(event) => setExtraPayment(Math.max(0, Number(event.target.value) || 0))} />
-                      <p id="extraPayment-help" className="text-sm leading-5 text-muted-foreground">Added to your minimum payments and rolled forward as balances clear.</p>
+                    <div className="mt-4 scroll-mt-24">
+                      <AmountField id="extraPayment" label="Extra each month (₹)" value={extraPayment} onChange={setExtraPayment} from={0} to={20000} step={100} max={100000000} problem="Enter ₹0 or more." say={formatRupees} help="Added to your minimum payments and rolled forward as balances clear." />
                     </div>
                     <Button type="button" className="mt-4 w-full" variant="secondary" loading={savePlan.isPending} disabled={planIsSaved} onClick={() => void keepPlan()}>
                       {planIsSaved ? 'Plan saved' : 'Save plan'}
@@ -402,7 +417,7 @@ const DebtAdvisor = () => {
         <DialogContent sections>
           <DialogHeader><DialogTitle>Add a debt</DialogTitle><DialogDescription>Saved privately to your account</DialogDescription></DialogHeader>
           <motion.form animate={addFormShake} className="flex min-h-0 flex-col" onSubmit={addDebt}>
-            <DialogBody className="space-y-2">
+            <DialogBody className="space-y-3">
               <div className="space-y-2"><Label htmlFor="debtName">Debt name</Label><Input id="debtName" maxLength={100} required disabled={createDebt.isPending} aria-invalid={Boolean(fieldErrors.debtName)} aria-describedby="debtName-message" onInvalid={handleInvalid(addFormShake)} value={newDebt.name} onChange={(event) => { clearError('debtName'); setNewDebt({ ...newDebt, name: event.target.value }); }} placeholder="Credit card" />{fieldError('debtName')}</div>
               <div className="space-y-2 pb-5"><Label htmlFor="debtType">Type</Label><Select disabled={createDebt.isPending} value={newDebt.type} onValueChange={(type) => setNewDebt({ ...newDebt, type })}><SelectTrigger id="debtType"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="credit_card">Credit card</SelectItem><SelectItem value="student_loan">Student loan</SelectItem><SelectItem value="personal_loan">Personal loan</SelectItem><SelectItem value="auto_loan">Auto loan</SelectItem><SelectItem value="other">Other</SelectItem></SelectContent></Select></div>
               <div className="grid grid-cols-2 gap-3">
@@ -423,7 +438,7 @@ const DebtAdvisor = () => {
         <DialogContent sections>
           <DialogHeader><DialogTitle>Edit debt details</DialogTitle><DialogDescription>Update the saved balance and payment amounts.</DialogDescription></DialogHeader>
           {editingDebt && <motion.form animate={editFormShake} className="flex min-h-0 flex-col" onSubmit={saveDebt}>
-            <DialogBody className="space-y-2">
+            <DialogBody className="space-y-3">
             <div className="space-y-2"><Label htmlFor="editName">Debt name</Label><Input id="editName" required maxLength={100} disabled={updateDebt.isPending} aria-invalid={Boolean(fieldErrors.editName)} aria-describedby="editName-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.name} onChange={(event) => { clearError('editName'); setEditingDebt({ ...editingDebt, name: event.target.value }); }} />{fieldError('editName')}</div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2"><Label htmlFor="editBalance">Balance (₹)</Label><Input id="editBalance" type="number" min="0" step="0.01" required disabled={updateDebt.isPending} className={fieldClass} aria-invalid={Boolean(fieldErrors.editBalance)} aria-describedby="editBalance-message" onInvalid={handleInvalid(editFormShake)} value={editingDebt.balance} onChange={(event) => { clearError('editBalance'); setEditingDebt({ ...editingDebt, balance: Number(event.target.value) }); }} />{fieldError('editBalance')}</div>
@@ -447,11 +462,11 @@ const DebtAdvisor = () => {
   );
 };
 
-function Summary({ value, label }: { value: string; label: string }) {
+function Summary({ value, label, className = '' }: { value: ReactNode; label: string; className?: string }) {
   return (
-    <div className="min-w-0 py-4 sm:px-5 sm:first:pl-0">
+    <div className={`min-w-0 py-4 sm:px-5 sm:first:pl-0 ${className}`}>
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-1 truncate font-figure text-xl font-medium text-foreground">{value}</dd>
+      <dd className="mt-1 whitespace-nowrap font-figure text-xl font-medium text-foreground">{value}</dd>
     </div>
   );
 }

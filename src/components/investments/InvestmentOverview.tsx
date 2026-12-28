@@ -16,7 +16,7 @@ const InvestmentOverview = ({ investments }: InvestmentOverviewProps) => {
     <dl aria-label="Portfolio figures" className="mb-8 grid grid-cols-1 border-y border-border sm:grid-cols-[auto_auto_1fr]">
       <div className="py-5 sm:pr-10">
         <dt className="text-sm text-muted-foreground">Total portfolio</dt>
-        <dd className="mt-1.5 font-figure text-3xl text-foreground sm:text-4xl">{inr(totalValue)}</dd>
+        <dd className="mt-1.5 whitespace-nowrap font-figure text-3xl font-medium text-foreground sm:text-4xl">{inr(totalValue)}</dd>
       </div>
       <div className="border-t border-border py-5 sm:border-l sm:border-t-0 sm:px-10">
         <dt className="text-sm text-muted-foreground">Total gain/loss</dt>
@@ -30,7 +30,7 @@ const InvestmentOverview = ({ investments }: InvestmentOverviewProps) => {
 
 // Dose track: a muted track and an ink fill that grows with scaleX (transform only).
 const trackClass = 'mt-2 h-2 overflow-hidden rounded-pill bg-muted';
-const fillClass = 'h-full w-full origin-left rounded-pill bg-foreground motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose';
+const fillClass = 'dose-fill h-full w-full origin-left rounded-pill bg-data-investments motion-safe:transition-transform motion-safe:duration-long motion-safe:ease-dose';
 
 export const PortfolioAnalysis = ({ investments }: InvestmentOverviewProps) => {
   const totalValue = investments.reduce((sum, inv) => sum + inv.totalValue, 0);

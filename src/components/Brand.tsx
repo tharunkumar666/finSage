@@ -1,10 +1,10 @@
 type BrandProps = { inverse?: boolean; compact?: boolean };
 
-// The mark: an F and a dot, mint on green-black ink. On the ink band (inverse) the tile turns mint and the mark ink.
+// The mark: an F and a dot, mint on green-black ink. On the ink band (inverse) and at night the tile turns mint and the mark ink, so it never sinks into the page.
 export function BrandSymbol({ inverse = false }: { inverse?: boolean }) {
   return (
-    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-input)] ${inverse ? 'bg-[var(--color-field-accent)]' : 'bg-[var(--color-field)]'}`} aria-hidden="true">
-      <svg viewBox="0 0 32 32" className={`h-7 w-7 ${inverse ? 'text-[var(--color-field)]' : 'text-[var(--color-field-accent)]'}`} fill="none">
+    <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--radius-input)] ${inverse ? 'bg-[var(--color-field-accent)]' : 'bg-[var(--color-field)] dark:bg-[var(--color-field-accent)]'}`} aria-hidden="true">
+      <svg viewBox="0 0 32 32" className={`h-7 w-7 ${inverse ? 'text-[var(--color-field)]' : 'text-[var(--color-field-accent)] dark:text-[var(--color-field)]'}`} fill="none">
         <path d="M8 23.5V9h13M8 16.25h10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         <path d="M13 23.5h5.5" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         <circle cx="23.5" cy="22" r="3" fill="currentColor" />

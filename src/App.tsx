@@ -16,7 +16,6 @@ import Login from "./pages/auth/Login";
 import Register from "./pages/auth/Register";
 import ProtectedRoute from "./components/ProtectedRoute";
 import BottomNav from "./components/layout/BottomNav";
-import CommandPalette from "./components/CommandPalette";
 
 const ROUTE_TITLES: Record<string, string> = {
   "/auth/login": "Sign in", "/auth/register": "Create account", "/auth/forgot-password": "Reset password", "/auth/reset-password": "Set a new password",
@@ -109,7 +108,6 @@ const App = () => (
                 </Routes>
               </Suspense>
               <BottomNav />
-              <CommandPalette />
             </BrowserRouter>
           </ThemeProvider>
         </AuthProvider>
