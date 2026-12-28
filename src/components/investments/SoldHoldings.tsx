@@ -9,10 +9,11 @@ import type { Investment } from '@/types';
 
 interface SoldHoldingsProps {
   onShowTrades: (investment: Investment) => void;
+  onRemove: (investment: Investment) => void;
 }
 
 /** Holdings sold in full, kept so their sales and profit stay on record. */
-const SoldHoldings = ({ onShowTrades }: SoldHoldingsProps) => {
+const SoldHoldings = ({ onShowTrades, onRemove }: SoldHoldingsProps) => {
   const { data: sold } = useSoldInvestments();
   const { data: trades } = useTrades((sold?.length ?? 0) > 0);
 
@@ -42,6 +43,7 @@ const SoldHoldings = ({ onShowTrades }: SoldHoldingsProps) => {
             <div className="flex items-center gap-3">
               {profit !== null && <DeltaPill value={profit} />}
               <Button type="button" variant="secondary" size="sm" onClick={() => onShowTrades(investment)} aria-label={`Trades for ${investment.name}`}>Trades</Button>
+              <Button type="button" variant="ghost" size="sm" className="text-error hover:bg-error-soft hover:text-error" onClick={() => onRemove(investment)} aria-label={`Remove ${investment.name}`}>Remove…</Button>
             </div>
           </li>
         ))}

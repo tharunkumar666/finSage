@@ -72,3 +72,11 @@ test('entered day is the India date', () => {
   assert.equal(enteredDay({ created_at: '2026-12-28T18:31:00Z' }), '2026-12-29');
   assert.equal(enteredDay({ created_at: '2026-12-28T18:29:00+00:00' }), '2026-12-28');
 });
+
+test('a closed holding is measured to its last sale, not to today', () => {
+  // Bought and sold within two weeks, more than a year ago: no yearly figure, just the plain return.
+  const trades = toTrades([['buy', '2025-01-01', 10, 100, 0], ['sell', '2025-01-15', 10, 110, 0]]);
+  const r = returnsFor(trades, 0, '2026-12-29');
+  assert.equal(r.yearly, null);
+  close(r.overall!, 0.1);
+});

@@ -23,6 +23,8 @@ interface InvestmentHoldingsProps {
   onAdd: () => void;
   onTrade: (investment: InvestmentWithMetrics, side: TradeSide) => void;
   onShowTrades: (investment: InvestmentWithMetrics) => void;
+  /** Some holdings were sold in full and are listed separately. */
+  hasSold?: boolean;
 }
 
 const headClass = 'px-3 py-3 text-sm font-medium text-muted-foreground whitespace-nowrap';
@@ -36,7 +38,7 @@ const orders = {
 };
 type Order = keyof typeof orders;
 
-const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd, onTrade, onShowTrades }: InvestmentHoldingsProps) => {
+const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd, onTrade, onShowTrades, hasSold = false }: InvestmentHoldingsProps) => {
   const reduceMotion = useReducedMotion();
   const [order, setOrder] = useState<Order>('value');
   const rows = useMemo(() => [...investments].sort(orders[order].compare), [investments, order]);
@@ -92,9 +94,9 @@ const InvestmentHoldings = ({ investments, isLoading, onEdit, onDelete, onAdd, o
         </div>
       ) : investments.length === 0 ? (
         <motion.div {...arrive} className="dose-plastic dose-plastic--investments px-6 py-10 text-center">
-          <h3 className="mx-auto text-lg text-foreground">No investments yet</h3>
+          <h3 className="mx-auto text-lg text-foreground">{hasSold ? 'Nothing held right now' : 'No investments yet'}</h3>
           <p className="mx-auto mt-2 max-w-md text-sm text-foreground/80">
-            Add your first holding to see its value and gain or loss here.
+            {hasSold ? 'Everything you held was sold. Its sales are listed below.' : 'Add your first holding to see its value and gain or loss here.'}
           </p>
           <Button type="button" className="mt-5" onClick={onAdd}>Add investment</Button>
         </motion.div>

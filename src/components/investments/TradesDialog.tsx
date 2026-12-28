@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useDeleteTrade, useTrades } from '@/hooks/useInvestments';
 import { inr, signedPercent } from '@/components/investments/figures';
-import { replayTrades, returnsFor, tradeOrder, trimUnits, type Sale, type Trade, type TradeSide } from '@/lib/ledger';
+import { OversellError, replayTrades, returnsFor, tradeOrder, trimUnits, type Sale, type Trade, type TradeSide } from '@/lib/ledger';
 import { indiaToday, shortDate } from '@/lib/valueHistory';
 import type { TradeTarget } from './TradeDialog';
 
@@ -31,6 +31,8 @@ const TradesDialog = ({ holding, open, onOpenChange, onTrade }: TradesDialogProp
   const { data: allTrades, isLoading, isError } = useTrades(open);
   const deleteTrade = useDeleteTrade();
   const [removing, setRemoving] = useState<Trade | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => { if (open) setProblem(null); }, [open, holding?.id]);
 
   const trades = useMemo(
     () => (allTrades ?? []).filter((t) => t.investment_id === holding?.id).sort(tradeOrder),
@@ -43,14 +45,24 @@ const TradesDialog = ({ holding, open, onOpenChange, onTrade }: TradesDialogProp
   const hasSales = (replay?.sales.length ?? 0) > 0;
   const onlyTrade = trades.length === 1;
 
+  // A buy that later sales took units from cannot go on its own: say so here, where the trades are.
+  const usedBySales = 'Later sales used these units. Change or remove those sales first.';
+  const askToRemove = (trade: Trade) => {
+    setProblem(null);
+    try { replayTrades(trades.filter((t) => t.id !== trade.id)); }
+    catch (error) { if (error instanceof OversellError) { setProblem(usedBySales); return; } }
+    setRemoving(trade);
+  };
   const remove = async () => {
     if (!removing) return;
     try {
       await deleteTrade.mutateAsync(removing.id);
-      setRemoving(null);
       toast({ title: 'Trade removed', description: `${holding?.name}: units and buy price were worked out again.` });
     } catch (error) {
-      toast({ title: 'Not removed', description: error instanceof Error ? error.message : 'Check your connection and try again.', variant: 'destructive' });
+      const message = error instanceof Error ? error.message : '';
+      setProblem(/cannot sell/.test(message) ? usedBySales : message || 'The trade was not removed. Check your connection and try again.');
+    } finally {
+      setRemoving(null);
     }
   };
 
@@ -90,10 +102,15 @@ const TradesDialog = ({ holding, open, onOpenChange, onTrade }: TradesDialogProp
                   </dd>
                 </div>
               </dl>
-              {returns.yearly === null && returns.firstDate && (
+              {returns.yearly === null && returns.firstDate && (replay?.units ?? 0) > 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">A yearly return shows once your first trade is a year old.</p>
               )}
 
+              {problem && (
+                <p role="alert" className="mt-4 rounded-control border border-error bg-error-soft px-3 py-2 text-sm text-foreground">
+                  <span className="font-medium text-error">Not removed:</span> {problem}
+                </p>
+              )}
               <ul className="mt-4 border-t border-border" aria-label="Trades, oldest first">
                 {trades.map((trade) => {
                   const sale = salesById.get(trade.id);
@@ -119,7 +136,7 @@ const TradesDialog = ({ holding, open, onOpenChange, onTrade }: TradesDialogProp
                         <Button type="button" variant="ghost" size="icon" aria-label={`Change this ${trade.side === 'buy' ? 'buy' : 'sale'} from ${shortDate(trade.trade_date, true)}`} onClick={() => onTrade(trade.side, trade)}>
                           <Pencil className="h-4 w-4" aria-hidden="true" />
                         </Button>
-                        <Button type="button" variant="ghost" size="icon" disabled={onlyTrade} aria-label={onlyTrade ? 'The only trade cannot be removed' : `Remove this ${trade.side === 'buy' ? 'buy' : 'sale'} from ${shortDate(trade.trade_date, true)}`} onClick={() => setRemoving(trade)}>
+                        <Button type="button" variant="ghost" size="icon" disabled={onlyTrade} aria-label={onlyTrade ? 'The only trade cannot be removed' : `Remove this ${trade.side === 'buy' ? 'buy' : 'sale'} from ${shortDate(trade.trade_date, true)}`} onClick={() => askToRemove(trade)}>
                           <Trash2 className="h-4 w-4" aria-hidden="true" />
                         </Button>
                       </div>

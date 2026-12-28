@@ -68,7 +68,7 @@ DECLARE
   was_syncing text := coalesce(current_setting('finsage.trade_sync', true), 'off');
 BEGIN
   -- One change at a time per holding. A holding already removed (with its account, or by the person) needs nothing.
-  PERFORM 1 FROM public.investments WHERE id = p_investment FOR UPDATE;
+  PERFORM 1 FROM public.investments WHERE id = p_investment FOR NO KEY UPDATE;
   IF NOT FOUND THEN RETURN; END IF;
 
   FOR t IN
@@ -335,7 +335,47 @@ END $$;
 REVOKE ALL ON FUNCTION public.save_portfolio_snapshots() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.save_portfolio_snapshots() TO service_role;
 
--- 9. Every holding already saved gets its first buy from the numbers it has now. Nothing on screen changes:
+-- 9. Price alerts skip holdings that were sold in full.
+CREATE OR REPLACE FUNCTION public.alert_on_price_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+  base numeric := COALESCE(NULLIF(NEW.alert_base_price, 0), NULLIF(OLD.current_price, 0));
+BEGIN
+  -- The owner typed this price or chose another investment: start counting from here, without an alert.
+  IF auth.uid() IS NOT NULL OR NEW.symbol IS DISTINCT FROM OLD.symbol THEN
+    NEW.alert_base_price := NEW.current_price;
+    RETURN NEW;
+  END IF;
+  -- Sold in full: nothing is held, so no alert. Counting starts again from today's price if it is bought back.
+  IF NEW.shares = 0 THEN
+    NEW.alert_base_price := NEW.current_price;
+    RETURN NEW;
+  END IF;
+  IF base IS NULL OR NEW.current_price IS NULL THEN
+    RETURN NEW;
+  END IF;
+  NEW.alert_base_price := base;
+  IF abs(NEW.current_price / base - 1) >= 0.05 THEN
+    IF COALESCE((SELECT p.investment_changes FROM public.notification_preferences p WHERE p.user_id = NEW.user_id), true) THEN
+      INSERT INTO public.alerts (user_id, kind, item, data)
+      VALUES (NEW.user_id, 'price', left(NEW.name, 100), jsonb_build_object('from', base, 'to', NEW.current_price));
+    END IF;
+    NEW.alert_base_price := NEW.current_price;
+  END IF;
+  RETURN NEW;
+EXCEPTION WHEN OTHERS THEN
+  -- An alert must never stop a price being saved.
+  RAISE WARNING 'price alert not recorded: %', SQLERRM;
+  RETURN NEW;
+END;
+$$;
+REVOKE ALL ON FUNCTION public.alert_on_price_change() FROM PUBLIC, anon, authenticated;
+
+-- 10. Every holding already saved gets its first buy from the numbers it has now. Nothing on screen changes:
 --    the check below stops the whole migration if any holding's units or buy price would move.
 DO $$
 DECLARE

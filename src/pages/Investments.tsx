@@ -54,7 +54,9 @@ const Investments = () => {
   });
 
   const askToRemove = (id: string) => {
-    setRemoving(userInvestments.find((investment) => investment.id === id) ?? null);
+    const sold = soldInvestments?.find((investment) => investment.id === id);
+    setRemoving(userInvestments.find((investment) => investment.id === id)
+      ?? (sold ? { ...sold, totalValue: 0, gainLoss: 0, gainLossPercent: 0 } : null));
     setIsRemoveOpen(true);
   };
 
@@ -165,9 +167,9 @@ const Investments = () => {
             <TabsContent value="holdings" className="space-y-6">
               {loadFailed ? errorPanel : (
                 <>
-                  <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={askToRemove} onAdd={() => setIsAddDialogOpen(true)}
+                  <InvestmentHoldings investments={userInvestments} isLoading={isLoading} hasSold={(soldInvestments?.length ?? 0) > 0} onEdit={openEditDialog} onDelete={askToRemove} onAdd={() => setIsAddDialogOpen(true)}
                     onTrade={(investment, side) => openTrade(investment.id, side)} onShowTrades={(investment) => openList(investment.id)} />
-                  <SoldHoldings onShowTrades={(investment) => openList(investment.id)} />
+                  <SoldHoldings onShowTrades={(investment) => openList(investment.id)} onRemove={(investment) => askToRemove(investment.id)} />
                 </>
               )}
             </TabsContent>
@@ -183,7 +185,7 @@ const Investments = () => {
         </main>
       </PageTransition>
       <ConfirmRemoveDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen} name={removing?.name} busy={deleteMutation.isPending}
-        description="It will be deleted from your portfolio and reports. This cannot be undone, but you can add it again."
+        description="It will be deleted from your portfolio and reports, with its buys and sells. This cannot be undone, but you can add it again."
         action="Remove investment" onConfirm={() => void removeInvestment()} />
       <Footer />
     </div>

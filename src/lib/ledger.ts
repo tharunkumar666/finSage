@@ -181,7 +181,7 @@ export function tradeFlows(trades: Trade[], currentValue: number, today: string)
 }
 
 export interface Returns {
-  /** Yearly return, only once the first trade is a year old. */
+  /** Yearly return, only once the first trade is a year before the end (today, or the last trade if nothing is held). */
   yearly: number | null;
   /** Everything gained (held and sold) against everything put in. */
   overall: number | null;
@@ -194,9 +194,12 @@ export function returnsFor(trades: Trade[], currentValue: number, today: string)
   const flows = tradeFlows(trades, currentValue, today);
   const putIn = flows.filter((f) => f.amount < 0).reduce((sum, f) => sum - f.amount, 0);
   const back = flows.filter((f) => f.amount > 0).reduce((sum, f) => sum + f.amount, 0);
-  const firstDate = [...trades].sort(tradeOrder)[0].trade_date;
+  const ordered = [...trades].sort(tradeOrder);
+  const firstDate = ordered[0].trade_date;
+  // Nothing held: the money stopped working at the last sale, so the clock stops there too.
+  const end = currentValue > 0 ? today : ordered[ordered.length - 1].trade_date;
   return {
-    yearly: yearsBetween(firstDate, today) >= 1 ? xirr(flows) : null,
+    yearly: yearsBetween(firstDate, end) >= 1 ? xirr(flows) : null,
     overall: putIn > 0 ? (back - putIn) / putIn : null,
     firstDate,
   };
