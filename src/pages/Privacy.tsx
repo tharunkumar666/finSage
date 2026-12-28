@@ -77,7 +77,7 @@ const Privacy = () => {
             <h2 id="information-collection-h">2. Information we keep</h2>
             <ul>
               <li><strong>Account:</strong> your name, email address, country and currency. Your password is stored only in scrambled form.</li>
-              <li><strong>Financial details you enter:</strong> investments, debts, goals, saved plans and risk profile.</li>
+              <li><strong>Financial details you enter:</strong> investments, debts, goals, saved plans and risk profile, plus a daily total of what your investments were worth, worked out from them for a performance chart.</li>
               <li><strong>Optional details:</strong> an emergency contact, and a bank name with the last four digits of the account number. If you add someone else’s details, please make sure they are happy with that.</li>
               <li><strong>Use of your account:</strong> sign-ins, the changes you make, your settings, and your answers to goal questions. Our sign-in provider also records your IP address and browser type.</li>
               <li><strong>Messages you send us:</strong> your name, email address and what you write in the Contact form.</li>
