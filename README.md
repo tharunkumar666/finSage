@@ -9,7 +9,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 ## Features
 
 - **Dashboard:** portfolio value, net position, debt, holdings by value, goals and a market briefing covering India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa, refreshed every 15 minutes.
-- **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull. A chart shows what your holdings were worth each day against what you put in.
+- **Investments:** find stocks, ETFs and Indian mutual funds by name; no exchange codes to know. Foreign prices are converted to rupees. Indian stocks also link to Moneycontrol and Sensibull. A chart shows what your holdings were worth each day against what you put in. Each holding keeps its buys and sells: units and buy price follow from them (oldest units sold first), with profit from sales, long-term or short-term, and a yearly return (XIRR) once the first trade is a year old.
 - **Automatic prices:** every holding's price refreshes at 12:00 and 00:00 IST: stocks and ETFs from Yahoo Finance, Indian mutual funds from AMFI. Open pages re-read holdings a few minutes after each refresh, and show "prices as of" so you can see how fresh they are.
 - **Market view and stock insights:** end-of-day figures from NSE India: main indices, sectors, India VIX, and for each NSE stock you hold its past year's range, average prices, comparison with the Nifty 50, shares traded, dividends, splits and bonuses. Both stay hidden until the job has collected figures.
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
@@ -102,12 +102,12 @@ User functions check the user's session, validate input and apply per-user rate 
 
 ### Data
 
-All 26 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
+All 27 tables have row-level security. The database is hosted in Sydney, Australia (`ap-southeast-2`).
 
 | Tables | Who can reach them |
 | --- | --- |
 | `profiles`, `user_preferences`, `notification_preferences`, `emergency_contacts`, `bank_accounts` | The owner. Bank accounts hold only the last four digits |
-| `investments`, `investment_plans`, `debts`, `debt_plans`, `financial_goals`, `goal_question_answers` | The owner |
+| `investments`, `investment_trades`, `investment_plans`, `debts`, `debt_plans`, `financial_goals`, `goal_question_answers` | The owner |
 | `activity_history` | The owner can read; only the server writes |
 | `login_sessions` | Unused. Settings lists devices from Supabase's own session records through `list_my_sessions` and `end_my_session`, without IP addresses |
 | `nse_snapshots` | NSE figures. A signed-in person can read the market view and the stocks they hold |
@@ -170,7 +170,7 @@ Checks:
 - **Prices** come from Yahoo Finance's public chart endpoint. It has no official API or service guarantee, so it can change or limit requests without notice. Google Finance and Moneycontrol offer no public price API, and FinSage does not scrape them.
 - **Mutual fund prices** (NAV) come from AMFI's official daily file, so they are for the last published day.
 - **NSE figures** come from NSE's official, free [MCP server](https://www.nseindia.in/nse-mcp), for information and learning only. NSE publishes no request limit, so FinSage uses its own. NSE's terms restrict storing and displaying its data and rule out commercial products and AI training: get NSE's permission before relying on this in a public or paid product. Prices are adjusted for splits and bonuses, not for rights issues or demergers. There is no option chain; the app links to Sensibull. Details: [docs/nse-data.md](docs/nse-data.md).
-- **Price history** is not shown. For holdings, FinSage keeps only the latest price, so Reports shows returns since purchase, not month by month.
+- **Price history** is not kept. For holdings, FinSage keeps only the latest price, so Reports shows returns since purchase, not month by month. The Value over time chart builds up from daily totals saved since 28 December 2026; earlier days cannot be filled in.
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
 - **Capacity:** an estimated 1,500 people active at the same moment on the current plan. See [docs/load-test.md](docs/load-test.md).
 - **AI limits:** the market summary alone makes up to 96 AI calls a day.

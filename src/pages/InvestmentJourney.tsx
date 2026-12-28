@@ -96,6 +96,7 @@ const InvestmentJourney = () => {
         .from('investments')
         .select('id')
         .eq('user_id', user.id)
+        .gt('shares', 0)
         .limit(1);
 
       if (error) throw error;

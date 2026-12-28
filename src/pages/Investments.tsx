@@ -9,14 +9,18 @@ import PageTransition from '@/components/PageTransition';
 import InvestmentOverview, { PortfolioAnalysis } from '@/components/investments/InvestmentOverview';
 import InvestmentHoldings from '@/components/investments/InvestmentHoldings';
 import ValueHistory from '@/components/investments/ValueHistory';
+import TradeDialog from '@/components/investments/TradeDialog';
+import TradesDialog from '@/components/investments/TradesDialog';
+import SoldHoldings from '@/components/investments/SoldHoldings';
 import AddInvestmentDialog from '@/components/investments/AddInvestmentDialog';
 import EditInvestmentDialog from '@/components/investments/EditInvestmentDialog';
 import InvestmentRecommendations from '@/components/investments/InvestmentRecommendations';
 import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
-import { useInvestments, useDeleteInvestment } from '@/hooks/useInvestments';
+import { useInvestments, useDeleteInvestment, useSoldInvestments } from '@/hooks/useInvestments';
 import { useOpenOnArrival } from '@/hooks/useOpenOnArrival';
 import { useToast } from '@/hooks/use-toast';
-import type { InvestmentWithMetrics } from '@/types';
+import type { Investment, InvestmentWithMetrics } from '@/types';
+import type { Trade, TradeSide } from '@/lib/ledger';
 
 const Investments = () => {
   const { toast } = useToast();
@@ -28,7 +32,17 @@ const Investments = () => {
   const [removing, setRemoving] = useState<InvestmentWithMetrics | null>(null);
   const [isRemoveOpen, setIsRemoveOpen] = useState(false);
 
+  // Buy more, Sell and the Trades list. Opening a trade from the list closes it, and saving returns there.
+  const [tradeFor, setTradeFor] = useState<string | null>(null);
+  const [tradeSide, setTradeSide] = useState<TradeSide>('buy');
+  const [tradeEditing, setTradeEditing] = useState<Trade | null>(null);
+  const [isTradeOpen, setIsTradeOpen] = useState(false);
+  const [listFor, setListFor] = useState<string | null>(null);
+  const [isListOpen, setIsListOpen] = useState(false);
+  const [backToList, setBackToList] = useState(false);
+
   const { data: rawInvestments, isLoading, isError, isFetching, refetch } = useInvestments();
+  const { data: soldInvestments } = useSoldInvestments();
   const deleteMutation = useDeleteInvestment();
 
   const userInvestments: InvestmentWithMetrics[] = (rawInvestments ?? []).map(inv => {
@@ -40,7 +54,9 @@ const Investments = () => {
   });
 
   const askToRemove = (id: string) => {
-    setRemoving(userInvestments.find((investment) => investment.id === id) ?? null);
+    const sold = soldInvestments?.find((investment) => investment.id === id);
+    setRemoving(userInvestments.find((investment) => investment.id === id)
+      ?? (sold ? { ...sold, totalValue: 0, gainLoss: 0, gainLossPercent: 0 } : null));
     setIsRemoveOpen(true);
   };
 
@@ -54,6 +70,21 @@ const Investments = () => {
       toast({ title: 'Error', description: 'The investment was not removed. Check your connection and try again.', variant: 'destructive' });
     }
   };
+
+  const findHolding = (id: string | null): Investment | undefined =>
+    id ? [...(rawInvestments ?? []), ...(soldInvestments ?? [])].find((investment) => investment.id === id) : undefined;
+  const openTrade = (id: string, side: TradeSide, editing: Trade | null = null, fromList = false) => {
+    setTradeFor(id); setTradeSide(side); setTradeEditing(editing); setBackToList(fromList);
+    if (fromList) setIsListOpen(false);
+    setIsTradeOpen(true);
+  };
+  const tradeOpenChange = (open: boolean) => {
+    setIsTradeOpen(open);
+    if (!open && backToList) { setBackToList(false); setIsListOpen(true); }
+  };
+  const openList = (id: string) => { setListFor(id); setIsListOpen(true); };
+  const tradeHolding = findHolding(tradeFor);
+  const listHolding = findHolding(listFor);
 
   const openEditDialog = (investment: InvestmentWithMetrics) => {
     setEditingInvestment(investment);
@@ -103,6 +134,9 @@ const Investments = () => {
           </div>
 
           <AddInvestmentDialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen} onSuccess={() => {}} />
+          <TradeDialog holding={tradeHolding ?? null} side={tradeSide} editing={tradeEditing} open={isTradeOpen} onOpenChange={tradeOpenChange} />
+          <TradesDialog holding={listHolding ? { ...listHolding, shares: Number(listHolding.shares), current_price: Number(listHolding.current_price) } : null}
+            open={isListOpen} onOpenChange={setIsListOpen} onTrade={(side, editing) => listFor && openTrade(listFor, side, editing ?? null, true)} />
           <EditInvestmentDialog investment={editingInvestment} open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen} onSuccess={() => setEditingInvestment(null)} />
 
           {isLoading ? (
@@ -132,7 +166,11 @@ const Investments = () => {
 
             <TabsContent value="holdings" className="space-y-6">
               {loadFailed ? errorPanel : (
-                <InvestmentHoldings investments={userInvestments} isLoading={isLoading} onEdit={openEditDialog} onDelete={askToRemove} onAdd={() => setIsAddDialogOpen(true)} />
+                <>
+                  <InvestmentHoldings investments={userInvestments} isLoading={isLoading} hasSold={(soldInvestments?.length ?? 0) > 0} onEdit={openEditDialog} onDelete={askToRemove} onAdd={() => setIsAddDialogOpen(true)}
+                    onTrade={(investment, side) => openTrade(investment.id, side)} onShowTrades={(investment) => openList(investment.id)} />
+                  <SoldHoldings onShowTrades={(investment) => openList(investment.id)} onRemove={(investment) => askToRemove(investment.id)} />
+                </>
               )}
             </TabsContent>
 
@@ -147,7 +185,7 @@ const Investments = () => {
         </main>
       </PageTransition>
       <ConfirmRemoveDialog open={isRemoveOpen} onOpenChange={setIsRemoveOpen} name={removing?.name} busy={deleteMutation.isPending}
-        description="It will be deleted from your portfolio and reports. This cannot be undone, but you can add it again."
+        description="It will be deleted from your portfolio and reports, with its buys and sells. This cannot be undone, but you can add it again."
         action="Remove investment" onConfirm={() => void removeInvestment()} />
       <Footer />
     </div>

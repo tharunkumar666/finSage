@@ -1,8 +1,16 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchInvestments, fetchDailyValues, createInvestment, updateInvestment, deleteInvestment } from '@/services/investments';
+import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  fetchInvestments, fetchDailyValues, fetchSoldInvestments, fetchTrades, createInvestment, updateInvestment, deleteInvestment,
+  addTrade, updateTrade, deleteTrade, type TradeInput,
+} from '@/services/investments';
 import { useAuth } from '@/contexts/AuthContext';
 import { msUntilNextPriceRefresh } from '@/lib/priceSchedule';
 import type { CreateInvestmentDTO, UpdateInvestmentDTO } from '@/types';
+
+/** Holdings, sold holdings and trades move together: a trade changes its holding's units and buy price. */
+function refreshHoldings(queryClient: QueryClient) {
+  for (const key of ['investments', 'sold-investments', 'trades']) void queryClient.invalidateQueries({ queryKey: [key] });
+}
 
 export function useInvestments() {
   const { user } = useAuth();
@@ -23,25 +31,23 @@ export function useCreateInvestment() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: (dto: CreateInvestmentDTO) => createInvestment(dto, user!.id),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['investments', user?.id] }); },
+    onSuccess: () => refreshHoldings(queryClient),
   });
 }
 
 export function useUpdateInvestment() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   return useMutation({
     mutationFn: (dto: UpdateInvestmentDTO) => updateInvestment(dto),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['investments', user?.id] }); },
+    onSuccess: () => refreshHoldings(queryClient),
   });
 }
 
 export function useDeleteInvestment() {
   const queryClient = useQueryClient();
-  const { user } = useAuth();
   return useMutation({
     mutationFn: (id: string) => deleteInvestment(id),
-    onSuccess: () => { void queryClient.invalidateQueries({ queryKey: ['investments', user?.id] }); },
+    onSuccess: () => refreshHoldings(queryClient),
   });
 }
 
@@ -54,5 +60,49 @@ export function useDailyValues(enabled = true) {
     staleTime: 30 * 60 * 1000,
     enabled: Boolean(user) && enabled,
     refetchInterval: () => msUntilNextPriceRefresh(),
+  });
+}
+
+export function useSoldInvestments(enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['sold-investments', user?.id],
+    queryFn: fetchSoldInvestments,
+    staleTime: 5 * 60 * 1000,
+    enabled: Boolean(user) && enabled,
+  });
+}
+
+export function useTrades(enabled = true) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: ['trades', user?.id],
+    queryFn: fetchTrades,
+    staleTime: 5 * 60 * 1000,
+    enabled: Boolean(user) && enabled,
+  });
+}
+
+export function useAddTrade() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: TradeInput) => addTrade(input),
+    onSuccess: () => refreshHoldings(queryClient),
+  });
+}
+
+export function useUpdateTrade() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: Omit<TradeInput, 'investment_id'> & { id: string }) => updateTrade(id, input),
+    onSuccess: () => refreshHoldings(queryClient),
+  });
+}
+
+export function useDeleteTrade() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteTrade(id),
+    onSuccess: () => refreshHoldings(queryClient),
   });
 }

@@ -394,6 +394,43 @@ export type Database = {
         }
         Relationships: []
       }
+      investment_trades: {
+        Row: {
+          charges: number
+          created_at: string
+          id: string
+          investment_id: string
+          note: string | null
+          price: number
+          side: string
+          trade_date: string
+          units: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          charges?: number
+          created_at?: string
+          id?: string
+          investment_id: string
+          note?: string | null
+          price: number
+          side: string
+          trade_date: string
+          units: number
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          charges?: number
+          note?: string | null
+          price?: number
+          side?: string
+          trade_date?: string
+          units?: number
+        }
+        Relationships: []
+      }
       market_news_digest: {
         Row: {
           generated_at: string
