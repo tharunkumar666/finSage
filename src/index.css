@@ -255,6 +255,15 @@
 @media (prefers-reduced-motion: no-preference) { .dose-added { animation: dose-added 1100ms var(--ease-out); } }
 @keyframes dose-added { from { opacity: 0; transform: translateY(18px); } 25%, 65% { opacity: 1; } to { opacity: 0; transform: translateY(-4px); } }
 
+/* A refused entry: the error line nudges sideways twice, once. Without motion the "Error:" text says it. */
+@keyframes dose-shake { 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(1px); } }
+@media (prefers-reduced-motion: no-preference) { .dose-shake { animation: dose-shake 320ms var(--ease-out); } }
+
+/* Saved: the button's tick draws itself in. Without motion it simply appears. */
+.dose-tick path { stroke-dasharray: 24; stroke-dashoffset: 0; }
+@keyframes dose-tick { from { stroke-dashoffset: 24; } }
+@media (prefers-reduced-motion: no-preference) { .dose-tick path { animation: dose-tick 360ms var(--ease-out) backwards; } }
+
 /* Pointing at one row of a list steps the others back. Tokens only, so it holds in both modes. */
 @media (hover: hover) {
   .dose-focus-list > li { transition: opacity var(--dur-short) var(--ease-out); }

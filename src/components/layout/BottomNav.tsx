@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import { Calculator, CreditCard, FileText, History, Home, Menu, Settings, Target, TrendingUp, User, type LucideIcon } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -29,10 +30,15 @@ const tab = (isActive: boolean) =>
 
 const TabFace = ({ icon: Icon, label, isActive }: { icon: LucideIcon; label: string; isActive: boolean }) => (
   <>
-    <span
-      className={`absolute inset-x-3 top-0 h-0.5 origin-center rounded-full bg-signal transition-transform duration-short ease-dose motion-reduce:transition-none ${isActive ? 'scale-x-100' : 'scale-x-0'}`}
-      aria-hidden="true"
-    />
+    {/* One bar that slides to the tab you picked (a plain swap under reduced motion). */}
+    {isActive && (
+      <motion.span
+        layoutId="bottom-nav-bar"
+        className="absolute inset-x-3 top-0 h-0.5 rounded-full bg-signal"
+        transition={{ type: 'spring', bounce: 0.15, duration: 0.35 }}
+        aria-hidden="true"
+      />
+    )}
     <Icon className={`h-[22px] w-[22px] ${isActive ? 'text-signal' : ''}`} strokeWidth={1.75} aria-hidden="true" />
     <span className={`text-xs ${isActive ? 'font-medium' : ''}`}>{label}</span>
   </>

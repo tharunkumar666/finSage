@@ -23,6 +23,7 @@ import Footer from '@/components/layout/Footer';
 import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog';
 import SignedInDevices from '@/components/settings/SignedInDevices';
 import PageTransition from '@/components/PageTransition';
+import { useSavedFlash } from '@/hooks/useSavedFlash';
 
 interface UserProfile {
   user_id?: string;
@@ -105,6 +106,7 @@ const Settings = () => {
   const { theme, setTheme } = useTheme();
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
+  const [saved, flashSaved] = useSavedFlash<'profile' | 'password' | 'preferences' | 'alerts'>();
   const [profile, setProfile] = useState<UserProfile>({ country: 'India', currency: 'INR' });
   const [preferences, setPreferences] = useState<UserPreferences>({});
   const [notifications, setNotifications] = useState<NotificationPreferences>({});
@@ -201,6 +203,7 @@ const Settings = () => {
         title: "Success",
         description: "Password updated successfully",
       });
+      flashSaved('password');
       
       setPasswordFormData({
         currentPassword: '',
@@ -236,6 +239,7 @@ const Settings = () => {
         title: "Success",
         description: "Profile updated successfully",
       });
+      flashSaved('profile');
     } catch (error) {
       toast({
         title: "Error",
@@ -267,6 +271,7 @@ const Settings = () => {
         title: "Success",
         description: "Preferences saved successfully",
       });
+      flashSaved('preferences');
     } catch (error) {
       toast({
         title: "Error",
@@ -296,6 +301,7 @@ const Settings = () => {
         title: "Success",
         description: "Alert choices saved",
       });
+      flashSaved('alerts');
     } catch (error) {
       toast({
         title: "Error",
@@ -382,8 +388,8 @@ const Settings = () => {
               <TabsContent value="account" className="mt-0 space-y-6">
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={saveProfile} loading={loading} className="w-full sm:w-auto">
-                      {loading ? 'Saving…' : 'Save changes'}
+                    <Button type="button" onClick={saveProfile} loading={loading} done={saved === 'profile'} className="w-full sm:w-auto">
+                      {loading ? 'Saving…' : saved === 'profile' ? 'Saved' : 'Save changes'}
                     </Button>
                   }
                 >
@@ -524,10 +530,11 @@ const Settings = () => {
                         <Button
                           type="submit"
                           loading={loading}
+                          done={saved === 'password'}
                           disabled={loading || !passwordFormData.newPassword || passwordFormData.newPassword !== passwordFormData.confirmPassword}
                           className="w-full sm:w-auto"
                         >
-                          {loading ? 'Updating…' : 'Update password'}
+                          {loading ? 'Updating…' : saved === 'password' ? 'Updated' : 'Update password'}
                         </Button>
                       </div>
                     </form>
@@ -595,8 +602,8 @@ const Settings = () => {
                 {/* Dashboard and privacy both write user_preferences: one region, one save */}
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={savePreferences} loading={loading} className="w-full sm:w-auto">
-                      {loading ? 'Saving…' : 'Save preferences'}
+                    <Button type="button" onClick={savePreferences} loading={loading} done={saved === 'preferences'} className="w-full sm:w-auto">
+                      {loading ? 'Saving…' : saved === 'preferences' ? 'Saved' : 'Save preferences'}
                     </Button>
                   }
                 >
@@ -652,8 +659,8 @@ const Settings = () => {
               <TabsContent value="notifications" className="mt-0 space-y-6">
                 <SettingsRegion
                   footer={
-                    <Button type="button" onClick={saveNotificationPreferences} loading={loading} className="w-full sm:w-auto">
-                      {loading ? 'Saving…' : 'Save alerts'}
+                    <Button type="button" onClick={saveNotificationPreferences} loading={loading} done={saved === 'alerts'} className="w-full sm:w-auto">
+                      {loading ? 'Saving…' : saved === 'alerts' ? 'Saved' : 'Save alerts'}
                     </Button>
                   }
                 >

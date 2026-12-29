@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Slot } from "@radix-ui/react-slot"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Check } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -40,10 +41,12 @@ export interface ButtonProps
   asChild?: boolean
   /** Busy while a request runs: disables the button, sets aria-busy and shows an inline spinner after 150ms. Not available with asChild. */
   loading?: boolean
+  /** Just saved: a tick draws in before the label. Pair it with useSavedFlash and a "Saved" label. Not available with asChild. */
+  done?: boolean
 }
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ className, variant, size, asChild = false, loading = false, disabled, children, ...props }, ref) => {
+  ({ className, variant, size, asChild = false, loading = false, done = false, disabled, children, ...props }, ref) => {
     if (asChild) {
       return (
         <Slot className={cn(buttonVariants({ variant, size, className }))} ref={ref} {...props}>
@@ -60,6 +63,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
       >
         {loading && <span className="dose-spinner" aria-hidden="true" />}
+        {done && !loading && <Check className="dose-tick" strokeWidth={2.25} aria-hidden="true" />}
         {children}
       </button>
     )

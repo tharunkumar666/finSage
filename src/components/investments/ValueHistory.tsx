@@ -71,7 +71,7 @@ const ValueHistory = ({ investments }: ValueHistoryProps) => {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         {heading}
         {ranges.length > 0 && (
-          <ToggleGroup type="single" size="sm" variant="outline" value={activeRange} onValueChange={(next) => next && setRange(next as ValueRange)} aria-label="Date range">
+          <ToggleGroup type="single" size="sm" variant="outline" value={activeRange} onValueChange={(next) => next && setRange(next as ValueRange)} aria-label="Date range" glide="value-range">
             {ranges.map((item) => (
               <ToggleGroupItem key={item} value={item} aria-label={RANGE_LABEL[item]} className="font-figure">{item}</ToggleGroupItem>
             ))}

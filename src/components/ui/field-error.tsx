@@ -12,7 +12,7 @@ const FieldError = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<H
   ({ className, children, ...props }, ref) => {
     if (children === undefined || children === null || children === false || children === "") return null
     return (
-      <p ref={ref} className={cn("flex items-start gap-1.5 text-sm leading-5 text-error", className)} {...props}>
+      <p ref={ref} className={cn("dose-shake flex items-start gap-1.5 text-sm leading-5 text-error", className)} {...props}>
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
         <span>
           <span className="font-medium">Error:</span> {children}

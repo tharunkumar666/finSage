@@ -11,6 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { useSavedFlash } from '@/hooks/useSavedFlash';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PageTransition from '@/components/PageTransition';
@@ -33,6 +34,7 @@ const profileSchema = z.object({
 const Profile = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
+  const [saved, flashSaved] = useSavedFlash();
   const [profileLoading, setProfileLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [submitFailed, setSubmitFailed] = useState(false);
@@ -144,6 +146,7 @@ const Profile = () => {
         title: "Profile saved",
         description: "Profile updated successfully"
       });
+      flashSaved('saved');
     } catch (error) {
       console.error('Error updating profile:', error);
       toast({
@@ -323,10 +326,11 @@ const Profile = () => {
                         <Button
                           type="submit"
                           loading={loading}
+                          done={saved !== null}
                           disabled={loading || profileLoading || Boolean(loadError)}
                           className="w-full sm:w-auto"
                         >
-                          {loading ? 'Saving…' : 'Save profile'}
+                          {loading ? 'Saving…' : saved ? 'Saved' : 'Save profile'}
                         </Button>
                       </div>
                       </div>
