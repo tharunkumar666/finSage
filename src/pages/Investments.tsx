@@ -151,11 +151,9 @@ const Investments = () => {
               </div>
             </div>
           ) : !loadFailed && userInvestments.length > 0 && (
-            <>
-              <InvestmentOverview investments={userInvestments} />
-              <ValueHistory investments={userInvestments} />
-            </>
+            <InvestmentOverview investments={userInvestments} />
           )}
+          {!isLoading && !loadFailed && <ValueHistory investments={userInvestments} />}
 
           <Tabs defaultValue="holdings" className="space-y-6">
             <TabsList className="grid h-auto w-full grid-cols-3 sm:inline-grid sm:w-auto">

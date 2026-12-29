@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { availableRanges, buildValuePoints, gainChange, withRealised, indiaToday, pointsInRange, shortDate, spanDays, type DailyValue } from '../src/lib/valueHistory.ts';
+import { availableRanges, buildValuePoints, indiaToday, pointsInRange, shortDate, spanDays, type DailyValue } from '../src/lib/valueHistory.ts';
 
 const row = (date: string, value: number, invested = 100): DailyValue => ({ date, value, invested });
 
@@ -52,27 +52,8 @@ test('a range counts back from the latest point', () => {
   assert.equal(pointsInRange(days(100), 'All').length, 100);
 });
 
-test('gain change ignores money added', () => {
-  // Worth 100 on 100 put in; later 260 worth on 200 put in: 60 of real growth, not 160.
-  assert.equal(gainChange([row('2026-01-01', 100, 100), row('2026-02-01', 260, 200)]), 60);
-  assert.equal(gainChange([row('2026-01-01', 100)]), null);
-});
-
 test('short dates read the way Indians write them', () => {
   assert.equal(shortDate('2026-12-28'), '28 Dec');
   assert.equal(shortDate('2026-12-28', true), '28 Dec 2026');
 });
 
-test('selling part does not read as a loss', () => {
-  // Put in 100, worth 150. Then half is sold for 75 (25 profit): 50 put in, worth 75.
-  const points = withRealised([row('2026-01-01', 150, 100), row('2026-01-03', 75, 50)], [{ day: '2026-01-02', profit: 25 }]);
-  assert.equal(points[0].realised, 0);
-  assert.equal(points[1].realised, 25);
-  assert.equal(gainChange(points), 0);
-});
-
-test('a sale counts from the day it was written down, and the live point counts every sale', () => {
-  const points = withRealised([row('2026-01-01', 100), { ...row('2026-01-05', 100), live: true }], [{ day: '2026-01-09', profit: 40 }]);
-  assert.equal(points[0].realised, 0);
-  assert.equal(points[1].realised, 40);
-});

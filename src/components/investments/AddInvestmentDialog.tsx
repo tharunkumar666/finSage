@@ -14,6 +14,8 @@ import { DeltaPill } from '@/components/ui/delta-pill';
 import { FieldError } from '@/components/ui/field-error';
 import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { useCreateInvestment } from '@/hooks/useInvestments';
+import { plainTradeError, validUnits } from '@/lib/ledger';
+import { indiaToday } from '@/lib/valueHistory';
 import { getInstrumentQuote, getStockInsights } from '@/services/ai';
 import type { Instrument, InstrumentQuote, StockInsightsResponse } from '@/types';
 
@@ -25,11 +27,13 @@ type Quote = InstrumentQuote & Partial<Pick<StockInsightsResponse, 'insights' | 
 const investmentSchema = z.object({
   name: z.string().trim().min(1, 'Investment name is required').max(100, 'Name must be less than 100 characters'),
   symbol: z.string().trim().min(1, 'Choose a stock or fund from the list').max(20, 'Symbol must be 20 characters or fewer'),
-  shares: z.number().positive('Shares must be greater than 0'),
+  shares: z.number().positive('Shares must be greater than 0').refine(validUnits, 'Units must be at least 0.000001, with no more than 6 decimal places'),
   currentPrice: z.number().positive('Price must be greater than 0'),
   // 0 or blank means "not entered", so the current price is used instead.
   purchasePrice: z.preprocess((v) => (typeof v === 'number' && v > 0 ? v : v === 0 || v === '' || v == null || Number.isNaN(v) ? undefined : v), z.number().positive('Purchase price must be greater than 0').optional()),
   purchaseDate: z.string().optional()
+    .refine((d) => !d || d <= indiaToday(), 'The purchase date cannot be in the future')
+    .refine((d) => !d || d >= '1950-01-01', 'The purchase date must be in 1950 or later')
 });
 
 type FieldKey = 'name' | 'symbol' | 'shares' | 'currentPrice' | 'purchasePrice' | 'purchaseDate';
@@ -59,7 +63,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
     shares: 0,
     currentPrice: 0,
     purchasePrice: 0,
-    purchaseDate: new Date().toISOString().split('T')[0]
+    purchaseDate: indiaToday()
   });
 
   // A closed dialog forgets its old field errors.
@@ -121,9 +125,9 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
         shares: validatedData.shares,
         current_price: validatedData.currentPrice,
         purchase_price: validatedData.purchasePrice || validatedData.currentPrice,
-        purchase_date: validatedData.purchaseDate || new Date().toISOString().split('T')[0],
+        purchase_date: validatedData.purchaseDate || indiaToday(),
       });
-      setNewInvestment({ name: '', symbol: '', shares: 0, currentPrice: 0, purchasePrice: 0, purchaseDate: new Date().toISOString().split('T')[0] });
+      setNewInvestment({ name: '', symbol: '', shares: 0, currentPrice: 0, purchasePrice: 0, purchaseDate: indiaToday() });
       setStockInsights(null);
       setFieldErrors({});
       onOpenChange(false);
@@ -140,7 +144,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
         const first = fieldOrder.find((key) => next[key]);
         if (first) document.getElementById(fieldIds[first])?.focus();
       } else {
-        toast({ title: 'Error', description: 'Failed to add investment', variant: 'destructive' });
+        toast({ title: 'Investment not added', description: plainTradeError(error instanceof Error ? error.message : ''), variant: 'destructive' });
       }
     }
   };
@@ -255,7 +259,7 @@ const AddInvestmentDialog = ({ open, onOpenChange, onSuccess }: AddInvestmentDia
             </div>
             <div>
               <Label htmlFor="purchaseDate">Purchase date</Label>
-              <Input {...purchaseDateField.input} className="mt-1.5 font-figure" type="date" value={newInvestment.purchaseDate} onChange={(e) => { clearError('purchaseDate'); setNewInvestment({ ...newInvestment, purchaseDate: e.target.value }); }} />
+              <Input {...purchaseDateField.input} className="mt-1.5 font-figure" type="date" min="1950-01-01" max={indiaToday()} value={newInvestment.purchaseDate} onChange={(e) => { clearError('purchaseDate'); setNewInvestment({ ...newInvestment, purchaseDate: e.target.value }); }} />
               {purchaseDateField.message}
             </div>
           </div>

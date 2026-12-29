@@ -8,7 +8,7 @@ import ConfirmRemoveDialog from '@/components/ConfirmRemoveDialog';
 import { useToast } from '@/hooks/use-toast';
 import { useDeleteTrade, useTrades } from '@/hooks/useInvestments';
 import { inr, signedPercent } from '@/components/investments/figures';
-import { OversellError, replayTrades, returnsFor, tradeOrder, trimUnits, type Sale, type Trade, type TradeSide } from '@/lib/ledger';
+import { OversellError, plainTradeError, replayTrades, returnsFor, tradeOrder, trimUnits, type Sale, type Trade, type TradeSide } from '@/lib/ledger';
 import { indiaToday, shortDate } from '@/lib/valueHistory';
 import type { TradeTarget } from './TradeDialog';
 
@@ -60,7 +60,7 @@ const TradesDialog = ({ holding, open, onOpenChange, onTrade }: TradesDialogProp
       toast({ title: 'Trade removed', description: `${holding?.name}: units and buy price were worked out again.` });
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
-      setProblem(/cannot sell/.test(message) ? usedBySales : message || 'The trade was not removed. Check your connection and try again.');
+      setProblem(/cannot sell/.test(message) ? usedBySales : plainTradeError(message));
     } finally {
       setRemoving(null);
     }

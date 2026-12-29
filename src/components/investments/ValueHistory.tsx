@@ -3,13 +3,11 @@ import { useReducedMotion } from 'framer-motion';
 import { CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { DeltaPill } from '@/components/ui/delta-pill';
 import { inr } from '@/components/investments/figures';
-import { useDailyValues, useTrades } from '@/hooks/useInvestments';
-import { enteredDay, replayTrades } from '@/lib/ledger';
+import { useDailyValues } from '@/hooks/useInvestments';
 import {
-  SETTLED_DAYS, availableRanges, buildValuePoints, gainChange, indiaToday, pointsInRange, shortDate, spanDays, withRealised,
-  type RealisedEntry, type ValuePoint, type ValueRange,
+  SETTLED_DAYS, availableRanges, buildValuePoints, indiaToday, pointsInRange, shortDate, spanDays,
+  type ValuePoint, type ValueRange,
 } from '@/lib/valueHistory';
 import type { InvestmentWithMetrics } from '@/types';
 
@@ -27,38 +25,22 @@ const RANGE_LABEL: Record<ValueRange, string> = { '1M': 'Last month', '3M': 'Las
 /** Worth and money put in, one point a day, ending at today's total. */
 const ValueHistory = ({ investments }: ValueHistoryProps) => {
   const reduceMotion = useReducedMotion();
-  const { data: saved, isLoading, isError } = useDailyValues(investments.length > 0);
-  const { data: trades } = useTrades(investments.length > 0);
+  // Read even when nothing is held now: the history of a fully sold portfolio is still worth seeing.
+  const { data: saved, isLoading, isError } = useDailyValues();
   const [range, setRange] = useState<ValueRange>('All');
 
   const points = useMemo(() => {
     const value = investments.reduce((sum, inv) => sum + inv.totalValue, 0);
     const invested = investments.reduce((sum, inv) => sum + (inv.totalValue - inv.gainLoss), 0);
-    // Each sale's profit, dated by when it was written down, so selling is not drawn as a loss.
-    const entries: RealisedEntry[] = [];
-    const byHolding = new Map<string, NonNullable<typeof trades>>();
-    for (const trade of trades ?? []) byHolding.set(trade.investment_id, [...(byHolding.get(trade.investment_id) ?? []), trade]);
-    for (const list of byHolding.values()) {
-      try {
-        const { sales } = replayTrades(list);
-        for (const sale of sales) {
-          const trade = list.find((t) => t.id === sale.tradeId);
-          if (trade) entries.push({ day: enteredDay(trade), profit: sale.profit });
-        }
-      } catch { /* left out if its trades do not add up */ }
-    }
-    return withRealised(buildValuePoints(saved ?? [], { date: indiaToday(), value, invested }), entries);
-  }, [saved, investments, trades]);
+    return buildValuePoints(saved ?? [], { date: indiaToday(), value, invested });
+  }, [saved, investments]);
 
   const ranges = availableRanges(points);
   const activeRange = ranges.includes(range) ? range : 'All';
   const shown = pointsInRange(points, activeRange);
   const span = spanDays(points);
   const multiYear = shown.length > 0 && shown[0].date.slice(0, 4) !== shown[shown.length - 1].date.slice(0, 4);
-  const change = gainChange(shown);
   const first = points[0];
-
-  if (investments.length === 0) return null;
 
   const heading = (
     <div>
@@ -67,6 +49,7 @@ const ValueHistory = ({ investments }: ValueHistoryProps) => {
     </div>
   );
 
+  if (isLoading && investments.length === 0) return null;
   if (isLoading) {
     return (
       <section aria-labelledby="value-history-title" aria-busy="true" className="mb-8">
@@ -75,6 +58,8 @@ const ValueHistory = ({ investments }: ValueHistoryProps) => {
       </section>
     );
   }
+
+  if (points.length === 0) return null;
 
   const label = (point: ValuePoint) => point.live ? 'Today' : shortDate(point.date, true);
   const summary = first
@@ -94,12 +79,6 @@ const ValueHistory = ({ investments }: ValueHistoryProps) => {
         )}
       </div>
 
-      {change !== null && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <span>Gain since {shortDate(shown[0].date, multiYear)}:</span>
-          <DeltaPill value={change} />
-        </p>
-      )}
 
       <div className="mt-4 h-56 sm:h-64" role="img" aria-label={summary}>
         <ResponsiveContainer width="100%" height="100%">

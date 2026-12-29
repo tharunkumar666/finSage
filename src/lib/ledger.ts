@@ -72,8 +72,24 @@ export class OversellError extends Error {
 
 const EPS = 1e-7;
 
+/** Units are kept to 6 decimal places, the database's rule too. Smaller amounts are not a real holding. */
+export const UNIT_DECIMALS = 6;
+export const MIN_UNITS = 0.000001;
+
+/** Units rounded to what can be saved. */
+export function roundUnits(units: number): number {
+  return Number(units.toFixed(UNIT_DECIMALS));
+}
+
+/** Units as plain text, never in "1e-7" form. */
 export function trimUnits(units: number): string {
-  return Number(units.toFixed(6)).toString();
+  const fixed = units.toFixed(UNIT_DECIMALS);
+  return fixed.includes('.') ? fixed.replace(/0+$/, '').replace(/\.$/, '') : fixed;
+}
+
+/** True when the units can be saved: at least 0.000001 and no more than 6 decimal places. */
+export function validUnits(units: number): boolean {
+  return Number.isFinite(units) && units >= MIN_UNITS && Math.abs(units - roundUnits(units)) < 1e-9;
 }
 
 /** Trades in the order they count: by date, buys before sells on the same day, then as entered. */
@@ -84,13 +100,16 @@ export function tradeOrder(a: Trade, b: Trade): number {
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** The same day 12 calendar months later. A year after 29 Feb is 28 Feb. */
+export function yearAfter(date: string): string {
+  const [y, m, d] = date.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(y + 1, m, 0)).getUTCDate();
+  return `${y + 1}-${String(m).padStart(2, '0')}-${String(Math.min(d, lastDay)).padStart(2, '0')}`;
+}
+
 /** More than 12 calendar months between buying and selling. */
 export function heldOverAYear(bought: string, sold: string): boolean {
-  const [y, m, d] = bought.split('-').map(Number);
-  // A year after 29 Feb is 28 Feb (or 1 Mar): take the last real day of that month.
-  const lastDay = new Date(Date.UTC(y + 1, m, 0)).getUTCDate();
-  const yearOn = `${y + 1}-${String(m).padStart(2, '0')}-${String(Math.min(d, lastDay)).padStart(2, '0')}`;
-  return sold > yearOn;
+  return sold > yearAfter(bought);
 }
 
 /** Plays the trades through first in, first out. Throws OversellError if a sale is bigger than what was held. */
@@ -105,7 +124,7 @@ export function replayTrades(trades: Trade[]): Replay {
       held += trade.units;
       continue;
     }
-    if (trade.units > held + EPS) throw new OversellError(trade.trade_date, held, trade.units);
+    if (trade.units > held + EPS || held <= EPS) throw new OversellError(trade.trade_date, held, trade.units);
 
     let need = trade.units;
     let cost = 0;
@@ -113,6 +132,8 @@ export function replayTrades(trades: Trade[]): Replay {
     let longUnits = 0;
     while (need > EPS) {
       const lot = lots[0];
+      // Rounding left the queue empty before the sale was covered: it was bigger than what was held.
+      if (!lot) throw new OversellError(trade.trade_date, held, trade.units);
       const take = Math.min(need, lot.units);
       cost += take * lot.unitCost;
       if (heldOverAYear(lot.date, trade.trade_date)) { longCost += take * lot.unitCost; longUnits += take; }
@@ -157,14 +178,23 @@ export function xirr(flows: CashFlow[]): number | null {
   const timed = flows.map((f) => ({ t: yearsBetween(start, f.date), amount: f.amount }));
   const value = (rate: number) => timed.reduce((sum, f) => sum + f.amount / Math.pow(1 + rate, f.t), 0);
 
-  // The value falls as the rate rises, so halving the gap always finds the root once it is bracketed.
-  let low = -0.9999;
-  let high = 1;
-  while (value(high) > 0 && high < 1e6) high *= 2;
-  if (value(low) * value(high) > 0) return null;
+  // Look for the first rate where the total changes sign, from a near-total loss upwards, then halve the gap.
+  // Flows that go out, in and out again can have more than one answer; the lowest one is taken.
+  const grid = [-0.999999, -0.9999, -0.999, -0.99, -0.95, -0.9, -0.8, -0.7, -0.6, -0.5, -0.4, -0.3, -0.2, -0.1, -0.05, 0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1, 1.5, 2, 3, 5, 10, 20, 50, 100, 1000, 1e4, 1e5, 1e6];
+  let low: number | null = null;
+  let high: number | null = null;
+  for (let i = 1; i < grid.length; i += 1) {
+    const a = value(grid[i - 1]);
+    const b = value(grid[i]);
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    if (a === 0) return grid[i - 1];
+    if (a * b <= 0) { low = grid[i - 1]; high = grid[i]; break; }
+  }
+  if (low === null || high === null) return null;
+  const lowSign = Math.sign(value(low));
   for (let i = 0; i < 200; i += 1) {
     const mid = (low + high) / 2;
-    if (value(mid) > 0) low = mid; else high = mid;
+    if (Math.sign(value(mid)) === lowSign) low = mid; else high = mid;
     if (high - low < 1e-10) break;
   }
   return (low + high) / 2;
@@ -199,7 +229,7 @@ export function returnsFor(trades: Trade[], currentValue: number, today: string)
   // Nothing held: the money stopped working at the last sale, so the clock stops there too.
   const end = currentValue > 0 ? today : ordered[ordered.length - 1].trade_date;
   return {
-    yearly: yearsBetween(firstDate, end) >= 1 ? xirr(flows) : null,
+    yearly: end >= yearAfter(firstDate) ? xirr(flows) : null,
     overall: putIn > 0 ? (back - putIn) / putIn : null,
     firstDate,
   };
@@ -208,4 +238,14 @@ export function returnsFor(trades: Trade[], currentValue: number, today: string)
 /** India date a trade was written down, yyyy-mm-dd. */
 export function enteredDay(trade: Pick<Trade, 'created_at'>): string {
   return new Date(Date.parse(trade.created_at) + (5 * 60 + 30) * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/** Database refusals in plain words. Its own sentences (oversell, future date) are already plain. */
+export function plainTradeError(message: string): string {
+  if (/units_precision|units_check/.test(message)) return 'Units must be at least 0.000001, with no more than 6 decimal places.';
+  if (/trade_date_check/.test(message)) return 'The date must be in 1950 or later.';
+  if (/price_check/.test(message)) return 'The price must be more than ₹0.';
+  if (/charges_check/.test(message)) return 'Charges cannot be below ₹0.';
+  if (/note_check/.test(message)) return 'Keep the note under 200 characters.';
+  return message || 'Check your connection and try again.';
 }

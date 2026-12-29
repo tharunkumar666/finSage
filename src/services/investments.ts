@@ -48,16 +48,29 @@ export async function deleteInvestment(id: string): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
+/**
+ * The API hands back at most 1000 rows a request, so long lists are read a page at a time.
+ * Stops at the first short page.
+ */
+const PAGE = 1000;
+async function readAllPages<T>(page: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await page(from, from + PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) return rows;
+  }
+}
+
 /** What the holdings were worth each day, saved by the midnight price refresh. Oldest first. */
 export async function fetchDailyValues(): Promise<DailyValue[]> {
-  const { data, error } = await supabase
+  const rows = await readAllPages((from, to) => supabase
     .from('portfolio_daily_snapshots')
     .select('snapshot_date, value_inr, invested_inr')
     .order('snapshot_date', { ascending: true })
-    .limit(2000);
-
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((row) => ({ date: row.snapshot_date, value: Number(row.value_inr), invested: Number(row.invested_inr) }));
+    .range(from, to));
+  return rows.map((row) => ({ date: row.snapshot_date, value: Number(row.value_inr), invested: Number(row.invested_inr) }));
 }
 
 /** Holdings that were sold in full. */
@@ -87,15 +100,14 @@ const toTrade = (row: Record<string, unknown>): Trade => ({
 
 /** Every buy and sell the person has written down, oldest first. */
 export async function fetchTrades(): Promise<Trade[]> {
-  const { data, error } = await supabase
+  const rows = await readAllPages((from, to) => supabase
     .from('investment_trades')
     .select(tradeColumns)
     .order('trade_date', { ascending: true })
     .order('created_at', { ascending: true })
-    .limit(5000);
-
-  if (error) throw new Error(error.message);
-  return (data ?? []).map(toTrade);
+    .order('id', { ascending: true })
+    .range(from, to));
+  return rows.map((row) => toTrade(row as Record<string, unknown>));
 }
 
 export interface TradeInput {
