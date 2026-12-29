@@ -15,7 +15,7 @@ FinSage is a personal-finance workspace for young investors in India. Track your
 - **Reports:** portfolio return, return by holding, allocation and concentration, and a debt summary with payoff time, all computed from your own holdings and debts. No sample figures. Print or save as PDF.
 - **Debt payoff:** avalanche and snowball plans with month-by-month projections. Your chosen order and extra amount can be saved.
 - **Goals, calculators and risk quiz:** savings goals with one simple question at a time (pick a date, check the monthly amount, log what you saved), SIP and step-up SIP calculators, and a risk profile that feeds the investment journey.
-- **AI help:** the portfolio review and the market summary use Google Gemini first, with OpenRouter as a fallback; stock notes use OpenRouter. FinSage explains and never recommends what to buy or sell. AI output is labelled and educational only.
+- **AI help:** the portfolio review and the market summary use Google Gemini first, then Groq, Cerebras and OpenRouter as fallbacks; stock notes use OpenRouter. FinSage explains and never recommends what to buy or sell. AI output is labelled and educational only.
 - **Alerts:** a bell in the header for price moves of 5% or more and debt payments coming up. Each can be turned off in Settings.
 - **Activity history:** sign-ins and real changes to investments, debts, goals, profile and settings, with each day's changes gathered into one entry per area, written by the database so entries can't be made up from the browser.
 - **Account:** Supabase sign-in, profile (India and rupees by default), preferences, a light theme with an optional night theme, a list of signed-in devices with sign-out, and permanent account deletion confirmed with your password. For people aged 18 or over.
@@ -32,7 +32,7 @@ flowchart LR
     E[User Edge Functions]
     Y[Yahoo Finance: search, prices, exchange rates]
     M[AMFI: Indian fund search and prices]
-    G[Gemini or OpenRouter: AI explanations]
+    G[Gemini, then Groq / Cerebras / OpenRouter: AI explanations]
     O[Resend: contact messages to the owner]
 
     W -->|Sign in and out| A
@@ -56,7 +56,7 @@ flowchart LR
     C -->|Weekday evenings, 1 request a minute at most| Q[nse-refresh]
     C -->|08:00 IST| R[Debt payment reminders]
     NS[Google News and Yahoo headlines] --> N
-    AI[Gemini or OpenRouter: summary] --> N
+    AI[Gemini, then fallbacks: summary] --> N
     PS[Yahoo and AMFI prices] --> P
     X[NSE and BSE lists, AMFI funds] --> S
     NM[NSE MCP server: end-of-day data] --> Q
@@ -151,7 +151,7 @@ Checks:
 
 **Front end:** pushing to `main` deploys to Vercel production.
 
-**Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `NEWS_INGEST_SECRET` and `RESEND_API_KEY` (Contact form emails; without it messages are only saved). `GEMINI_MODEL` is optional.
+**Edge Functions:** `supabase functions deploy <name> --project-ref <ref>`. Server secrets (never commit them): `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `GROQ_API_KEY` and `CEREBRAS_API_KEY` (optional fallbacks, skipped when unset), `NEWS_INGEST_SECRET` and `RESEND_API_KEY` (Contact form emails; without it messages are only saved). `GEMINI_MODEL`, `GROQ_MODEL` and `CEREBRAS_MODEL` are optional.
 
 **Database:** SQL lives in `supabase/migrations`. The production project's migration history is not tracked by the Supabase CLI, so do not run `supabase db push` there: it would replay every migration. Apply new migrations one at a time with `supabase db query` and check the result.
 
@@ -174,7 +174,7 @@ Checks:
 - **Headlines** come from RSS feeds, which carry headlines and links, not full articles. A feed that fails is skipped.
 - **Capacity:** an estimated 1,500 people active at the same moment on the current plan. See [docs/load-test.md](docs/load-test.md).
 - **AI limits:** the market summary alone makes up to 96 AI calls a day.
-- **AI models:** Gemini's low-cost Flash-Lite model, with OpenRouter's free router as a fallback. Model availability and limits are set by the providers.
+- **AI models:** Gemini's low-cost Flash-Lite model first, then Groq (gpt-oss-20b, free plan), Cerebras (qwen-3.8-27b, trial credit only) and OpenRouter's free router. Model availability and limits are set by the providers.
 
 ## Not yet built
 

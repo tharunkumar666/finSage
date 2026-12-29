@@ -1,4 +1,5 @@
 import { completeWithOpenRouter } from './openRouter.ts';
+import { CEREBRAS, completeWith, GROQ, ProviderNotConfigured } from './fastLlm.ts';
 
 type Message = { role: 'system' | 'user'; content: string };
 
@@ -53,12 +54,31 @@ export async function completeWithGemini(messages: Message[], maxTokens = 700, t
   return text;
 }
 
-/** Gemini first, OpenRouter if Gemini is missing, rate-limited or failing. */
-export async function completeGeminiFirst(messages: Message[], maxTokens = 700, temperature = 0.4): Promise<string> {
-  try {
-    return await completeWithGemini(messages, maxTokens, temperature);
-  } catch (geminiError) {
-    console.error('Falling back to OpenRouter:', (geminiError as { message?: string })?.message ?? geminiError);
-    return completeWithOpenRouter(messages, maxTokens, temperature);
+type Attempt = { name: string; run: () => Promise<string> };
+
+/** Tries each provider in turn; one with no key is skipped without noise. The last one's error is kept. */
+export async function firstThatAnswers(attempts: Attempt[]): Promise<string> {
+  let lastError: unknown = { status: 500, message: 'No AI provider is configured' };
+  for (const [index, attempt] of attempts.entries()) {
+    try {
+      return await attempt.run();
+    } catch (error) {
+      lastError = error;
+      const next = attempts[index + 1]?.name;
+      if (next && !(error instanceof ProviderNotConfigured)) {
+        console.error(`Falling back to ${next}:`, (error as { message?: string })?.message ?? error);
+      }
+    }
   }
+  throw lastError;
+}
+
+/** Gemini first, then Groq, then Cerebras, then OpenRouter, moving on when one is missing, rate-limited or failing. */
+export function completeGeminiFirst(messages: Message[], maxTokens = 700, temperature = 0.4): Promise<string> {
+  return firstThatAnswers([
+    { name: 'Gemini', run: () => completeWithGemini(messages, maxTokens, temperature) },
+    { name: 'Groq', run: () => completeWith(GROQ, messages, maxTokens, temperature) },
+    { name: 'Cerebras', run: () => completeWith(CEREBRAS, messages, maxTokens, temperature) },
+    { name: 'OpenRouter', run: () => completeWithOpenRouter(messages, maxTokens, temperature) },
+  ]);
 }
