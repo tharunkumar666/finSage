@@ -153,7 +153,7 @@ const TradeDialog = ({ holding, side: startSide, editing, open, onOpenChange }: 
         </DialogHeader>
         <DialogBody className="space-y-5">
           {editing && (
-            <ToggleGroup type="single" variant="outline" value={side} onValueChange={(next) => next && setSide(next as TradeSide)} aria-label="Bought or sold" className="justify-start">
+            <ToggleGroup type="single" variant="outline" value={side} onValueChange={(next) => next && setSide(next as TradeSide)} aria-label="Bought or sold" glide="trade-side" className="justify-start">
               <ToggleGroupItem value="buy">Bought</ToggleGroupItem>
               <ToggleGroupItem value="sell">Sold</ToggleGroupItem>
             </ToggleGroup>

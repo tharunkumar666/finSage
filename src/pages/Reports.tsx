@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { PieChart, TrendingUp, Calendar, Printer } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DeltaPill } from '@/components/ui/delta-pill';
+import { Skeleton } from '@/components/ui/skeleton';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { useInvestments } from '@/hooks/useInvestments';
@@ -119,7 +120,18 @@ const Reports = () => {
       <Button variant="outline" onClick={retry}>Try again</Button>
     </div>
   );
-  const loading = <p className="mt-10 text-sm text-muted-foreground" role="status">Loading your figures…</p>;
+  // Grey shapes in the report's own layout (figures row, then table rows) while the numbers load.
+  const loading = (
+    <div className="mt-10" role="status">
+      <span className="sr-only">Loading your figures…</span>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4" aria-hidden="true">
+        {[0, 1, 2, 3].map((n) => <Skeleton key={n} className="h-16" />)}
+      </div>
+      <div className="mt-8 grid gap-3" aria-hidden="true">
+        {[0, 1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-9" />)}
+      </div>
+    </div>
+  );
 
   const holdingsSection = () => {
     if (loadingPortfolio) return loading;
