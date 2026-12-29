@@ -14,14 +14,6 @@ export interface DailyValue {
 export interface ValuePoint extends DailyValue {
   /** True for the point built from the holdings on screen, not a saved row. */
   live?: boolean;
-  /** Profit from sales written down by the end of this day. */
-  realised?: number;
-}
-
-/** A sale's profit and the India day it was written down in FinSage. */
-export interface RealisedEntry {
-  day: string;
-  profit: number;
 }
 
 export type ValueRange = '1M' | '3M' | '1Y' | 'All';
@@ -74,28 +66,6 @@ export function pointsInRange(points: ValuePoint[], range: ValueRange): ValuePoi
   const last = dayNumber(points[points.length - 1].date);
   const first = last - RANGE_DAYS[range] + 1;
   return points.filter((point) => dayNumber(point.date) >= first);
-}
-
-/**
- * Adds the profit from sales known on each day. A night's saved value already reflects every
- * trade written down that day, so a sale counts from the day it was entered, not the day it happened.
- */
-export function withRealised(points: ValuePoint[], entries: RealisedEntry[]): ValuePoint[] {
-  const sorted = [...entries].sort((a, b) => a.day.localeCompare(b.day));
-  return points.map((point) => ({
-    ...point,
-    realised: sorted.reduce((sum, entry) => (point.live || entry.day <= point.date ? sum + entry.profit : sum), 0),
-  }));
-}
-
-/**
- * How much the gain moved across the points: held gain plus profit from sales. Money added
- * is set aside, so buying more does not read as growth, and selling does not read as a loss.
- */
-export function gainChange(points: ValuePoint[]): number | null {
-  if (points.length < 2) return null;
-  const gain = (point: ValuePoint) => point.value - point.invested + (point.realised ?? 0);
-  return gain(points[points.length - 1]) - gain(points[0]);
 }
 
 /** "28 Dec", or "28 Dec 2026" when asked for the year. */

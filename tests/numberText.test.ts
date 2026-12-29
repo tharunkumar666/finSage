@@ -24,3 +24,9 @@ test('leaving a box settles it on a usable number', () => {
   assert.equal(settleNumber('7.6', 5, 1, 50, true), 8, 'years are whole');
   assert.equal(settleNumber('12.5', 12, 0, 50, false), 12.5);
 });
+
+test('a units box keeps at most 6 decimal places', () => {
+  assert.equal(cleanNumberText('0.12345678', true, 16, 6), '0.123456');
+  assert.equal(cleanNumberText('12.5', true, 16, 6), '12.5');
+  assert.equal(cleanNumberText('.0000001', true, 16, 6), '0.000000');
+});

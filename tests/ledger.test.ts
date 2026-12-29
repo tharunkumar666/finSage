@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { OversellError, enteredDay, heldOverAYear, replayTrades, returnsFor, xirr, type Trade } from '../src/lib/ledger.ts';
+import { OversellError, enteredDay, heldOverAYear, replayTrades, returnsFor, roundUnits, trimUnits, validUnits, xirr, type Trade } from '../src/lib/ledger.ts';
 
 // The same cases run against the database function before a release (see the PR notes).
 type Case = { name: string; trades: Array<[Trade['side'], string, number, number, number]>; units?: number; cost?: number; realised?: number; error?: string };
@@ -79,4 +79,46 @@ test('a closed holding is measured to its last sale, not to today', () => {
   const r = returnsFor(trades, 0, '2026-12-29');
   assert.equal(r.yearly, null);
   close(r.overall!, 0.1);
+});
+
+// Edge cases found by the edge-case hunt, 29 Dec 2026.
+test('a sale the lots cannot cover is refused, not a crash', () => {
+  assert.throws(() => replayTrades(toTrades([['buy', '2026-01-01', 10, 100, 0], ['sell', '2026-02-01', 9.99999995, 100, 0], ['sell', '2026-03-01', 0.00000014, 100, 0]])), OversellError);
+});
+
+test('any sale with nothing held is refused, however small', () => {
+  assert.throws(() => replayTrades(toTrades([['sell', '2026-01-01', 0.00000009, 1e14, 0], ['buy', '2026-02-01', 1, 100, 0]])), OversellError);
+});
+
+test('units keep 6 decimals and never show as 1e-7', () => {
+  assert.equal(trimUnits(0.0000002), '0');
+  assert.equal(trimUnits(0.000001), '0.000001');
+  assert.equal(trimUnits(12.5), '12.5');
+  assert.equal(roundUnits(0.12345678), 0.123457);
+  assert.equal(validUnits(0.000001), true);
+  assert.equal(validUnits(0.0000009), false);
+  assert.equal(validUnits(0.1234567), false);
+  assert.equal(validUnits(0.1 + 0.2), true);
+});
+
+test('"Sell all" of a 6-decimal holding sells exactly what is held', () => {
+  const { units } = replayTrades(toTrades([['buy', '2026-01-01', 0.123456, 100, 0], ['buy', '2026-01-02', 0.000001, 100, 0]]));
+  const replay = replayTrades(toTrades([['buy', '2026-01-01', 0.123456, 100, 0], ['buy', '2026-01-02', 0.000001, 100, 0], ['sell', '2026-02-01', roundUnits(units), 120, 0]]));
+  assert.equal(replay.units < 1e-7, true);
+});
+
+test('yearly return exists for a near-total loss', () => {
+  const r = xirr([{ date: '2025-01-01', amount: -100 }, { date: '2026-01-01', amount: 0.005 }]);
+  assert.ok(r !== null && r < -0.9999);
+});
+
+test('yearly return found when money goes out, in, out and in again', () => {
+  const r = xirr([{ date: '2024-01-01', amount: -802 }, { date: '2024-06-01', amount: 1373 }, { date: '2024-09-01', amount: 393 }, { date: '2025-01-01', amount: -698 }, { date: '2025-06-01', amount: 184 }]);
+  assert.ok(r !== null);
+});
+
+test('a year is 12 calendar months, also in a leap year', () => {
+  const trades = toTrades([['buy', '2024-01-01', 1, 100, 0]]);
+  assert.equal(returnsFor(trades, 110, '2024-12-31').yearly, null);
+  assert.notEqual(returnsFor(trades, 110, '2025-01-01').yearly, null);
 });
