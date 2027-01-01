@@ -2,6 +2,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { loadFunds } from '../_shared/amfi.ts';
 import { verifyCronSignature } from '../_shared/cronAuth.ts';
+import { namesByIsin, NSE_ETF_URL, parseCsvRow, parseEtfList } from '../_shared/etfs.ts';
 
 type StockRow = {
   exchange: 'NSE' | 'BSE';
@@ -12,10 +13,12 @@ type StockRow = {
   security_code: string | null;
   active: boolean;
   updated_at: string;
+  kind: 'Stock' | 'ETF';
 };
 
 // Deactivating omitted symbols is only safe when an exchange returned a complete list.
 const MIN_ROWS_FOR_RECONCILE: Record<'NSE' | 'BSE', number> = { NSE: 1000, BSE: 1000 };
+const MIN_ETFS_FOR_RECONCILE = 100;
 
 const response = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -26,21 +29,6 @@ function getServiceRoleKey(): string | null {
   const keys = Deno.env.get('SUPABASE_SECRET_KEYS');
   if (!keys) return null;
   try { return JSON.parse(keys).default ?? null; } catch { return null; }
-}
-
-function parseCsvRow(line: string): string[] {
-  const cells: string[] = [];
-  let cell = '';
-  let quoted = false;
-  for (let index = 0; index < line.length; index += 1) {
-    const char = line[index];
-    if (char === '"' && line[index + 1] === '"' && quoted) { cell += '"'; index += 1; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === ',' && !quoted) { cells.push(cell.trim()); cell = ''; }
-    else cell += char;
-  }
-  cells.push(cell.trim());
-  return cells;
 }
 
 async function fetchNse(): Promise<StockRow[]> {
@@ -65,8 +53,22 @@ async function fetchNse(): Promise<StockRow[]> {
     const series = values[seriesCol]?.trim().toUpperCase();
     const isin = values[isinCol]?.trim();
     if (!symbol || !name || (series && !['EQ', 'BE', 'SM', 'ST'].includes(series))) return [];
-    return [{ exchange: 'NSE', symbol, quote_symbol: `${symbol}.NS`, company_name: name, isin: isin || null, security_code: null, active: true, updated_at: now }];
+    return [{ exchange: 'NSE', symbol, quote_symbol: `${symbol}.NS`, company_name: name, isin: isin || null, security_code: null, active: true, updated_at: now, kind: 'Stock' }];
   });
+}
+
+/** ETFs on NSE, named from AMFI's list. One file a run, read by this job only: people's searches never reach NSE. */
+async function fetchNseEtfs(names: Map<string, string>): Promise<StockRow[]> {
+  const response = await fetch(NSE_ETF_URL, {
+    signal: AbortSignal.timeout(30_000),
+    headers: { 'User-Agent': 'FinSage/1.0 (+listed-security reference sync)' },
+  });
+  if (!response.ok) throw new Error(`NSE ETF list returned ${response.status}`);
+  const now = new Date().toISOString();
+  return parseEtfList(await response.text(), names).map((etf) => ({
+    exchange: 'NSE', symbol: etf.symbol, quote_symbol: `${etf.symbol}.NS`, company_name: etf.name, isin: etf.isin,
+    security_code: null, active: true, updated_at: now, kind: 'ETF',
+  }));
 }
 
 async function fetchBse(): Promise<StockRow[]> {
@@ -86,7 +88,7 @@ async function fetchBse(): Promise<StockRow[]> {
     const isin = String(row.ISIN_NUMBER ?? '').trim();
     const code = String(row.SCRIP_CD ?? '').trim();
     if (!symbol || !name || String(row.Status ?? 'Active').toLowerCase() !== 'active') return [];
-    return [{ exchange: 'BSE', symbol, quote_symbol: `${symbol}.BO`, company_name: name, isin: isin || null, security_code: code || null, active: true, updated_at: now }];
+    return [{ exchange: 'BSE', symbol, quote_symbol: `${symbol}.BO`, company_name: name, isin: isin || null, security_code: code || null, active: true, updated_at: now, kind: 'Stock' }];
   });
 }
 
@@ -102,12 +104,33 @@ serve(async (req) => {
   const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
   // Mutual funds, for search. A failure keeps the last list and never holds up the stock lists.
   let funds = 0;
+  let fundNames = new Map<string, string>();
   try {
-    const { data, error } = await supabase.rpc('save_mutual_funds', { p_funds: [...(await loadFunds()).values()] });
+    const list = [...(await loadFunds()).values()];
+    fundNames = namesByIsin(list);
+    const { data, error } = await supabase.rpc('save_mutual_funds', { p_funds: list });
     if (error) throw new Error(error.message);
     funds = data;
   } catch (caught) {
     console.error('Fund list was not updated:', caught);
+  }
+
+  // ETFs are saved and reconciled on their own, so a failed ETF list never touches the share lists, and the other way round.
+  let etfs = 0;
+  try {
+    const rows = await fetchNseEtfs(fundNames);
+    for (let index = 0; index < rows.length; index += 500) {
+      const { error } = await supabase.from('market_stock_universe').upsert(rows.slice(index, index + 500), { onConflict: 'exchange,symbol' });
+      if (error) throw new Error(error.message);
+    }
+    // Without AMFI's names every ETF would get a code name, so a list read without them is saved but not reconciled.
+    if (rows.length >= MIN_ETFS_FOR_RECONCILE && fundNames.size > 0) {
+      const { error } = await supabase.rpc('deactivate_missing_market_stocks', { p_exchange: 'NSE', p_symbols: rows.map((row) => row.symbol), p_kind: 'ETF' });
+      if (error) throw new Error(error.message);
+    }
+    etfs = rows.length;
+  } catch (caught) {
+    console.error('ETF list was not updated:', caught);
   }
 
   const sources = await Promise.allSettled([fetchNse(), fetchBse()]);
@@ -138,6 +161,7 @@ serve(async (req) => {
     const { error: reconcileError } = await supabase.rpc('deactivate_missing_market_stocks', {
       p_exchange: exchange,
       p_symbols: rows.map((stock) => stock.symbol),
+      p_kind: 'Stock',
     });
     if (reconcileError) {
       console.error(`${exchange} stock listing reconciliation failed`, reconcileError.message);
@@ -147,6 +171,6 @@ serve(async (req) => {
     if (runError) console.error(`${exchange} sync audit write failed`, runError.message);
     counts[exchange] = rows.length;
   }
-  return response(200, { counts, funds, failedSources: sourceFailures, syncedAt: new Date().toISOString() });
+  return response(200, { counts, funds, etfs, failedSources: sourceFailures, syncedAt: new Date().toISOString() });
 });
 

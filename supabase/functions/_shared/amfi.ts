@@ -4,7 +4,8 @@
 const NAV_URL = 'https://portal.amfiindia.com/spages/NAVAll.txt';
 const CACHE_MS = 60 * 60 * 1000;
 
-export interface Fund { code: string; name: string; nav: number; date: string }
+/** isins: the plan's ISIN codes, which is how an exchange-traded fund on NSE is matched to its AMFI name. */
+export interface Fund { code: string; name: string; nav: number; date: string; isins: string[] }
 
 export function parseNavFile(text: string): Map<string, Fund> {
   const funds = new Map<string, Fund>();
@@ -15,7 +16,8 @@ export function parseNavFile(text: string): Map<string, Fund> {
     const nav = Number(cells[cells.length - 2]);
     if (!Number.isFinite(nav) || nav <= 0) continue;
     const name = cells.slice(3, -2).filter((part) => part && part !== '-').join(' - ').replace(/\s+/g, ' ').slice(0, 100);
-    funds.set(cells[0], { code: cells[0], name, nav, date: cells[cells.length - 1] });
+    const isins = [cells[1], cells[2]].filter((isin) => /^IN[A-Z0-9]{10}$/.test(isin ?? ''));
+    funds.set(cells[0], { code: cells[0], name, nav, date: cells[cells.length - 1], isins });
   }
   return funds;
 }
