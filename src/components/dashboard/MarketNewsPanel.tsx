@@ -1,31 +1,54 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { ExternalLink, Info, RefreshCw } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { FieldError } from '@/components/ui/field-error';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { supabase } from '@/integrations/supabase/client';
 import AIResponseContent from '@/components/AIResponseContent';
 import { describeSymbol } from '@/lib/symbols';
 import { DIGEST_KEEP_MS as digestCacheLifetime, digestQueryTiming, usableDigest, type MarketDigest } from '@/lib/marketDigest';
+import { newsViewFor, nextSwitchAt, pickView, type NewsView, type PickedView } from '@/lib/newsView';
 
 interface Headline { id: string; source: string; symbol: string | null; title: string; publisher: string | null; article_url: string }
 
-type NewsView = 'india' | 'world';
 /** The news job writes the world briefing to row 1 and the India one to row 2. */
 const VIEWS: Record<NewsView, { row: number; cacheKey: string; summaryTitle: string }> = {
   india: { row: 2, cacheKey: 'finsage:market-digest:india:v1', summaryTitle: 'Indian market summary' },
   world: { row: 1, cacheKey: 'finsage:market-digest:v1', summaryTitle: 'World market summary' },
 };
-const viewKey = 'finsage:news-view';
+const pickedKey = 'finsage:news-view:v2';
 
-function readView(): NewsView {
+function readPicked(): PickedView | null {
   try {
-    return localStorage.getItem(viewKey) === 'world' ? 'world' : 'india';
+    const picked = JSON.parse(localStorage.getItem(pickedKey) ?? 'null') as PickedView | null;
+    return picked && typeof picked.until === 'number' ? picked : null;
   } catch {
-    return 'india';
+    return null;
   }
+}
+
+/** Tap or hover for when each view shows. Kept out of sight, so the switch itself stays plain. */
+function ViewTimesInfo() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        type="button"
+        aria-label="When India and World show"
+        className="-ml-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        onPointerEnter={(event) => { if (event.pointerType === 'mouse') setOpen(true); }}
+        onPointerLeave={(event) => { if (event.pointerType === 'mouse') setOpen(false); }}
+      >
+        <Info className="h-3.5 w-3.5" aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent side="bottom" align="start" className="w-64 text-sm leading-5">
+        India shows from 8:30 am to 4 pm IST, around market hours (9:15 am to 3:30 pm). World shows the rest of the day. If you pick one, it stays until the next switch.
+      </PopoverContent>
+    </Popover>
+  );
 }
 
 // The model often opens with "Here is a concise summary of…:", which only repeats the heading above it.
@@ -44,14 +67,29 @@ function readCachedDigest(digestCacheKey: string): MarketDigest | undefined {
 
 const MarketNewsPanel = () => {
   const queryClient = useQueryClient();
-  // India first; the choice is remembered on this device.
-  const [view, setView] = useState<NewsView>(readView);
+  // India from 8:30 am to 4 pm IST, World otherwise. A view the person picks holds until the next switch time.
+  const [picked, setPicked] = useState<PickedView | null>(readPicked);
+  const [now, setNow] = useState(Date.now);
+  const view: NewsView = newsViewFor(now, picked);
   const { row, cacheKey: digestCacheKey, summaryTitle } = VIEWS[view];
+  useEffect(() => {
+    // Flips by itself at 8:30 am and 4 pm IST while the page is open, and catches up when the tab comes back.
+    const timer = window.setTimeout(() => setNow(Date.now()), nextSwitchAt(now) - Date.now() + 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') setNow(Date.now()); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [now]);
   const chooseView = (next: string) => {
     if (next !== 'india' && next !== 'world') return;
-    setView(next);
+    const at = Date.now();
+    const choice = pickView(next, at);
+    setPicked(choice);
+    setNow(at);
     try {
-      localStorage.setItem(viewKey, next);
+      localStorage.setItem(pickedKey, JSON.stringify(choice));
     } catch {
       // The choice still holds for this visit.
     }
@@ -141,10 +179,13 @@ const MarketNewsPanel = () => {
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
-          <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={chooseView} aria-label="Which news to show" glide="news-view">
-            <ToggleGroupItem value="india">India</ToggleGroupItem>
-            <ToggleGroupItem value="world">World</ToggleGroupItem>
-          </ToggleGroup>
+          <div className="flex items-center gap-1">
+            <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={chooseView} aria-label="Which news to show" glide="news-view">
+              <ToggleGroupItem value="india">India</ToggleGroupItem>
+              <ToggleGroupItem value="world">World</ToggleGroupItem>
+            </ToggleGroup>
+            <ViewTimesInfo />
+          </div>
           <p className="text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 15 minutes</p>
         </div>
         <Button

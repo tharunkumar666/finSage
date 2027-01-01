@@ -104,10 +104,11 @@ test('the India summary puts markets and companies first and only reports rare t
   assert.match(INDIA_PROMPT, /not financial advice/);
 });
 
-test('the briefing shows India first and World on its own row', () => {
+test('the briefing reads India and World from their own rows and picks one by the time of day', () => {
   const panel = read('src/components/dashboard/MarketNewsPanel.tsx');
   assert.match(panel, /india: \{ row: 2/);
   assert.match(panel, /world: \{ row: 1/);
-  assert.match(panel, /=== 'world' \? 'world' : 'india'/, 'India unless World was chosen');
+  assert.match(panel, /newsViewFor\(now, picked\)/, 'the time of day decides unless the person picked a view');
+  assert.match(panel, /aria-label="When India and World show"/, 'the times sit behind a small info button');
   assert.match(read('supabase/migrations/20270103090000_india_briefing.sql'), /CHECK \(id IN \(1, 2\)\)/);
 });
