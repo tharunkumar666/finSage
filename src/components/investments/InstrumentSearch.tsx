@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
-import { searchInstruments } from '@/services/ai';
+import { searchOwnLists, searchWeb } from '@/services/ai';
+import { mergeInstruments } from '../../../supabase/functions/_shared/instruments';
 import { describeSymbol, manualSymbol } from '@/lib/symbols';
 import { cn } from '@/lib/utils';
 import type { Instrument } from '@/types';
@@ -13,7 +14,13 @@ interface InstrumentSearchProps {
   onSelect: (instrument: Instrument) => void;
 }
 
-/** Find a stock, ETF or mutual fund by name, so nobody has to know an exchange code. */
+const SEARCH_AFTER_MS = 200;
+
+/**
+ * Find a stock, ETF or mutual fund by name, so nobody has to know an exchange code.
+ * Our own NSE, BSE and fund lists answer first; Yahoo's ETFs and foreign shares join when they arrive.
+ * While a new search runs, the last matches stay on screen, and a search that is no longer needed is cancelled.
+ */
 export default function InstrumentSearch({ input, selected, onSelect }: InstrumentSearchProps) {
   // null means "not searching": the box then shows the chosen holding.
   const [text, setText] = useState<string | null>(null);
@@ -22,22 +29,40 @@ export default function InstrumentSearch({ input, selected, onSelect }: Instrume
   const typed = (text ?? '').trim();
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setQuery(typed), 400);
+    const timer = window.setTimeout(() => setQuery(typed), SEARCH_AFTER_MS);
     return () => window.clearTimeout(timer);
   }, [typed]);
 
-  const search = useQuery({
-    queryKey: ['instrument-search', query.toLowerCase()],
-    queryFn: () => searchInstruments(query),
+  const shared = {
     enabled: query.length >= 2,
     staleTime: 10 * 60 * 1000,
     retry: false,
+    placeholderData: keepPreviousData,
+  } as const;
+  const own = useQuery({
+    ...shared,
+    queryKey: ['instrument-search', 'own', query.toLowerCase()],
+    queryFn: ({ signal }) => searchOwnLists(query, signal),
+  });
+  const web = useQuery({
+    ...shared,
+    queryKey: ['instrument-search', 'web', query.toLowerCase()],
+    queryFn: ({ signal }) => searchWeb(query, signal),
   });
 
-  const ready = typed.length >= 2 && query === typed && !search.isFetching;
-  const results = ready ? search.data ?? [] : [];
+  const searching = typed.length >= 2;
+  const settled = searching && query === typed && !own.isFetching && !web.isFetching;
+  const shown = searching && (own.data !== undefined || web.data !== undefined || (own.isError && web.isError));
+  // Last search's matches stay up until new ones arrive, but one search's answer is never mixed into another's.
+  const ownData = own.isPlaceholderData && !web.isPlaceholderData && web.data ? undefined : own.data;
+  const webData = web.isPlaceholderData && !own.isPlaceholderData && own.data ? undefined : web.data;
+  const lookingFurther = shown && query === typed && !own.isFetching && web.isFetching;
+  const results: Instrument[] = shown
+    ? [...mergeInstruments(ownData?.listed ?? [], webData ?? []), ...(ownData?.funds ?? [])]
+    : [];
+  const failed = settled && own.isError && web.isError;
   // Fixed deposits, gold and unlisted shares have no public price, so they can still be typed in.
-  const options: Instrument[] = ready && (search.isSuccess || search.isError)
+  const options: Instrument[] = shown
     ? [...results, { symbol: manualSymbol(typed), name: typed, exchange: '', type: 'Added by hand' }]
     : [];
   const listId = `${input.id}-results`;
@@ -82,10 +107,11 @@ export default function InstrumentSearch({ input, selected, onSelect }: Instrume
         placeholder="Type a name, e.g. Tata Consultancy or HDFC Flexi Cap"
       />
       <p role="status" className="sr-only">
-        {typed.length >= 2 && !ready ? 'Searching' : ready ? `${results.length} matches` : ''}
+        {searching && !settled ? 'Searching' : settled ? `${results.length} matches` : ''}
       </p>
-      {typed.length >= 2 && !ready && <p className="mt-2 text-sm text-muted-foreground" aria-hidden="true">Searching…</p>}
-      {ready && search.isError && <p className="mt-2 text-sm text-muted-foreground">{search.error.message}</p>}
+      {searching && !shown && <p className="mt-2 text-sm text-muted-foreground" aria-hidden="true">Searching…</p>}
+      {lookingFurther && <p className="mt-2 text-sm text-muted-foreground" aria-hidden="true">Still looking for ETFs and shares listed abroad…</p>}
+      {failed && <p className="mt-2 text-sm text-muted-foreground">{web.error?.message ?? own.error?.message}</p>}
       <ul id={listId} role="listbox" aria-label="Matching stocks and funds" hidden={!open} className="mt-2 max-h-72 overflow-y-auto rounded-control border border-border bg-card">
         {options.map((option, index) => (
           <li

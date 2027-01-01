@@ -10,7 +10,8 @@ import { checkRateLimit } from '../_shared/rateLimiter.ts';
 
 // Finds stocks, ETFs and mutual funds by name, and prices the one that was picked.
 const requestSchema = z.union([
-  z.object({ query: z.string().trim().min(2).max(60) }).strict(),
+  // only: 'web' asks for Yahoo's matches alone: the app reads our own lists straight from the database.
+  z.object({ query: z.string().trim().min(2).max(60), only: z.literal('web').optional() }).strict(),
   z.object({ symbol: z.string().trim().min(1).max(20).regex(/^[A-Za-z0-9.&:-]+$/) }).strict(),
 ]);
 
@@ -33,18 +34,21 @@ async function findFund(client: Client, code: string) {
   return (await loadFunds()).get(code);
 }
 
-async function search(client: Client, query: string) {
+async function searchYahoo(query: string) {
   const url = new URL('https://query1.finance.yahoo.com/v1/finance/search');
   url.search = new URLSearchParams({ q: query, quotesCount: '12', newsCount: '0', region: 'IN', lang: 'en-IN' }).toString();
+  const response = await fetch(url, { signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
+  return pickInstruments((await response.json()).quotes ?? []);
+}
+
+async function search(client: Client, query: string) {
   const [listed, stocks, funds] = await Promise.allSettled([
     client.rpc('search_listed_stocks', { p_query: query }).then(({ data, error }) => {
       if (error) throw new Error(error.message);
       return (data ?? []) as ListedStock[];
     }),
-    fetch(url, { signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Mozilla/5.0' } }).then(async (response) => {
-      if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
-      return pickInstruments((await response.json()).quotes ?? []);
-    }),
+    searchYahoo(query),
     findFunds(client, query).then((funds) => funds.map((fund) => (
       { symbol: `MF:${fund.code}`, name: fund.name, exchange: 'India', type: 'Mutual fund' as const }))),
   ]);
@@ -93,7 +97,12 @@ serve(async (req) => {
     }
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return errorResponse(400, 'Type at least two letters of the name.', corsHeaders);
-    const body = 'query' in parsed.data ? { results: await search(supabaseClient, parsed.data.query) } : await quote(supabaseClient, parsed.data.symbol);
+    const body = !('query' in parsed.data) ? await quote(supabaseClient, parsed.data.symbol)
+      : parsed.data.only === 'web' ? { results: await searchYahoo(parsed.data.query).catch((error) => {
+        console.error('Stock search failed:', error);
+        throw { status: 502, message: 'Search is unavailable. Try again shortly.' };
+      }) }
+      : { results: await search(supabaseClient, parsed.data.query) };
     return new Response(JSON.stringify(body), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   } catch (error) {
     console.error('Error in instrument-search:', error);
