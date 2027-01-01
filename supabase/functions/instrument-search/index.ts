@@ -4,7 +4,7 @@ import { loadFunds, searchFunds } from '../_shared/amfi.ts';
 import { authenticateRequest } from '../_shared/auth.ts';
 import { getCorsHeaders } from '../_shared/cors.ts';
 import { errorResponse, handleEdgeFunctionError } from '../_shared/errors.ts';
-import { mergeInstruments, pickInstruments, type ListedStock } from '../_shared/instruments.ts';
+import { indianBase, mergeInstruments, pickInstruments, preferListedEtfs, type ListedStock } from '../_shared/instruments.ts';
 import { createRupeeRates, fetchChartMeta } from '../_shared/quotes.ts';
 import { checkRateLimit } from '../_shared/rateLimiter.ts';
 
@@ -34,12 +34,19 @@ async function findFund(client: Client, code: string) {
   return (await loadFunds()).get(code);
 }
 
-async function searchYahoo(query: string) {
+async function searchYahoo(client: Client, query: string) {
   const url = new URL('https://query1.finance.yahoo.com/v1/finance/search');
   url.search = new URLSearchParams({ q: query, quotesCount: '12', newsCount: '0', region: 'IN', lang: 'en-IN' }).toString();
   const response = await fetch(url, { signal: AbortSignal.timeout(8_000), headers: { 'User-Agent': 'Mozilla/5.0' } });
   if (!response.ok) throw new Error(`Yahoo search returned ${response.status}`);
-  return pickInstruments((await response.json()).quotes ?? []);
+  const found = pickInstruments((await response.json()).quotes ?? []);
+  // Indian ETFs we already list take our name and label. If that lookup fails, Yahoo's answer still stands.
+  const bases = [...new Set(found.map((item) => indianBase(item.symbol)).filter((base): base is string => base !== null))];
+  if (!bases.length) return found;
+  const { data, error } = await client.from('market_stock_universe').select('symbol, company_name')
+    .eq('exchange', 'NSE').eq('kind', 'ETF').eq('active', true).in('symbol', bases);
+  if (error) console.error('ETF names were not read:', error.message);
+  return preferListedEtfs(found, new Map((data ?? []).map((row) => [row.symbol as string, row.company_name as string])));
 }
 
 async function search(client: Client, query: string) {
@@ -48,7 +55,7 @@ async function search(client: Client, query: string) {
       if (error) throw new Error(error.message);
       return (data ?? []) as ListedStock[];
     }),
-    searchYahoo(query),
+    searchYahoo(client, query),
     findFunds(client, query).then((funds) => funds.map((fund) => (
       { symbol: `MF:${fund.code}`, name: fund.name, exchange: 'India', type: 'Mutual fund' as const }))),
   ]);
@@ -98,7 +105,7 @@ serve(async (req) => {
     const parsed = requestSchema.safeParse(await req.json().catch(() => null));
     if (!parsed.success) return errorResponse(400, 'Type at least two letters of the name.', corsHeaders);
     const body = !('query' in parsed.data) ? await quote(supabaseClient, parsed.data.symbol)
-      : parsed.data.only === 'web' ? { results: await searchYahoo(parsed.data.query).catch((error) => {
+      : parsed.data.only === 'web' ? { results: await searchYahoo(supabaseClient, parsed.data.query).catch((error) => {
         console.error('Stock search failed:', error);
         throw { status: 502, message: 'Search is unavailable. Try again shortly.' };
       }) }
