@@ -24,6 +24,25 @@ export function pickInstruments(quotes: YahooQuote[], limit = 7): Instrument[] {
 }
 
 /** kind is 'ETF' for NSE's ETF list; rows saved before ETFs were added carry no kind and are shares. */
+/** The NSE or BSE symbol without its .NS/.BO ending, or null for a foreign listing. */
+export const indianBase = (symbol: string) => /\.(NS|BO)$/.test(symbol) ? symbol.slice(0, -3) : null;
+
+/**
+ * Yahoo calls some Indian ETFs shares and keeps old names ("Reliance ETF Gold BeES"). An ETF that is in
+ * our own NSE list is shown as that listing instead: our name, NSE, ETF. Each one is listed once.
+ */
+export function preferListedEtfs(found: Instrument[], etfNames: Map<string, string>): Instrument[] {
+  const seen = new Set<string>();
+  return found.flatMap((item) => {
+    const base = indianBase(item.symbol);
+    const name = base === null ? undefined : etfNames.get(base);
+    const shown: Instrument = name === undefined ? item : { symbol: `${base}.NS`, name, exchange: 'NSE', type: 'ETF' };
+    if (seen.has(shown.symbol)) return [];
+    seen.add(shown.symbol);
+    return [shown];
+  });
+}
+
 export interface ListedStock { quote_symbol: string; company_name: string; exchange: string; kind?: string | null }
 
 /** Indian listings are matched without their .NS/.BO ending; foreign symbols as they are, so US "TCS" stays apart from Tata's. */

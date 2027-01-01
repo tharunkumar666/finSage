@@ -111,7 +111,7 @@ export default function InstrumentSearch({ input, selected, onSelect }: Instrume
         placeholder="Type a name, e.g. Tata Consultancy or HDFC Flexi Cap"
       />
       <p role="status" className="sr-only">
-        {searching && !settled ? 'Searching' : settled ? `${results.length} matches` : ''}
+        {searching && !settled ? 'Searching' : settled ? `${results.length} ${results.length === 1 ? 'match' : 'matches'}` : ''}
       </p>
       {searching && !shown && <p className="mt-2 text-sm text-muted-foreground" aria-hidden="true">Searching…</p>}
       {lookingFurther && <p className="mt-2 text-sm text-muted-foreground" aria-hidden="true">Still looking for ETFs and shares listed abroad…</p>}

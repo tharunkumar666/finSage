@@ -4,7 +4,7 @@ import test from 'node:test';
 import { describeSymbol, holdingLabel, manualSymbol, symbolLine } from '../src/lib/symbols.ts';
 import { indiaStockLinks } from '../src/lib/indiaStockLinks.ts';
 import { parseNavFile, searchFunds } from '../supabase/functions/_shared/amfi.ts';
-import { mergeInstruments, pickInstruments } from '../supabase/functions/_shared/instruments.ts';
+import { mergeInstruments, pickInstruments, preferListedEtfs } from '../supabase/functions/_shared/instruments.ts';
 import { namesByIsin, parseEtfList } from '../supabase/functions/_shared/etfs.ts';
 
 const nav = `Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
@@ -119,4 +119,21 @@ test('an ETF from our own list is labelled ETF, and older rows without a kind ar
     { quote_symbol: 'CUPID.NS', company_name: 'Cupid Limited', exchange: 'NSE' },
   ], [{ symbol: 'GOLDBEES.BO', name: 'Nippon India ETF Gold BeES', exchange: 'BSE', type: 'ETF' }]);
   assert.deepEqual(merged.map((item) => [item.symbol, item.type]), [['GOLDBEES.NS', 'ETF'], ['CUPID.NS', 'Stock']]);
+});
+
+test('an Indian ETF from Yahoo is shown as our NSE listing, once, with our name', () => {
+  const shown = preferListedEtfs([
+    { symbol: 'GOLDBEES.NS', name: 'Reliance ETF Gold BeES', exchange: 'NSE', type: 'Stock' },
+    { symbol: 'GOLDBEES.BO', name: 'Nippon India ETF Gold BeES', exchange: 'BSE', type: 'Stock' },
+    { symbol: 'BANK10BETF.BO', name: 'Bajaj Finserv Mutual Fund', exchange: 'BSE', type: 'Stock' },
+    { symbol: 'RELIANCE.NS', name: 'Reliance Industries Limited', exchange: 'NSE', type: 'Stock' },
+    { symbol: 'GLD', name: 'SPDR Gold Shares', exchange: 'NYSEArca', type: 'ETF' },
+  ], new Map([['GOLDBEES', 'Nippon India ETF Gold BeES'], ['BANK10BETF', 'Bajaj Finserv BSE Top 10 Banks ETF']]));
+  assert.deepEqual(shown, [
+    { symbol: 'GOLDBEES.NS', name: 'Nippon India ETF Gold BeES', exchange: 'NSE', type: 'ETF' },
+    { symbol: 'BANK10BETF.NS', name: 'Bajaj Finserv BSE Top 10 Banks ETF', exchange: 'NSE', type: 'ETF' },
+    { symbol: 'RELIANCE.NS', name: 'Reliance Industries Limited', exchange: 'NSE', type: 'Stock' },
+    { symbol: 'GLD', name: 'SPDR Gold Shares', exchange: 'NYSEArca', type: 'ETF' },
+  ]);
+  assert.equal(preferListedEtfs([{ symbol: 'TCS.NS', name: 'TCS', exchange: 'NSE', type: 'Stock' }], new Map()).length, 1, 'nothing changes without ETF names');
 });
