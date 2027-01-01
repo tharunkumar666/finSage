@@ -637,6 +637,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      search_listed_stocks: {
+        Args: { p_query: string }
+        Returns: { quote_symbol: string; company_name: string; exchange: string }[]
+      }
+      search_mutual_funds: {
+        Args: { p_query: string }
+        Returns: { code: string; name: string }[]
+      }
       list_my_sessions: {
         Args: Record<PropertyKey, never>
         Returns: {
