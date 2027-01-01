@@ -74,7 +74,7 @@ const ProfileCompletion = () => {
 
   useEffect(() => {
     if (user) {
-      loadProfileData();
+      void loadProfileData();
     }
   }, [user]);
 

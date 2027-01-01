@@ -75,8 +75,8 @@ const InvestmentJourney = () => {
   });
 
   useEffect(() => {
-    checkExistingInvestments();
-    loadUserProfile();
+    void checkExistingInvestments();
+    void loadUserProfile();
   }, []);
 
   useEffect(() => {
