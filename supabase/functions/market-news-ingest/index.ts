@@ -182,16 +182,17 @@ serve(async (req) => {
 
     // India: only this run's Indian headlines, so world stories never reach the India view.
     const indiaItems = newestFirst(fulfilled([...indiaNews, ...indiaCompanies]));
+    // The five are picked from this run's items, then only those five are looked up for their saved ids
+    // (Google News links are long, so looking up many at once would not fit in one request).
     let chosenIndia: unknown[] | null = null;
     if (indiaItems.length) {
+      const picked = pickHeadlines(indiaItems.map(({ source, symbol, title, publisher, article_url, published_at }) =>
+        ({ id: article_url, source, symbol, title, publisher, article_url, published_at })));
       const { data: saved, error: indiaReadError } = await supabase
-        .from('market_news')
-        .select('id, source, symbol, title, publisher, article_url, published_at')
-        .in('article_url', indiaItems.slice(0, 60).map((item) => item.article_url));
-      if (indiaReadError) console.error('India headlines could not be read:', indiaReadError.message);
-      const byUrl = new Map((saved ?? []).map((row) => [row.article_url, row]));
-      chosenIndia = pickHeadlines(indiaItems.flatMap((item) => byUrl.get(item.article_url) ?? []));
-      if (!chosenIndia.length) chosenIndia = null;
+        .from('market_news').select('id, article_url').in('article_url', picked.map((item) => item.article_url));
+      if (indiaReadError) console.error('India headline ids could not be read:', indiaReadError.message);
+      const ids = new Map((saved ?? []).map((row) => [row.article_url, row.id]));
+      chosenIndia = picked.map((item) => ({ ...item, id: ids.get(item.article_url) ?? item.article_url }));
     }
 
     // Saved before the summaries, so new headlines show even when the AI is unavailable.

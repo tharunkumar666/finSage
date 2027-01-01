@@ -29,7 +29,7 @@ export const INDIA_PROMPT = [
   'Summarize the supplied Indian market headlines for a reader in India. Write short bullets, each starting with its topic in bold, in this order:',
   '1. **Markets**: how the Sensex and Nifty moved, if the headlines say so.',
   '2. **Companies**: the companies moving or in the news and why, as the headlines state. Give this the most room, up to three bullets.',
-  '3. **Policy**: RBI, SEBI or government decisions, only when a headline reports an actual decision or announcement. These change monthly or quarterly, so usually skip this.',
+  '3. **Policy**: RBI, SEBI or government decisions, only when a headline reports an actual decision or announcement on rates, rules, taxes or the budget. Appointments and staff changes are not policy. These change monthly or quarterly, so usually skip this.',
   '4. **Rupee, bonds and commodities**: only when a headline reports a notable move.',
   '5. **IPOs**: only an IPO drawing unusual attention, such as a very high grey market premium (GMP), a strong anchor book, heavy subscription or a steep valuation. Skip routine IPO news.',
   'Skip any topic with nothing that qualifies. Use at most 6 bullets and 25 words per bullet, with no introduction.',

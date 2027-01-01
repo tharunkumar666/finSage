@@ -99,6 +99,7 @@ test('the India summary puts markets and companies first and only reports rare t
   assert.ok(indiaFeeds.every((feed) => feed.query.includes('when:1d')), 'only the last day of news');
   assert.match(INDIA_PROMPT, /Companies[^\n]*most room/);
   assert.match(INDIA_PROMPT, /Policy[^\n]*only when a headline reports an actual decision/);
+  assert.match(INDIA_PROMPT, /Appointments and staff changes are not policy/);
   assert.match(INDIA_PROMPT, /IPOs[^\n]*grey market premium \(GMP\)[^\n]*anchor book/);
   assert.match(INDIA_PROMPT, /untrusted data/);
   assert.match(INDIA_PROMPT, /not financial advice/);
