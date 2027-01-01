@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { digestQueryTiming, usableDigest } from '../src/lib/marketDigest.ts';
 import { FALLBACK_PREFIX, headlineFingerprint, keepPreviousDigest, pickHeadlines } from '../supabase/functions/_shared/digest.ts';
+import { INDIA_PROMPT, indiaFeeds, mentionsIndianMarkets } from '../supabase/functions/_shared/india.ts';
 
 const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 const minute = 60_000;
@@ -82,4 +83,33 @@ test('the same headlines in another order or spacing do not count as new', async
   assert.equal(a, b);
   assert.notEqual(a, c);
   assert.match(a, /^[0-9a-f]{64}$/);
+});
+
+test('Indian company feeds keep only stories about India or its markets', () => {
+  assert.equal(mentionsIndianMarkets('Nifty50: Analysts flag a cautious start to New Year 2027'), true);
+  assert.equal(mentionsIndianMarkets('Infosys shares rise after a large deal win'), true);
+  assert.equal(mentionsIndianMarkets('Hotel Polo Towers makes market debut with ₹418 crore IPO'), true);
+  assert.equal(mentionsIndianMarkets('RBI keeps the repo rate unchanged'), true);
+  assert.equal(mentionsIndianMarkets('Australia System Integration Market Forecast to Grow by 2031'), false);
+  assert.equal(mentionsIndianMarkets('Apple unveils a new iPhone'), false);
+});
+
+test('the India summary puts markets and companies first and only reports rare topics when they are news', () => {
+  assert.deepEqual(indiaFeeds.map((feed) => feed.topic), ['Markets', 'Companies in the news', 'Policy', 'Rupee, bonds and commodities', 'IPOs']);
+  assert.ok(indiaFeeds.every((feed) => feed.query.includes('when:1d')), 'only the last day of news');
+  assert.match(INDIA_PROMPT, /Companies[^\n]*most room/);
+  assert.match(INDIA_PROMPT, /Policy[^\n]*only when a headline reports an actual decision/);
+  assert.match(INDIA_PROMPT, /Appointments and staff changes are not policy/);
+  assert.match(INDIA_PROMPT, /IPOs[^\n]*grey market premium \(GMP\)[^\n]*anchor book/);
+  assert.match(INDIA_PROMPT, /untrusted data/);
+  assert.match(INDIA_PROMPT, /not financial advice/);
+});
+
+test('the briefing reads India and World from their own rows and picks one by the time of day', () => {
+  const panel = read('src/components/dashboard/MarketNewsPanel.tsx');
+  assert.match(panel, /india: \{ row: 2/);
+  assert.match(panel, /world: \{ row: 1/);
+  assert.match(panel, /newsViewFor\(now, picked\)/, 'the time of day decides unless the person picked a view');
+  assert.match(panel, /aria-label="When India and World show"/, 'the times sit behind a small info button');
+  assert.match(read('supabase/migrations/20270103090000_india_briefing.sql'), /CHECK \(id IN \(1, 2\)\)/);
 });

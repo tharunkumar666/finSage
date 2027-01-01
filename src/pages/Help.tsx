@@ -12,7 +12,7 @@ const helpItems = [
   },
   {
     question: 'What does the market briefing include?',
-    answer: 'It brings together headlines about markets in India, the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa from Google News and Yahoo Finance. The feed is scheduled to refresh every 15 minutes. Headlines may be delayed, incomplete, or unavailable.'
+    answer: 'It has two views, and switches between them by itself: India from 8:30 am to 4 pm IST, World the rest of the day. Tap either to choose; your pick stays until the next switch. India covers the Sensex and Nifty, companies in the news, and RBI, SEBI, rupee, bond, commodity and IPO news when there is any. World covers markets in the US, Europe, Asia-Pacific, Latin America, the Middle East and Africa. Headlines come from Google News and Yahoo Finance. The feed is scheduled to refresh every 15 minutes. Headlines may be delayed, incomplete, or unavailable.'
   },
   {
     question: 'Where are the market view and stock insights?',
