@@ -5,6 +5,7 @@ import { describeSymbol, holdingLabel, manualSymbol, symbolLine } from '../src/l
 import { indiaStockLinks } from '../src/lib/indiaStockLinks.ts';
 import { parseNavFile, searchFunds } from '../supabase/functions/_shared/amfi.ts';
 import { mergeInstruments, pickInstruments } from '../supabase/functions/_shared/instruments.ts';
+import { namesByIsin, parseEtfList } from '../supabase/functions/_shared/etfs.ts';
 
 const nav = `Scheme Code;ISIN Div Payout/ ISIN Growth;ISIN Div Reinvestment;Scheme Name;Plan;Option;Net Asset Value;Date
 
@@ -18,7 +19,7 @@ HDFC Mutual Fund
 test('fund prices are read from the AMFI file and unpriced funds are skipped', () => {
   const funds = parseNavFile(nav);
   assert.equal(funds.size, 4);
-  assert.deepEqual(funds.get('118955'), { code: '118955', name: 'HDFC Flexi Cap Fund - Direct Plan - Growth Option', nav: 2447.828, date: '21-Dec-2026' });
+  assert.deepEqual(funds.get('118955'), { code: '118955', name: 'HDFC Flexi Cap Fund - Direct Plan - Growth Option', nav: 2447.828, date: '21-Dec-2026', isins: ['INF179K01UT0'] });
   assert.equal(funds.get('100001')?.nav, 12.5);
 });
 
@@ -92,4 +93,30 @@ test('Indian shares from our own list come first, and the same company is not sh
   const many = Array.from({ length: 6 }, (_, i) => ({ quote_symbol: `HDFC${i}.NS`, company_name: `HDFC ${i}`, exchange: 'NSE' }));
   const etf = { symbol: 'HDFCNIFTY.NS', name: 'HDFC Nifty 50 ETF', exchange: 'NSE', type: 'ETF' as const };
   assert.ok(mergeInstruments(many, [etf]).some((item) => item.type === 'ETF'), 'ETFs keep room');
+});
+
+test('NSE ETFs take their AMFI names by ISIN, and unknown ones still get a readable name', () => {
+  const list = `Symbol,Underlying Asset,SecurityName,DateofListing,MarketLot,ISINNumber,FaceValue,ETF Underlying,Underlying Key
+GOLDBEES,Gold,NIPINDETFGOLDBEES,19-Mar-07,1,INF204KB17I5,1,COMMODITY,GOLD
+NIFTYBEES,Nifty 50,NIPINDETFNIFTYBEES,08-Jan-02,1,INF204KB14I2,1,EQUITY,Nifty 50
+HDFCNIMEG,Nifty Midcap 150,HDFCAMC - HDFCNIMEG,01-Dec-26,1,INF179KC1XY9,1,EQUITY,Nifty Midcap 150
+BAD SYMBOL,Gold,X,01-Jan-20,1,INF000000000,1,COMMODITY,GOLD`;
+  const names = namesByIsin([
+    { name: 'Nippon India ETF Gold BeES - Direct Plan', isins: ['INF204KB17I5'] },
+    { name: 'Nippon India ETF Nifty 50 BeES - Growth Option', isins: ['INF204KB14I2', 'INF204KB14I3'] },
+  ]);
+  assert.deepEqual(parseEtfList(list, names), [
+    { symbol: 'GOLDBEES', name: 'Nippon India ETF Gold BeES', isin: 'INF204KB17I5' },
+    { symbol: 'NIFTYBEES', name: 'Nippon India ETF Nifty 50 BeES', isin: 'INF204KB14I2' },
+    { symbol: 'HDFCNIMEG', name: 'Nifty Midcap 150 ETF (HDFCNIMEG)', isin: 'INF179KC1XY9' },
+  ]);
+  assert.throws(() => parseEtfList('Name,Code\nA,B', names), /Unexpected NSE ETF list format/);
+});
+
+test('an ETF from our own list is labelled ETF, and older rows without a kind are shares', () => {
+  const merged = mergeInstruments([
+    { quote_symbol: 'GOLDBEES.NS', company_name: 'Nippon India ETF Gold BeES', exchange: 'NSE', kind: 'ETF' },
+    { quote_symbol: 'CUPID.NS', company_name: 'Cupid Limited', exchange: 'NSE' },
+  ], [{ symbol: 'GOLDBEES.BO', name: 'Nippon India ETF Gold BeES', exchange: 'BSE', type: 'ETF' }]);
+  assert.deepEqual(merged.map((item) => [item.symbol, item.type]), [['GOLDBEES.NS', 'ETF'], ['CUPID.NS', 'Stock']]);
 });

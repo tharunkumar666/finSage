@@ -57,8 +57,12 @@ export default function InstrumentSearch({ input, selected, onSelect }: Instrume
   const ownData = own.isPlaceholderData && !web.isPlaceholderData && web.data ? undefined : own.data;
   const webData = web.isPlaceholderData && !own.isPlaceholderData && own.data ? undefined : web.data;
   const lookingFurther = shown && query === typed && !own.isFetching && web.isFetching;
+  const listed = shown ? mergeInstruments(ownData?.listed ?? [], webData ?? []) : [];
+  // AMFI's list also holds each ETF (with its plan after the name); it is shown once, as the ETF traded on the exchange.
+  const etfNames = listed.filter((item) => item.type === 'ETF').map((item) => item.name.toLowerCase());
+  const sameAsEtf = (fund: Instrument) => etfNames.some((name) => fund.name.toLowerCase().startsWith(name));
   const results: Instrument[] = shown
-    ? [...mergeInstruments(ownData?.listed ?? [], webData ?? []), ...(ownData?.funds ?? [])]
+    ? [...listed, ...(ownData?.funds ?? []).filter((fund) => !sameAsEtf(fund))]
     : [];
   const failed = settled && own.isError && web.isError;
   // Fixed deposits, gold and unlisted shares have no public price, so they can still be typed in.

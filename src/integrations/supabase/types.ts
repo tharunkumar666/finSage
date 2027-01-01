@@ -639,7 +639,7 @@ export type Database = {
     Functions: {
       search_listed_stocks: {
         Args: { p_query: string }
-        Returns: { quote_symbol: string; company_name: string; exchange: string }[]
+        Returns: { quote_symbol: string; company_name: string; exchange: string; kind: string }[]
       }
       search_mutual_funds: {
         Args: { p_query: string }
