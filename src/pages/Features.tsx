@@ -14,7 +14,7 @@ const features: { icon: typeof BarChart3; title: string; description: string; hr
   { icon: Calculator, title: 'Run the numbers', description: 'Explore savings, investment, and repayment scenarios with calculators.', href: '/calculators' },
   { icon: Compass, title: 'Explore your risk profile', description: 'Use a short questionnaire to reflect on how you view investment risk.', href: '/quiz' },
   { icon: LineChart, title: 'See the market at the close', description: 'Check the main Indian indices and sectors, and how your NSE stocks compare with their past year. End-of-day figures from NSE India.', href: '/dashboard' },
-  { icon: Newspaper, title: 'Read market briefings', description: 'Review market headlines from India and around the world, from Google News and Yahoo Finance, refreshed every 15 minutes.', href: '/dashboard' },
+  { icon: Newspaper, title: 'Read market briefings', description: 'Read an India briefing on the Sensex, Nifty and companies in the news, or switch to world markets. From Google News and Yahoo Finance, refreshed every 15 minutes.', href: '/dashboard' },
 ];
 
 const Features = () => (

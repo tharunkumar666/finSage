@@ -1,9 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { AIDisclosure } from '@/components/ui/ai-disclosure';
 import { FieldError } from '@/components/ui/field-error';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { supabase } from '@/integrations/supabase/client';
 import AIResponseContent from '@/components/AIResponseContent';
 import { describeSymbol } from '@/lib/symbols';
@@ -11,12 +12,26 @@ import { DIGEST_KEEP_MS as digestCacheLifetime, digestQueryTiming, usableDigest,
 
 interface Headline { id: string; source: string; symbol: string | null; title: string; publisher: string | null; article_url: string }
 
-const digestCacheKey = 'finsage:market-digest:v1';
+type NewsView = 'india' | 'world';
+/** The news job writes the world briefing to row 1 and the India one to row 2. */
+const VIEWS: Record<NewsView, { row: number; cacheKey: string; summaryTitle: string }> = {
+  india: { row: 2, cacheKey: 'finsage:market-digest:india:v1', summaryTitle: 'Indian market summary' },
+  world: { row: 1, cacheKey: 'finsage:market-digest:v1', summaryTitle: 'World market summary' },
+};
+const viewKey = 'finsage:news-view';
+
+function readView(): NewsView {
+  try {
+    return localStorage.getItem(viewKey) === 'world' ? 'world' : 'india';
+  } catch {
+    return 'india';
+  }
+}
 
 // The model often opens with "Here is a concise summary of…:", which only repeats the heading above it.
 const withoutLeadIn = (summary: string) => summary.replace(/^\s*here(?: is|’s|'s| are)\b[^\n]*:\s*\n+/i, '');
 
-function readCachedDigest(): MarketDigest | undefined {
+function readCachedDigest(digestCacheKey: string): MarketDigest | undefined {
   try {
     const cached = usableDigest(JSON.parse(localStorage.getItem(digestCacheKey) ?? 'null') as MarketDigest | null);
     if (cached) return cached;
@@ -29,12 +44,24 @@ function readCachedDigest(): MarketDigest | undefined {
 
 const MarketNewsPanel = () => {
   const queryClient = useQueryClient();
-  const cachedDigest = useMemo(readCachedDigest, []);
+  // India first; the choice is remembered on this device.
+  const [view, setView] = useState<NewsView>(readView);
+  const { row, cacheKey: digestCacheKey, summaryTitle } = VIEWS[view];
+  const chooseView = (next: string) => {
+    if (next !== 'india' && next !== 'world') return;
+    setView(next);
+    try {
+      localStorage.setItem(viewKey, next);
+    } catch {
+      // The choice still holds for this visit.
+    }
+  };
+  const cachedDigest = useMemo(() => readCachedDigest(digestCacheKey), [digestCacheKey]);
   const newsQuery = useQuery({
-    queryKey: ['market-news'],
+    queryKey: ['market-news', view],
     // The news job picks the same five for everyone, so a visit downloads only what it shows.
     queryFn: async () => {
-      const { data, error } = await supabase.from('market_news_digest').select('headlines').eq('id', 1).maybeSingle();
+      const { data, error } = await supabase.from('market_news_digest').select('headlines').eq('id', row).maybeSingle();
       if (error) throw error;
       return (data?.headlines ?? []) as unknown as Headline[];
     },
@@ -42,12 +69,12 @@ const MarketNewsPanel = () => {
     refetchInterval: 5 * 60 * 1000,
   });
   const digestQuery = useQuery({
-    queryKey: ['market-news-digest'],
+    queryKey: ['market-news-digest', view],
     queryFn: async (): Promise<MarketDigest | null> => {
       const { data, error } = await supabase
         .from('market_news_digest')
         .select('summary, generated_at')
-        .eq('id', 1)
+        .eq('id', row)
         .maybeSingle();
       if (error) throw error;
       return data?.summary ? { ...data, cachedAt: Date.now() } : null;
@@ -70,7 +97,7 @@ const MarketNewsPanel = () => {
     } catch {
       // Keep the React Query cache usable for this session if storage is unavailable.
     }
-  }, [digestQuery.data]);
+  }, [digestQuery.data, digestCacheKey]);
 
   useEffect(() => {
     const digest = digestQuery.data;
@@ -78,7 +105,7 @@ const MarketNewsPanel = () => {
 
     const expireAt = digest.cachedAt + digestCacheLifetime;
     const expire = () => {
-      queryClient.setQueryData<MarketDigest | null>(['market-news-digest'], (current) =>
+      queryClient.setQueryData<MarketDigest | null>(['market-news-digest', view], (current) =>
         current?.cachedAt === digest.cachedAt ? null : current,
       );
       try {
@@ -95,7 +122,7 @@ const MarketNewsPanel = () => {
     }
     const timeout = window.setTimeout(expire, remaining);
     return () => window.clearTimeout(timeout);
-  }, [digestQuery.data, queryClient]);
+  }, [digestQuery.data, queryClient, view, digestCacheKey]);
 
   const refresh = async () => {
     await Promise.all([newsQuery.refetch(), digestQuery.refetch()]);
@@ -113,7 +140,11 @@ const MarketNewsPanel = () => {
   return (
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+          <ToggleGroup type="single" variant="outline" size="sm" value={view} onValueChange={chooseView} aria-label="Which news to show" glide="news-view">
+            <ToggleGroupItem value="india">India</ToggleGroupItem>
+            <ToggleGroupItem value="world">World</ToggleGroupItem>
+          </ToggleGroup>
           <p className="text-sm text-muted-foreground">From Google News and Yahoo Finance, refreshed every 15 minutes</p>
         </div>
         <Button
@@ -132,7 +163,7 @@ const MarketNewsPanel = () => {
       <div className="mt-3 grid gap-5 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-8">
       <section aria-label="AI market summary">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 className="text-base text-foreground">Market summary</h3>
+          <h3 className="text-base text-foreground">{summaryTitle}</h3>
           {updatedLabel && <span className="text-sm text-muted-foreground">Updated <span className="font-figure">{updatedLabel}</span></span>}
         </div>
         {digest?.summary ? (
