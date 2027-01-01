@@ -28,7 +28,7 @@ const RiskQuiz = () => {
   const [hasInvestments, setHasInvestments] = useState(false);
 
   useEffect(() => {
-    checkExistingInvestments();
+    void checkExistingInvestments();
   }, []);
 
   const checkExistingInvestments = async () => {
@@ -166,7 +166,7 @@ const RiskQuiz = () => {
         setCurrentQuestion(currentQuestion + 1);
         setIsProcessing(false);
       } else {
-        calculateResult(newAnswers);
+        void calculateResult(newAnswers);
       }
     }, 500);
   };

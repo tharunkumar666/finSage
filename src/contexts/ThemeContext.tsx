@@ -67,7 +67,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     };
 
-    loadTheme();
+    void loadTheme();
   }, [userId]);
 
   const setTheme = async (newTheme: 'light' | 'dark') => {
@@ -97,7 +97,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const toggleTheme = () => {
     const newTheme = theme === 'light' ? 'dark' : 'light';
-    setTheme(newTheme);
+    void setTheme(newTheme);
   };
 
   const value = {

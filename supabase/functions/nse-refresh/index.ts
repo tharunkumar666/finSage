@@ -52,7 +52,7 @@ serve(async (req) => {
     }
 
     const market = (states.get(MARKET) ?? {}) as MarketState;
-    const task = nextTask(now, [...held].sort(), states, market);
+    const task = nextTask(now, [...held].sort((a, b) => a.localeCompare(b)), states, market);
     if (!task) return response(200, { did: 'nothing', reason: 'up to date' });
     if (!must(await supabase.rpc('claim_nse_request'))) return response(200, { did: 'nothing', reason: 'no request allowed now' });
 

@@ -264,8 +264,8 @@ export function stockInsights(state: StockState, days: Day[], nifty: Day[]): Jso
   // A full year is needed (a holiday or two short is fine) before calling anything a 52-week figure.
   if (Date.parse(lastDate) - Date.parse(year[0][0]) >= 355 * DAY) {
     const inYear = year.filter((day) => day[0] >= yearAgo);
-    const high = inYear.reduce((best, day) => (day[1] > best[1] ? day : best));
-    const low = inYear.reduce((best, day) => (day[2] < best[2] ? day : best));
+    const high = inYear.reduce((best, day) => (day[1] > best[1] ? day : best), inYear[0]);
+    const low = inYear.reduce((best, day) => (day[2] < best[2] ? day : best), inYear[0]);
     data.range = { high: round(high[1]), highDate: high[0], low: round(low[2]), lowDate: low[0] };
     const niftyOn = (date: string) => nifty.find((day) => day[0] === date)?.[3];
     const start = year.find((day) => niftyOn(day[0]) !== undefined);

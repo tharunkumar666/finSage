@@ -70,7 +70,7 @@ export function buildPortfolioReport(investments: HoldingInput[]): PortfolioRepo
   const lastUpdated = investments
     .map((investment) => investment.updated_at)
     .filter((stamp): stamp is string => Boolean(stamp))
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .at(-1) ?? null;
 
   return {
